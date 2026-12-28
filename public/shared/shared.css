@@ -25,3 +25,51 @@
   gap: 1.5vw;
   font-size: 3.5vw;
 }
+
+/* ==========================================================================
+   Teams and turn
+   ========================================================================== */
+.teams {
+  font-size: 2vw;
+}
+
+/* Nested, so it must not shrink or grow again. */
+.teams .teams {
+  font-size: inherit;
+}
+
+.turn-banner {
+  font-size: 4vw;
+}
+
+/* ==========================================================================
+   Host controls
+   ========================================================================== */
+.host-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2vw;
+  font-size: 2vw;
+}
+
+.host-button {
+  padding: 0.6em 1.2em;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.host-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.host-controls__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}
