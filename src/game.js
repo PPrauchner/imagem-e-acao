@@ -24,6 +24,8 @@ import { CATEGORIES, drawCard } from './deck.js';
  * @property {string} id - Identifier issued by the server at registration.
  * @property {string} name
  * @property {string | null} teamId - Equipe of the Jogador; `null` while watching only.
+ * @property {boolean} [absent] - Marked by the Anfitrião as gone: the rotation doesn't call
+ *   the Jogador, who keeps the place in line for coming back.
  */
 
 /**
@@ -133,12 +135,21 @@ const HARD_CATEGORY = 'Difícil';
  *   notebook, under the same rules as the Atuante.
  * - `{ type: 'hostMarkWrong' }` — the Anfitrião marks "Errou"; also while the time runs,
  *   to end the Turno as wrong after an infração.
+ * - `{ type: 'markAbsent', playerId }` — the Anfitrião marks a Jogador as absent, during the
+ *   Partida. If the Turno called is not open yet, its Atuante or Equipe is called again.
+ * - `{ type: 'markPresent', playerId }` — the Anfitrião undoes the absence.
+ * - `{ type: 'swapPerformer', playerId }` — the Anfitrião passes the Atuante role to another
+ *   Jogador present of the Equipe, until the time is up. A Carta already seen is discarded
+ *   for another of the same Categoria, with full time, waiting for "Iniciar".
+ * - `{ type: 'skipTurn' }` — the Anfitrião skips the Turno, in any phase: nothing is marked
+ *   and the Atuante spends the vez. A Turno called but not opened yet is skipped too.
  * Whoever marks first wins: the mark ends the Turno, so the other one arrives with a
  * stale stamp and has no effect.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
- *   | { type: 'remove' | 'rollCategory' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
- *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' | 'hostMarkCorrect' | 'hostMarkWrong' })} Action
+ *   | { type: 'remove' | 'markAbsent' | 'markPresent' | 'swapPerformer' | 'rollCategory' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
+ *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' | 'hostMarkCorrect' | 'hostMarkWrong'
+ *   | 'skipTurn' })} Action
  */
 
 /** Colors of the Equipes, each with its name, in the order they are given. */
@@ -196,6 +207,10 @@ export function applyAction(state, action, context = {}) {
   if (state.match.phase !== 'playing') return state;
   if (action.type === 'hostMarkCorrect') return mark(state, true);
   if (action.type === 'hostMarkWrong') return endAsWrong(state);
+  if (action.type === 'markAbsent') return setAbsent(state, action.playerId, true);
+  if (action.type === 'markPresent') return setAbsent(state, action.playerId, false);
+  if (action.type === 'swapPerformer') return swapPerformer(state, action.playerId, context);
+  if (action.type === 'skipTurn') return skipTurn(state);
   if (action.playerId !== state.turn.performerId) return state;
   if (action.type === 'rollCategory') return rollCategory(state, context);
   if (action.type === 'startTimer') return startTimer(state, context);
@@ -267,19 +282,103 @@ function timeUp(state) {
 function mark(state, correct) {
   const { turn } = state;
   if (turn.phase !== 'awaitingResult' && !(correct && turn.phase === 'timerRunning')) return state;
+  return passTurn({ ...state, lastResult: { teamId: turn.teamId, category: turn.category, card: turn.card, correct } });
+}
+
+/**
+ * The Anfitrião skips the Turno: nothing is marked, nobody scores and the
+ * Atuante spends the vez. Skipping a Turno called but not opened yet gives a
+ * new Turno number, so a repeated tap arrives stale.
+ *
+ * @param {GameState} state - The current state.
+ * @returns {GameState} The new state.
+ */
+function skipTurn(state) {
+  const done = state.turn.phase === 'turnDone';
+  const skipped = passTurn(state);
+  return done ? { ...skipped, turn: { ...skipped.turn, number: skipped.turn.number + 1 } } : skipped;
+}
+
+/**
+ * Ends the Turno: the Atuante goes to the end of the Equipe's line and the
+ * rotation already calls the next Equipe and Atuante.
+ *
+ * @param {GameState} state - The current state.
+ * @returns {GameState} The state with the Turno done.
+ */
+function passTurn(state) {
+  const { turn } = state;
   const teams = state.teams.map((team) => (team.id === turn.teamId
     ? { ...team, playerIds: [...team.playerIds.filter((id) => id !== turn.performerId), turn.performerId] }
     : team));
-  const next = teams[(teams.findIndex((team) => team.id === turn.teamId) + 1) % teams.length];
+  const next = calledFrom({ ...state, teams }, teams.findIndex((team) => team.id === turn.teamId) + 1);
   return {
     ...state,
     teams,
-    lastResult: { teamId: turn.teamId, category: turn.category, card: turn.card, correct },
     turn: {
-      number: turn.number, phase: 'turnDone', teamId: next.id, performerId: next.playerIds[0],
-      category: null, card: null, durationMs: null, endsAt: null,
+      number: turn.number, phase: 'turnDone', ...next, category: null, card: null, durationMs: null, endsAt: null,
     },
   };
+}
+
+/**
+ * Who the rotation calls, starting at the Equipe in position `index`: the first
+ * Equipe with at least 2 Jogadores present, and its first Jogador present in line.
+ * With no such Equipe, just the Equipe at `index` and its first in line.
+ *
+ * @param {GameState} state - The state, with the lines already updated.
+ * @param {number} index - Position of the first Equipe to try; wraps around.
+ * @returns {{ teamId: string, performerId: string }} The Equipe and Atuante called.
+ */
+function calledFrom(state, index) {
+  const { teams } = state;
+  const absent = new Set(state.players.filter((player) => player.absent).map((player) => player.id));
+  for (let step = 0; step < teams.length; step += 1) {
+    const team = teams[(index + step) % teams.length];
+    const present = team.playerIds.filter((id) => !absent.has(id));
+    if (present.length >= 2) return { teamId: team.id, performerId: present[0] };
+  }
+  const fallback = teams[index % teams.length];
+  return { teamId: fallback.id, performerId: fallback.playerIds[0] };
+}
+
+/**
+ * Passes the Atuante role to another Jogador present of the Equipe. The
+ * substitute is the one who spends the vez when the Turno is marked. A Carta
+ * already seen is discarded: another of the same Categoria comes, with full time.
+ *
+ * @param {GameState} state - The current state.
+ * @param {string} playerId - The new Atuante.
+ * @param {Context} context - Luck and the Baralho, for the new Carta.
+ * @returns {GameState} The new state.
+ */
+function swapPerformer(state, playerId, { random, cards }) {
+  const { turn } = state;
+  const team = state.teams.find(({ id }) => id === turn.teamId);
+  const player = state.players.find(({ id }) => id === playerId);
+  if (turn.phase === 'awaitingResult' || playerId === turn.performerId || !team.playerIds.includes(playerId)
+    || !player || player.absent) return state;
+  if (!['cardDealt', 'timerRunning'].includes(turn.phase)) return { ...state, turn: { ...turn, performerId: playerId } };
+  const { card, used } = drawCard(cards, state.usedCards ?? {}, turn.category, random);
+  return { ...state, usedCards: used, turn: { ...turn, performerId: playerId, phase: 'cardDealt', card, endsAt: null } };
+}
+
+/**
+ * Marks a Jogador as absent or present again. Before the Turno called opens, an
+ * absence that leaves its Atuante or Equipe out calls the next one present.
+ *
+ * @param {GameState} state - The current state.
+ * @param {string} playerId - The Jogador.
+ * @param {boolean} absent - Absent, or present again.
+ * @returns {GameState} The new state.
+ */
+function setAbsent(state, playerId, absent) {
+  const player = state.players.find(({ id }) => id === playerId);
+  if (!player || Boolean(player.absent) === absent) return state;
+  const marked = { ...state, players: state.players.map((other) => (other === player ? { ...other, absent } : other)) };
+  if (!absent || !['awaitingCategoryRoll', 'turnDone'].includes(state.turn.phase)) return marked;
+  const called = calledFrom(marked, state.teams.findIndex((team) => team.id === state.turn.teamId));
+  return { ...marked, turn: { ...marked.turn, ...called } };
 }
 
 /**
