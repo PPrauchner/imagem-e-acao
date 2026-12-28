@@ -1,0 +1,27 @@
+/* ==========================================================================
+   Shared screen layout: sizes follow the window, to be read from 3 metres
+   ========================================================================== */
+.screen {
+  display: grid;
+  gap: 4vh;
+  padding: 4vh 4vw;
+}
+
+.screen h1 {
+  font-size: 5vw;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Who has joined
+   ========================================================================== */
+.arrivals {
+  display: grid;
+  gap: 3vh;
+  font-size: 2.5vw;
+}
+
+.arrivals .player-list {
+  gap: 1.5vw;
+  font-size: 3.5vw;
+}

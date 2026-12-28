@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Imagem &amp; Ação</title>
+    <link rel="icon" href="/common/icon.svg">
+    <link rel="stylesheet" href="/common/theme.css">
+    <link rel="stylesheet" href="/player/player.css">
+    <script type="module" src="/player/main.js"></script>
+  </head>
+  <body>
+    <main class="phone">
+      <h1>Imagem &amp; Ação</h1>
+
+      <!-- Both sections wait for the first view, which says whether this phone has joined. -->
+      <form id="join-form" class="join-form" hidden>
+        <label for="join-name">Seu nome</label>
+        <input id="join-name" class="join-form__name" maxlength="20" autocomplete="off" required>
+        <button id="join-button" class="big-button" type="submit">Entrar</button>
+        <p id="join-error" class="join-form__error" role="alert"></p>
+        <p class="join-form__tip">
+          Antes de entrar, aumente o tempo de bloqueio da tela nos ajustes do celular
+          (10 minutos ou mais). Assim ela não apaga no meio da Partida.
+        </p>
+      </form>
+
+      <section id="lobby" class="lobby" hidden>
+        <p class="lobby__welcome">Você entrou, <strong id="my-name"></strong>!</p>
+      </section>
+
+      <section class="lobby">
+        <h2>Quem já entrou (<span id="player-count">0</span>)</h2>
+        <ul id="player-list" class="player-list"></ul>
+      </section>
+    </main>
+    <p id="connection-warning" class="connection-warning" role="status" hidden>
+      Sem conexão com o jogo. Tentando de novo...
+    </p>
+  </body>
+</html>

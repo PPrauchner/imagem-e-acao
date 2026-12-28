@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Phone layout
+   ========================================================================== */
+.phone {
+  display: grid;
+  gap: var(--space-lg);
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md);
+}
+
+.phone h1 {
+  text-align: center;
+}
+
+.big-button {
+  min-height: 4rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.big-button:disabled {
+  opacity: 0.6;
+}
+
+/* ==========================================================================
+   Join form
+   ========================================================================== */
+.join-form {
+  display: grid;
+  gap: var(--space-md);
+  font-size: 1.25rem;
+}
+
+.join-form__name {
+  width: 100%;
+  padding: var(--space-md);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.join-form__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.join-form__error:empty {
+  display: none;
+}
+
+.join-form__tip {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   Lobby
+   ========================================================================== */
+.lobby {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.lobby__welcome {
+  font-size: 1.5rem;
+}
