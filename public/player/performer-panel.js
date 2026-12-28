@@ -1,4 +1,5 @@
 /** @file What only the Performer has: the category die, the secret Card and the result. */
+import { drawCategory } from '/common/category-tag.js';
 import { drawClock } from '/common/clock.js';
 import { sendPlayerAction } from '/common/connection.js';
 import { loadToken } from './identity.js';
@@ -22,8 +23,8 @@ let isHeld = false;
 export function drawPerformerPanel(view) {
   const { turn, me } = view;
   const isPerformer = turn !== null && turn.performerId === me?.id;
-  panel.hidden = !isPerformer;
   moment = view.moment;
+  panel.hidden = !isPerformer || moment.phase === 'awaiting-movement-roll';
   secret = isPerformer ? turn.card : null;
   error.textContent = '';
 
@@ -31,7 +32,7 @@ export function drawPerformerPanel(view) {
   const isDealt = phase === 'card-dealt';
   const isRunning = phase === 'time-running';
   const isTimeUp = phase === 'awaiting-result';
-  category.textContent = turn?.category?.name ?? 'Sua vez de lançar o dado';
+  drawCategory(category, turn?.category ?? null, 'Sua vez de lançar o dado');
   drawClock(clock, view);
   timeUp.hidden = !isTimeUp;
   rollButton.hidden = secret !== null;

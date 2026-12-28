@@ -64,8 +64,24 @@
   margin: 0;
 }
 
+.team-card__position {
+  font-weight: 700;
+}
+
 .team-card--playing {
   outline: 0.25em solid var(--color-surface);
+}
+
+/* ==========================================================================
+   Who won
+   ========================================================================== */
+.victory {
+  padding: 0.75em;
+  border: 0.25em solid var(--color-surface);
+  border-radius: var(--radius);
+  background: var(--color-team);
+  color: var(--color-text);
+  text-align: center;
 }
 
 /* ==========================================================================

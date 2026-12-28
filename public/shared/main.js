@@ -2,11 +2,15 @@
 import { receiveViews } from '/common/connection.js';
 import { drawTeams } from '/common/teams.js';
 import { drawTurnBanner } from '/common/turn-banner.js';
+import { drawVictory } from '/common/victory.js';
 import { drawArrivals } from './arrivals.js';
+import { drawBoard } from './board.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
 import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
+  drawVictory(view);
+  drawBoard(view);
   drawTurnBanner(view);
   drawTurnStage(view);
   drawArrivals(view);

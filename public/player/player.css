@@ -81,6 +81,20 @@
 }
 
 /* ==========================================================================
+   Movement die
+   ========================================================================== */
+.movement-panel {
+  display: grid;
+  gap: var(--space-sm);
+  text-align: center;
+}
+
+.movement-panel__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* ==========================================================================
    Performer: every row keeps its height, so that no button changes position,
    and all of them fit a small phone without scrolling
    ========================================================================== */

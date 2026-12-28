@@ -7,12 +7,21 @@
     <link rel="icon" href="/common/icon.svg">
     <link rel="stylesheet" href="/common/theme.css">
     <link rel="stylesheet" href="/common/teams.css">
+    <link rel="stylesheet" href="/common/categories.css">
     <link rel="stylesheet" href="/shared/shared.css">
     <script type="module" src="/shared/main.js"></script>
   </head>
   <body>
     <main class="screen">
       <h1>Imagem &amp; Ação</h1>
+      <section id="victory" class="victory" aria-live="polite" hidden>
+        <h2 id="winner-name"></h2>
+      </section>
+
+      <section id="board" class="board" aria-label="Tabuleiro" hidden>
+        <ol id="board-track" class="board__track"></ol>
+      </section>
+
       <section id="turn-banner" class="turn-banner" aria-live="polite" hidden>
         <p id="turn-team" class="turn-banner__team"></p>
         <p id="turn-performer" class="turn-banner__performer"></p>
@@ -26,7 +35,9 @@
 
       <section id="last-result" class="last-result" aria-live="polite" hidden>
         <p id="last-outcome"></p>
+        <p id="last-category" class="last-result__category"></p>
         <p id="revealed-card" class="last-result__card"></p>
+        <p id="movement-roll" hidden></p>
       </section>
 
       <section id="arrivals" class="arrivals">

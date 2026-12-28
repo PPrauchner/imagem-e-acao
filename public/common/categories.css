@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Category colors and icons: keys come from `src/game/categories.js`. Darker than the
+   Team colors and with a border, so that a Category is not taken for a Team.
+   ========================================================================== */
+[data-category] {
+  justify-self: center;
+  width: fit-content;
+  padding: 0.2em 0.6em;
+  border: 0.1em solid var(--color-surface);
+  border-radius: 2em;
+  background: var(--color-category);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+[data-category]::before {
+  margin-right: 0.4em;
+  /* The empty text after the slash keeps screen readers from reading the icon. */
+  content: var(--icon-category) / "";
+}
+
+[data-category="person-or-animal"] {
+  --color-category: #9a4a00;
+  --icon-category: "🐻";
+}
+
+[data-category="object"] {
+  --color-category: #1559a8;
+  --icon-category: "📦";
+}
+
+[data-category="action"] {
+  --color-category: #1b6e2d;
+  --icon-category: "🏃";
+}
+
+[data-category="hard"] {
+  --color-category: #b3261e;
+  --icon-category: "🔥";
+}
+
+[data-category="leisure"] {
+  --color-category: #a3247a;
+  --icon-category: "🎉";
+}
+
+[data-category="mix"] {
+  --color-category: #4a4a55;
+  --icon-category: "🎲";
+}
