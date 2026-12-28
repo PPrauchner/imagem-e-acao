@@ -4,7 +4,7 @@
  * on the page.
  */
 
-import { stampOf } from './game.js';
+import { stampOf, startBlocker } from './game.js';
 
 /**
  * @typedef {import('./game.js').GameState} GameState
@@ -27,6 +27,14 @@ import { stampOf } from './game.js';
  * @property {string | null} notice - Warning for the Anfitrião, e.g. an unreadable saved file.
  * @property {{ name: string } | null} reclaimed - Jogador who last took the place back
  *   with "Sou eu", to be told on the shared screen.
+ * @property {string | null} startBlocker - In setup, why the Partida can't start yet.
+ * @property {TurnView | null} turn - Whose Turno it is; `null` in setup.
+ */
+
+/**
+ * @typedef {Object} TurnView
+ * @property {string} teamId - Equipe whose Turno it is.
+ * @property {string} performerId - Its Atuante.
  */
 
 /**
@@ -55,5 +63,7 @@ export function viewFor(state, playerId, { resumeChoice = false, notice = null }
     resumeChoice,
     notice,
     reclaimed: state.reclaimed ?? null,
+    startBlocker: state.match.phase === 'setup' ? startBlocker(state) : null,
+    turn: state.turn.teamId ? { teamId: state.turn.teamId, performerId: state.turn.performerId } : null,
   };
 }

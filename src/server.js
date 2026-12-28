@@ -22,6 +22,7 @@ import { playerLinks } from './network.js';
  * @property {string} [saveFile] - Where the state is saved after every accepted
  *   action; nothing is saved without it (tests).
  * @property {() => string} [newId] - Issues Jogador identifiers; random by default.
+ * @property {() => number} [random] - Luck of the draws, like `Math.random` (the default).
  * @property {() => NodeJS.Dict<import('node:os').NetworkInterfaceInfo[]>} [networkInterfaces]
  *   Network addresses of this machine, read on every request; the system's by default.
  */
@@ -44,6 +45,7 @@ import { playerLinks } from './network.js';
  */
 export async function startServer({
   port = 0, host, state = createState(), saveFile, newId = randomUUID, networkInterfaces = systemInterfaces,
+  random = Math.random,
 } = {}) {
   const saved = saveFile ? loadSaved(saveFile) : { state: null, notice: null };
   let current = saved.state ?? state;
@@ -59,7 +61,7 @@ export async function startServer({
   const dispatch = (action) => {
     if (action.type === 'resume') return resumeChoice && announce();
     if (resumeChoice && action.type !== 'restart') return false;
-    const next = applyAction(current, action);
+    const next = applyAction(current, action, { random });
     if (next === current) return false;
     current = next;
     if (saveFile) saveState(saveFile, current);
