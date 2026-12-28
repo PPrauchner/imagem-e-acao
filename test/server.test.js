@@ -65,6 +65,7 @@ test('each connection first receives the complete state', async (t) => {
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
     turn: null,
     lastResult: null,
+    correction: null,
     me: null,
   });
 });
@@ -401,4 +402,34 @@ test('in "Todos jogam" the Card goes to its Performer only, and any Team may win
   assert.deepEqual(view.teams.map(({ position }) => position), [6, 6]);
   assert.equal(view.turn.teamId, other.id);
   assert.equal(view.moment.phase, 'turn-done');
+});
+
+test('the Host corrects the result from the notebook, and no phone can do it', async (t) => {
+  const { server, sharedScreen, performer, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+  await perform('mark-correct', 'time-running');
+  for (let view = 0; view < 2; view++) assert.equal((await sharedScreen.next()).correction, null);
+  const marked = await sharedScreen.next();
+  assert.deepEqual(marked.correction, { allPlay: false });
+
+  const correction = { type: 'correct-result', ...marked.moment, correct: false };
+  for (const token of Object.values(tokens)) {
+    const forged = { ...correction, actor: { kind: 'host' } };
+    const answer = await server.act(forged, { headers: { 'x-player-token': token } });
+    assert.equal(answer.status, 403);
+  }
+  const outside = { headers: { origin: 'http://example.com' } };
+  assert.equal((await server.actAsHost(correction, outside)).status, 403);
+
+  assert.equal((await server.actAsHost(correction)).status, 200);
+  const corrected = await sharedScreen.next();
+  assert.equal(corrected.lastResult.correct, false);
+  assert.equal(corrected.moment.phase, 'turn-done');
+  let onPhone;
+  do onPhone = await performer.next(); while (onPhone.lastResult?.correct !== false);
+  assert.deepEqual({ ...onPhone, me: null }, corrected);
+
+  // The same button tapped twice corrects once.
+  assert.equal((await server.actAsHost(correction)).status, 409);
 });

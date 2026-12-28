@@ -24,6 +24,8 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {TurnView | null} turn - Whose turn it is; null when no Match is in progress.
  * @property {ResultView | null} lastResult - The last finished Turn, with its Card revealed;
  *   null before the first one and since the time of a new Turn starts.
+ * @property {{allPlay: boolean} | null} correction - Filled in while the Host can correct
+ *   `lastResult`; `allPlay` says whether it was marked in "Todos jogam".
  * @property {{id: string, name: string} | null} me - The recipient; null on the shared
  *   screen and on a phone that has not joined.
  */
@@ -70,6 +72,7 @@ export function buildView(state, playerId, now) {
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,
     turn: state.turn.phase && viewTurn(state.turn, playerId, now),
     lastResult: state.lastResult && viewResult(state.lastResult),
+    correction: state.correction && { allPlay: state.correction.turn.allPlay },
     me: players.find(({ id }) => id === playerId) ?? null,
   };
 }
