@@ -1,0 +1,78 @@
+/**
+ * @file The state format: single source of truth of the whole game.
+ *
+ * The state is plain JSON, so it can be saved as is, and rules never mutate it: they
+ * return a new one. It holds secrets (tokens and, later, the Card), so it never leaves the
+ * server; clients get a view of it (see `src/server/view.js`).
+ */
+
+/** Phases of the Match (Partida): preparação, em andamento e encerrada. */
+export const MATCH_PHASES = Object.freeze({
+  PREPARATION: 'preparation',
+  IN_PROGRESS: 'in-progress',
+  FINISHED: 'finished',
+});
+
+/** Phases of the Turn (Turno), in the order they happen. They only exist in progress. */
+export const TURN_PHASES = Object.freeze({
+  AWAITING_CATEGORY_ROLL: 'awaiting-category-roll',
+  CARD_DEALT: 'card-dealt',
+  TIME_RUNNING: 'time-running',
+  AWAITING_RESULT: 'awaiting-result',
+  AWAITING_MOVEMENT_ROLL: 'awaiting-movement-roll',
+  TURN_DONE: 'turn-done',
+});
+
+/**
+ * @typedef {Object} Player
+ * @property {string} id - Public identifier, sent to everyone.
+ * @property {string} name
+ * @property {string} token - Secret identifier kept by the phone; proves who is acting.
+ */
+
+/**
+ * @typedef {Object} Team
+ * @property {string} id
+ * @property {string[]} playerIds - In the order they take the Performer role.
+ */
+
+/**
+ * @typedef {Object} Turn
+ * @property {number} number - 0 before the first Turn. Only grows, even across Matches, so
+ *   a late action never matches a newer Turn.
+ * @property {string | null} phase - One of TURN_PHASES; null when no Match is in progress.
+ */
+
+/**
+ * @typedef {Object} GameState
+ * @property {{phase: string}} match - `phase` is one of MATCH_PHASES.
+ * @property {Turn} turn
+ * @property {Player[]} players - In order of arrival.
+ * @property {Team[]} teams - In playing order. A Player in no Team only watches.
+ * @property {number} nextPlayerNumber - Keeps Player ids unique after a removal.
+ */
+
+/**
+ * The point of the game a button was drawn at. Every view carries it and every action sends
+ * it back.
+ *
+ * @typedef {Object} Moment
+ * @property {number} turn - The Turn number.
+ * @property {string} phase - The Turn phase in progress; otherwise the Match phase.
+ */
+
+/** @returns {GameState} The state of a game nobody has joined yet. */
+export function createInitialState() {
+  return {
+    match: { phase: MATCH_PHASES.PREPARATION },
+    turn: { number: 0, phase: null },
+    players: [],
+    teams: [],
+    nextPlayerNumber: 1,
+  };
+}
+
+/** @param {GameState} state @returns {Moment} */
+export function currentMoment(state) {
+  return { turn: state.turn.number, phase: state.turn.phase ?? state.match.phase };
+}
