@@ -27,7 +27,27 @@
 /**
  * @typedef {Object} Team
  * @property {string} id
- * @property {string[]} playerIds
+ * @property {string} name - Name of its color, for whoever can't tell colors apart.
+ * @property {string} color - CSS color the pages paint it with.
+ * @property {string[]} playerIds - In the order they take the Atuante role.
+ */
+
+/**
+ * The Turno: whose it is and how far it went. Turno 0 is the setup, with
+ * nobody's Turno open.
+ *
+ * @typedef {Object} Turn
+ * @property {number} number
+ * @property {TurnPhase | null} phase
+ * @property {string | null} [teamId] - Equipe whose Turno it is; once done, already the next one.
+ * @property {string | null} [performerId] - Atuante of the Turno; once done, already the next one.
+ */
+
+/**
+ * What comes from outside the Jogo: luck, for now.
+ *
+ * @typedef {Object} Context
+ * @property {() => number} [random] - Number in [0, 1), like `Math.random`.
  */
 
 /**
@@ -35,9 +55,9 @@
  *
  * @typedef {Object} GameState
  * @property {{ phase: MatchPhase }} match
- * @property {{ number: number, phase: TurnPhase | null }} turn - Turno 0 is the setup.
+ * @property {Turn} turn
  * @property {Player[]} players
- * @property {Team[]} teams
+ * @property {Team[]} teams - In playing order, drawn at the start.
  * @property {{ name: string } | null} [reclaimed] - Jogador who last took the place
  *   back with "Sou eu", for the shared screen; cleared by the next change in the list.
  */
@@ -65,10 +85,21 @@
  * - `{ type: 'end' }` — the Anfitrião ends the Partida, in any phase.
  * - `{ type: 'restart' }` — the Anfitrião starts from scratch: a new Partida in
  *   setup, with nobody registered.
+ * - `{ type: 'drawTeams' }` — the Anfitrião draws the Equipes, in setup, as often as wanted.
+ * - `{ type: 'start' }` — the Anfitrião starts the Partida, unless `startBlocker` tells why not.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
- *   | { type: 'remove', playerId: string } | { type: 'end' } | { type: 'restart' })} Action
+ *   | { type: 'remove', playerId: string }
+ *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' })} Action
  */
+
+/** Colors of the Equipes, each with its name, in the order they are given. */
+const TEAM_COLORS = [
+  { name: 'Vermelha', color: '#d62828' }, { name: 'Azul', color: '#1d4ed8' },
+  { name: 'Verde', color: '#2a9d4b' }, { name: 'Amarela', color: '#e9b200' },
+  { name: 'Roxa', color: '#7b2cbf' }, { name: 'Laranja', color: '#f77f00' },
+  { name: 'Rosa', color: '#e5679c' }, { name: 'Marrom', color: '#8d5524' },
+];
 
 /**
  * Creates the state of a new Partida, in setup, with nobody registered.
@@ -94,9 +125,10 @@ export function stampOf(state) {
  *
  * @param {GameState} state - The current state; not changed.
  * @param {Action} action - The action, with the stamp it was drawn with.
+ * @param {Context} [context] - Luck and anything else that comes from outside.
  * @returns {GameState} The new state, or the same state when the action has no effect.
  */
-export function applyAction(state, action) {
+export function applyAction(state, action, context = {}) {
   const current = stampOf(state);
   if (action.turn !== current.turn || action.phase !== current.phase) return state;
   if (action.type === 'join') return join(state, action);
@@ -105,7 +137,81 @@ export function applyAction(state, action) {
   if (action.type === 'remove') return remove(state, action);
   if (action.type === 'end') return end(state);
   if (action.type === 'restart') return createState();
+  if (action.type === 'drawTeams') return drawTeams(state, context);
+  if (action.type === 'start') return start(state, context);
   return state;
+}
+
+/**
+ * Tells why the Partida can't start yet.
+ *
+ * @param {GameState} state - The state in setup.
+ * @returns {string | null} The reason to show, or `null` when it can start.
+ */
+export function startBlocker(state) {
+  if (state.teams.length < 2) return 'São precisas pelo menos 2 Equipes: sorteie as Equipes.';
+  if (state.players.some((player) => player.teamId === null)) return 'Há Jogador em "Sem Equipe": sorteie de novo.';
+  if (state.teams.some((team) => team.playerIds.length < 2)) return 'Há Equipe com um só Jogador: sorteie de novo.';
+  return null;
+}
+
+/**
+ * Draws the Equipes among everybody registered: pairs, and a trio when the
+ * number is odd. Replaces any previous draw.
+ *
+ * @param {GameState} state - The current state.
+ * @param {Context} context - Luck.
+ * @returns {GameState} The new state.
+ */
+function drawTeams(state, { random }) {
+  if (state.match.phase !== 'setup' || state.players.length < 2) return state;
+  const ids = shuffled(state.players.map((player) => player.id), random);
+  const teams = [];
+  for (let index = 0; index + 1 < ids.length; index += 2) {
+    const { name, color } = TEAM_COLORS[teams.length % TEAM_COLORS.length];
+    teams.push({ id: `t${teams.length + 1}`, name, color, playerIds: ids.slice(index, index + 2) });
+  }
+  if (ids.length % 2 === 1) teams.at(-1).playerIds.push(ids.at(-1));
+  const teamOf = (playerId) => teams.find((team) => team.playerIds.includes(playerId)).id;
+  return {
+    ...state,
+    teams,
+    players: state.players.map((player) => ({ ...player, teamId: teamOf(player.id) })),
+    reclaimed: null,
+  };
+}
+
+/**
+ * Starts the Partida in an order of Equipes drawn now, with the first Turno
+ * waiting for the Dado de categoria of its Atuante.
+ *
+ * @param {GameState} state - The current state.
+ * @param {Context} context - Luck.
+ * @returns {GameState} The new state.
+ */
+function start(state, { random }) {
+  if (state.match.phase !== 'setup' || startBlocker(state)) return state;
+  const teams = shuffled(state.teams, random);
+  return {
+    ...state,
+    match: { ...state.match, phase: 'playing' },
+    teams,
+    turn: { number: 1, phase: 'awaitingCategoryRoll', teamId: teams[0].id, performerId: teams[0].playerIds[0] },
+    reclaimed: null,
+  };
+}
+
+/**
+ * @template T
+ * @param {T[]} items - What to shuffle; not changed.
+ * @param {() => number} random - Luck; always 0 keeps the order.
+ * @returns {T[]} The items in a drawn order.
+ */
+function shuffled(items, random) {
+  const left = [...items];
+  const result = [];
+  while (left.length) result.push(left.splice(Math.floor(random() * left.length), 1)[0]);
+  return result;
 }
 
 /**
