@@ -47,6 +47,7 @@ import { CATEGORIES, drawCard } from './deck.js';
  * @property {string | null} [performerId] - Atuante of the Turno; once done, already the next one.
  * @property {string | null} [category] - Categoria rolled; `null` before the roll and once marked.
  * @property {string | null} [card] - Secret Carta: only the Atuante sees it before the result.
+ * @property {boolean} [cardSwapped] - The Atuante already swapped the Carta in this Turno.
  * @property {number | null} [durationMs] - Full time of the Carta, fixed by the Categoria at the roll.
  * @property {number | null} [endsAt] - When the time is up, in milliseconds of the server's
  *   clock; set by "Iniciar", `null` unless running.
@@ -126,6 +127,8 @@ const HARD_CATEGORY = 'Difícil';
  * - `{ type: 'start' }` — the Anfitrião starts the Partida, unless `startBlocker` tells why not.
  * - `{ type: 'rollCategory', playerId }` — the Atuante rolls the Dado de categoria and gets
  *   a Carta; after a done Turno, it opens the next one.
+ * - `{ type: 'swapCard', playerId }` — the Atuante swaps the Carta for another of the same
+ *   Categoria, before "Iniciar" and once per Turno; the one swapped counts as used.
  * - `{ type: 'startTimer', playerId }` — "Iniciar": the time starts running.
  * - `{ type: 'timeUp' }` — the server says the time is up; never accepted from a page.
  * - `{ type: 'markCorrect', playerId }` — "Acertaram!" while running, or "Acertou" once up.
@@ -147,7 +150,7 @@ const HARD_CATEGORY = 'Difícil';
  * stale stamp and has no effect.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
- *   | { type: 'remove' | 'markAbsent' | 'markPresent' | 'swapPerformer' | 'rollCategory' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
+ *   | { type: 'remove' | 'markAbsent' | 'markPresent' | 'swapPerformer' | 'rollCategory' | 'swapCard' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
  *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' | 'hostMarkCorrect' | 'hostMarkWrong'
  *   | 'skipTurn' })} Action
  */
@@ -213,6 +216,7 @@ export function applyAction(state, action, context = {}) {
   if (action.type === 'skipTurn') return skipTurn(state);
   if (action.playerId !== state.turn.performerId) return state;
   if (action.type === 'rollCategory') return rollCategory(state, context);
+  if (action.type === 'swapCard') return swapCard(state, context);
   if (action.type === 'startTimer') return startTimer(state, context);
   if (action.type === 'markCorrect') return mark(state, true);
   if (action.type === 'markWrong') return mark(state, false);
@@ -245,6 +249,21 @@ function rollCategory(state, { random, cards, durations = TURN_DURATIONS }) {
       endsAt: null,
     },
   };
+}
+
+/**
+ * The Atuante swaps a Carta that can't be mimed for another of the same
+ * Categoria, before "Iniciar" and once per Turno. The Carta swapped counts as used.
+ *
+ * @param {GameState} state - The current state.
+ * @param {Context} context - Luck and the Baralho.
+ * @returns {GameState} The new state.
+ */
+function swapCard(state, { random, cards }) {
+  const { turn } = state;
+  if (!cards || turn.phase !== 'cardDealt' || turn.cardSwapped) return state;
+  const { card, used } = drawCard(cards, state.usedCards ?? {}, turn.category, random);
+  return { ...state, usedCards: used, turn: { ...turn, card, cardSwapped: true } };
 }
 
 /**
