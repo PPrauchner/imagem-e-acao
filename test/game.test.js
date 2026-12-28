@@ -6,8 +6,9 @@ import { test } from 'node:test';
 
 import { applyAction } from '../src/game/game.js';
 import { createInitialState } from '../src/game/state.js';
+import { fakeDeck } from './support/fake-deck.js';
 
-const CONTEXT = { random: () => 0, now: 0 };
+const CONTEXT = { random: () => 0, now: 0, deck: fakeDeck };
 const PREPARATION = { turn: 0, phase: 'preparation' };
 
 /** @param {string} name @param {string} token */
@@ -153,6 +154,8 @@ test('starting the Match draws the order of the Teams and gives the first one th
       phase: 'awaiting-category-roll',
       teamId: teams[0].id,
       performerId: teams[0].playerIds[0],
+      category: null,
+      card: null,
     });
     const byId = (one, other) => one.id.localeCompare(other.id);
     assert.deepEqual([...teams].sort(byId), before.teams);
@@ -213,4 +216,52 @@ test('who joins during the Match has no Team', () => {
 
   assert.equal(joined.accepted, true);
   assert.deepEqual(joined.state.teams, state.teams);
+});
+
+/** @returns {import('../src/game/state.js').GameState} Two Teams, waiting for the first roll. */
+function startedMatch() {
+  return applyAction(stateWithTeams(4), hostAction('start-match'), CONTEXT).state;
+}
+
+/**
+ * Acts as the Performer of the current Turn, unless told otherwise.
+ *
+ * @param {import('../src/game/state.js').GameState} state
+ * @param {string} type
+ * @param {{playerId?: string, turn?: number, phase?: string}} [changes]
+ * @param {object} [context]
+ */
+function perform(state, type, { playerId = state.turn.performerId, ...moment } = {}, context) {
+  const { number: turn, phase } = state.turn;
+  const action = { type, actor: { kind: 'player', playerId }, turn, phase, ...moment };
+  return applyAction(state, action, { ...CONTEXT, ...context });
+}
+
+/** Luck that makes a die fall on this side. */
+const rolling = (side) => ({ random: () => (side - 0.5) / 6 });
+
+test('the category roll follows the order of the die and deals a Card of that Category', () => {
+  const sides = ['person-or-animal', 'object', 'action', 'hard', 'leisure', 'mix'];
+  for (const [index, category] of sides.entries()) {
+    const { state } = perform(startedMatch(), 'roll-category', {}, rolling(index + 1));
+    assert.equal(state.turn.phase, 'card-dealt');
+    assert.equal(state.turn.category, category);
+    assert.equal(state.turn.card, `secret-${category}-1`);
+    assert.deepEqual(state.usedCards, { [category]: [`secret-${category}-1`] });
+  }
+});
+
+test('only the Performer rolls for the Category', () => {
+  const state = startedMatch();
+  for (const { id } of state.players.filter(({ id }) => id !== state.turn.performerId)) {
+    const outcome = perform(state, 'roll-category', { playerId: id });
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, /Só quem atua/);
+  }
+});
+
+test('without a Deck the roll is refused and says why', () => {
+  const outcome = perform(startedMatch(), 'roll-category', {}, { deck: null });
+  assert.equal(outcome.accepted, false);
+  assert.match(outcome.message, /Baralho/);
 });

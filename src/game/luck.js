@@ -14,3 +14,11 @@ export function shuffle(items, random) {
   }
   return shuffled;
 }
+
+/**
+ * @param {() => number} random - Like Math.random.
+ * @returns {number} From 1 to 6, all equally likely.
+ */
+export function rollDie(random) {
+  return Math.floor(random() * 6) + 1;
+}

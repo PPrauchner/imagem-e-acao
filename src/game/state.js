@@ -2,7 +2,7 @@
  * @file The state format: single source of truth of the whole game.
  *
  * The state is plain JSON, so it can be saved as is, and rules never mutate it: they
- * return a new one. It holds secrets (tokens and, later, the Card), so it never leaves the
+ * return a new one. It holds secrets (tokens and the Card), so it never leaves the
  * server; clients get a view of it (see `src/server/view.js`).
  */
 
@@ -45,6 +45,15 @@ export const TURN_PHASES = Object.freeze({
  * @property {string | null} phase - One of TURN_PHASES; null when no Match is in progress.
  * @property {string | null} teamId - The Team whose Turn it is; null like `phase`.
  * @property {string | null} performerId - The Player who acts in this Turn; null like `phase`.
+ * @property {string | null} category - Id of the Category rolled; null before the roll.
+ * @property {string | null} card - Secret: only the Performer may see it. Null like `category`.
+ */
+
+/**
+ * The Cards already drawn: their texts by Category id, from the oldest draw to the latest.
+ * A Category nothing was drawn from may be missing.
+ *
+ * @typedef {Record<string, string[]>} UsedCards
  */
 
 /**
@@ -53,6 +62,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {Turn} turn
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
+ * @property {UsedCards} usedCards - Kept across Matches.
  * @property {number} nextPlayerNumber - Keeps Player ids unique after a removal.
  */
 
@@ -69,9 +79,17 @@ export const TURN_PHASES = Object.freeze({
 export function createInitialState() {
   return {
     match: { phase: MATCH_PHASES.PREPARATION },
-    turn: { number: 0, phase: null, teamId: null, performerId: null },
+    turn: {
+      number: 0,
+      phase: null,
+      teamId: null,
+      performerId: null,
+      category: null,
+      card: null,
+    },
     players: [],
     teams: [],
+    usedCards: {},
     nextPlayerNumber: 1,
   };
 }

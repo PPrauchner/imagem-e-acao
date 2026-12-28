@@ -60,6 +60,8 @@ function startMatch(state, action, { random }) {
       phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
       teamId: teams[0].id,
       performerId: teams[0].playerIds[0],
+      category: null,
+      card: null,
     },
   };
 }

@@ -11,6 +11,7 @@ import { playerActions } from './player-actions.js';
 import { Refusal } from './refusal.js';
 import { currentMoment } from './state.js';
 import { teamActions } from './team-actions.js';
+import { turnActions } from './turn-actions.js';
 
 /**
  * Who is acting. Decided by the server from the connection, never by the client.
@@ -23,14 +24,35 @@ import { teamActions } from './team-actions.js';
  * own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
  * - `draw-teams` and `start-match` (host).
+ * - `roll-category` (player): only from the Performer.
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string}} Action
  */
 
 /**
+ * The Deck (Baralho). It keeps no state of its own: which Cards are used is part of the
+ * GameState, so that it is saved with the rest.
+ *
+ * @typedef {Object} Deck
+ * @property {(category: string, usedCards: UsedCards, random: () => number) => DrawnCard}
+ *   drawCard - Draws a Card not used yet from a Category, given by its id in
+ *   `categories.js`. Once all are used, all come back, except the last one drawn. Never
+ *   changes the `usedCards` it receives.
+ */
+
+/**
+ * @typedef {Object} DrawnCard
+ * @property {string} card - The text of the Card.
+ * @property {UsedCards} usedCards - What to keep from now on, already including `card`.
+ */
+
+/** @typedef {import('./state.js').UsedCards} UsedCards */
+
+/**
  * @typedef {Object} Context
  * @property {() => number} random - Like Math.random: from 0 up to, not including, 1.
  * @property {number} now - Current time in milliseconds.
+ * @property {Deck | null} deck - Where the Cards come from; null when the game has none.
  */
 
 /** @typedef {import('./state.js').GameState} GameState */
@@ -52,7 +74,12 @@ import { teamActions } from './team-actions.js';
  */
 
 /** @type {Map<string, ActionRule>} */
-const ACTIONS = new Map(Object.entries({ ...playerActions, ...teamActions, ...matchActions }));
+const ACTIONS = new Map(Object.entries({
+  ...playerActions,
+  ...teamActions,
+  ...matchActions,
+  ...turnActions,
+}));
 
 /**
  * @param {GameState} state
