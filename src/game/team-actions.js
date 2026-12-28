@@ -43,6 +43,7 @@ function drawTeams(state, action, { random }) {
     id: `t${index + 1}`,
     ...lookOf(index),
     playerIds: [],
+    position: 0,
   }));
   shuffle(state.players, random).forEach(({ id }, index) => {
     teams[index % teams.length].playerIds.push(id);

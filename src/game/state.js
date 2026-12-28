@@ -37,6 +37,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} color - Key the pages use to paint it.
  * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
  *   to the end when the Turn is done.
+ * @property {number} position - Of its Pawn on the Board: 0 is the start, BOARD_SIZE the finish.
  */
 
 /**
@@ -47,7 +48,8 @@ export const TURN_PHASES = Object.freeze({
  * @property {string | null} teamId - The Team whose Turn it is; null like `phase`. Once
  *   the Turn is done, this and `performerId` already say who is next.
  * @property {string | null} performerId - The Player who acts in this Turn; null like `phase`.
- * @property {string | null} category - Id of the Category rolled; null before the roll.
+ * @property {string | null} category - Id of the Category rolled; null before the roll
+ *   and once the result is marked.
  * @property {string | null} card - Secret: only the Performer may see it. Null like `category`.
  * @property {number | null} endsAt - When the time is up, in milliseconds; null unless running.
  */
@@ -60,18 +62,21 @@ export const TURN_PHASES = Object.freeze({
  */
 
 /**
- * A finished Turn, with its Card no longer secret.
+ * A Turn already marked, with its Card no longer secret.
  *
  * @typedef {Object} TurnResult
  * @property {string} teamId
  * @property {string} category
  * @property {string} card
  * @property {boolean} correct
+ * @property {number | null} movementRoll - Side of the movement die, from 1 to 6; null
+ *   before the roll and when the Team got it wrong.
  */
 
 /**
  * @typedef {Object} GameState
- * @property {{phase: string}} match - `phase` is one of MATCH_PHASES.
+ * @property {{phase: string, winnerId: string | null}} match - `phase` is one of
+ *   MATCH_PHASES; `winnerId` is the Team that won, null until then.
  * @property {Turn} turn
  * @property {TurnResult | null} lastResult - Shown until the time of the next Turn starts.
  * @property {Player[]} players - In order of arrival.
@@ -89,19 +94,24 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} phase - The Turn phase in progress; otherwise the Match phase.
  */
 
+/** @param {number} number @returns {Turn} What `turn` holds while no Match is in progress. */
+export function createIdleTurn(number) {
+  return {
+    number,
+    phase: null,
+    teamId: null,
+    performerId: null,
+    category: null,
+    card: null,
+    endsAt: null,
+  };
+}
+
 /** @returns {GameState} The state of a game nobody has joined yet. */
 export function createInitialState() {
   return {
-    match: { phase: MATCH_PHASES.PREPARATION },
-    turn: {
-      number: 0,
-      phase: null,
-      teamId: null,
-      performerId: null,
-      category: null,
-      card: null,
-      endsAt: null,
-    },
+    match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
+    turn: createIdleTurn(0),
     lastResult: null,
     players: [],
     teams: [],

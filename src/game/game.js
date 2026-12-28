@@ -28,6 +28,7 @@ import { turnActions } from './turn-actions.js';
  * - `draw-teams` and `start-match` (host).
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer.
+ * - `roll-movement` (player): from anyone in the Team that got it right.
  * - `end-time` (clock): sent when `turn.endsAt` is reached.
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string}} Action

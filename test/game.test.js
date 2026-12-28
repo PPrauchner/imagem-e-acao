@@ -304,7 +304,23 @@ function runningTurn(state) {
   return perform(dealtTurn(1, state), 'start-time').state;
 }
 
-test('"Acertaram!" stops the time, reveals the Card and passes the turn', () => {
+/**
+ * Rolls the movement die for the Team that just got it right.
+ *
+ * @param {import('../src/game/state.js').GameState} state
+ * @param {number} [side]
+ * @param {string} [playerId] - The Performer, unless told otherwise.
+ */
+function rollMovement(state, side = 1, playerId) {
+  return perform(state, 'roll-movement', { playerId }, rolling(side));
+}
+
+/** @param {import('../src/game/state.js').GameState} state @param {number} side */
+function playCorrectTurn(state, side) {
+  return rollMovement(perform(runningTurn(state), 'mark-correct').state, side).state;
+}
+
+test('"Acertaram!" stops the time, reveals the Card and gives the Team the movement die', () => {
   const running = runningTurn();
   const { accepted, state } = perform(running, 'mark-correct');
 
@@ -314,12 +330,32 @@ test('"Acertaram!" stops the time, reveals the Card and passes the turn', () => 
     category: 'person-or-animal',
     card: 'secret-person-or-animal-1',
     correct: true,
+    movementRoll: null,
   });
+  assert.deepEqual(state.turn, {
+    ...running.turn,
+    phase: 'awaiting-movement-roll',
+    category: null,
+    card: null,
+    endsAt: null,
+  });
+  assert.deepEqual(state.teams.map(({ position }) => position), [0, 0]);
+});
+
+test('the movement roll moves the Pawn from the start and passes the turn', () => {
+  const { state: correct } = perform(runningTurn(), 'mark-correct');
+  const [first, second] = correct.teams;
+  const { accepted, state } = rollMovement(correct, 4);
+
+  assert.equal(accepted, true);
+  assert.deepEqual(state.teams.map(({ position }) => position), [4, 0]);
+  assert.deepEqual(state.lastResult, { ...correct.lastResult, movementRoll: 4 });
+  assert.equal(state.lastResult.teamId, first.id);
   assert.deepEqual(state.turn, {
     number: 1,
     phase: 'turn-done',
-    teamId: running.teams[1].id,
-    performerId: running.teams[1].playerIds[0],
+    teamId: second.id,
+    performerId: second.playerIds[0],
     category: null,
     card: null,
     endsAt: null,
@@ -328,9 +364,13 @@ test('"Acertaram!" stops the time, reveals the Card and passes the turn', () => 
 
 test('with the time up, the Performer chooses between "Acertou" and "Errou"', () => {
   const timeUp = endTime(runningTurn()).state;
-  for (const [type, correct] of [['mark-correct', true], ['mark-wrong', false]]) {
+  const choices = [
+    ['mark-correct', true, 'awaiting-movement-roll'],
+    ['mark-wrong', false, 'turn-done'],
+  ];
+  for (const [type, correct, phase] of choices) {
     const { state } = perform(timeUp, type);
-    assert.equal(state.turn.phase, 'turn-done');
+    assert.equal(state.turn.phase, phase);
     assert.equal(state.lastResult.correct, correct);
   }
 });
@@ -371,7 +411,7 @@ test('only the Performer starts the time and marks the result', () => {
 });
 
 test('the revealed Card stays until the next "Iniciar"', () => {
-  const { state: done } = perform(runningTurn(), 'mark-correct');
+  const done = playCorrectTurn(startedMatch(), 1);
   const dealt = dealtTurn(2, done);
   assert.equal(dealt.turn.number, 2);
   assert.deepEqual(dealt.lastResult, done.lastResult);
@@ -386,10 +426,88 @@ test('Teams take turns in order, and the Performer rotates within each Team', ()
   for (let turn = 1; turn <= 8; turn++) {
     assert.equal(state.turn.teamId, (turn % 2 === 1 ? first : second).id);
     performers.push(state.turn.performerId);
-    state = perform(runningTurn(state), 'mark-correct').state;
+    state = playCorrectTurn(state, 1);
   }
 
   const inTurns = (team) => [0, 1, 2, 3].map((lap) => team.playerIds[lap % team.playerIds.length]);
   assert.deepEqual(performers.filter((_, index) => index % 2 === 0), inTurns(first));
   assert.deepEqual(performers.filter((_, index) => index % 2 === 1), inTurns(second));
+});
+
+test('anyone in the Team that advances may roll for movement, and nobody else', () => {
+  const { state: correct } = perform(runningTurn(), 'mark-correct');
+  const [mine, other] = correct.teams;
+  for (const playerId of mine.playerIds) {
+    assert.equal(rollMovement(correct, 3, playerId).state.teams[0].position, 3);
+  }
+  for (const playerId of other.playerIds) {
+    const outcome = rollMovement(correct, 3, playerId);
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, /Só a Equipe que acertou/);
+  }
+});
+
+test('only the first movement roll counts', () => {
+  const { state: correct } = perform(runningTurn(), 'mark-correct');
+  const [performerId, partnerId] = correct.teams[0].playerIds;
+  const { state } = rollMovement(correct, 2, partnerId);
+
+  const drawnAt = { playerId: performerId, phase: 'awaiting-movement-roll' };
+  const second = perform(state, 'roll-movement', drawnAt, rolling(6));
+  assert.equal(second.reason, 'stale');
+  assert.deepEqual(second.state.teams.map(({ position }) => position), [2, 0]);
+});
+
+test('there is no movement roll before the result, nor after a wrong one', () => {
+  const timeUp = endTime(runningTurn()).state;
+  const { state: wrong } = perform(timeUp, 'mark-wrong');
+  assert.deepEqual(wrong.teams.map(({ position }) => position), [0, 0]);
+  for (const state of [startedMatch(), dealtTurn(), runningTurn(), timeUp, wrong]) {
+    assert.equal(rollMovement(state).reason, 'invalid');
+  }
+});
+
+/** Two Teams, the first one at this position and with the movement die in hand. */
+function aboutToMoveFrom(position) {
+  const { state } = perform(runningTurn(), 'mark-correct');
+  const [first, second] = state.teams;
+  return { ...state, teams: [{ ...first, position }, { ...second, position: 5 }] };
+}
+
+test('reaching or passing the finish ends the Match at once, and the Team wins', () => {
+  for (const [position, side] of [[16, 4], [19, 6]]) {
+    const before = aboutToMoveFrom(position);
+    const { accepted, state } = rollMovement(before, side);
+
+    assert.equal(accepted, true);
+    assert.deepEqual(state.match, { phase: 'finished', winnerId: before.teams[0].id });
+    assert.deepEqual(state.teams.map((team) => team.position), [20, 5]);
+    assert.equal(state.lastResult.movementRoll, side);
+    assert.deepEqual(state.turn, {
+      number: 1,
+      phase: null,
+      teamId: null,
+      performerId: null,
+      category: null,
+      card: null,
+      endsAt: null,
+    });
+  }
+});
+
+test('stopping one Space before the finish does not win', () => {
+  const { state } = rollMovement(aboutToMoveFrom(16), 3);
+  assert.deepEqual(state.match, { phase: 'in-progress', winnerId: null });
+  assert.equal(state.turn.phase, 'turn-done');
+});
+
+test('nobody plays after the Match is over', () => {
+  const { state } = rollMovement(aboutToMoveFrom(19), 1);
+  const [{ playerIds: [playerId] }] = state.teams;
+  for (const phase of ['turn-done', 'awaiting-movement-roll']) {
+    assert.equal(perform(state, 'roll-category', { playerId, phase }).reason, 'stale');
+  }
+  for (const type of ['roll-category', 'start-time', 'mark-correct', 'mark-wrong', 'roll-movement']) {
+    assert.equal(perform(state, type, { playerId, phase: 'finished' }).reason, 'invalid');
+  }
 });
