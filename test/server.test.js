@@ -375,6 +375,17 @@ test('a Match is played to the end by phones, and every screen gets positions an
   let onPhone;
   do onPhone = await others[1].next(); while (onPhone.matchPhase !== 'finished');
   assert.deepEqual({ ...onPhone, me: null }, view);
+
+  // Only the Host begins the rematch, and it reaches the phones without joining again.
+  assert.equal((await act('start-rematch', 'p1', view.moment)).status, 403);
+  const rematch = { type: 'start-rematch', ...view.moment };
+  assert.equal((await server.actAsHost(rematch)).status, 200);
+  assert.equal((await server.actAsHost(rematch)).status, 409);
+  const { me, ...prepared } = await others[1].next();
+  assert.ok(me);
+  assert.equal(prepared.matchPhase, 'preparation');
+  assert.equal(prepared.startObstacle, null);
+  assert.deepEqual(prepared.teams, view.teams.map((team) => ({ ...team, position: 0 })));
 });
 
 test('in "Todos jogam" the Card goes to its Performer only, and any Team may win it', async (t) => {
