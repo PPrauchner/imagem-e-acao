@@ -7,10 +7,12 @@ import { drawArrivals } from './arrivals.js';
 import { drawBoard } from './board.js';
 import { drawCorrectionPanel } from './correction-panel.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
+import { drawRematch, listenToRematch } from './rematch.js';
 import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
   drawVictory(view);
+  drawRematch(view);
   drawBoard(view);
   drawTurnBanner(view);
   drawTurnStage(view);
@@ -21,4 +23,5 @@ function draw(view) {
 }
 
 listenToHostControls();
+listenToRematch();
 receiveViews(null, draw);

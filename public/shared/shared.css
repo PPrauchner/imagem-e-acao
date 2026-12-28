@@ -56,8 +56,13 @@
   display: none;
 }
 
-.screen:has(.board:not([hidden])) > :is(.board, .victory, .teams, .correction) {
+.screen:has(.board:not([hidden])) > :is(.board, .teams, .correction) {
   flex-basis: 100%;
+}
+
+/* On the row of the winner, so that the Board stays where it was. */
+.screen:has(.board:not([hidden])) > .rematch {
+  flex: 0 0 auto;
 }
 
 .board__track {
@@ -180,6 +185,10 @@
 
 .victory {
   font-size: 2.5vw;
+}
+
+.rematch {
+  font-size: 2vw;
 }
 
 /* ==========================================================================
