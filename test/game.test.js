@@ -34,3 +34,18 @@ test('a blank name does not register anybody', () => {
   const state = createState();
   assert.equal(applyAction(state, drawn(state, { type: 'join', playerId: 'p1', name: '   ' })), state);
 });
+
+test('the Anfitrião ends the Partida at any moment', () => {
+  const playing = { ...createState(), match: { phase: 'playing' }, turn: { number: 4, phase: 'timerRunning' } };
+  const ended = applyAction(playing, drawn(playing, { type: 'end' }));
+  assert.equal(ended.match.phase, 'finished');
+  assert.equal(applyAction(ended, drawn(ended, { type: 'end' })), ended, 'ending twice changes nothing');
+});
+
+test('starting from scratch brings back an empty setup, during the game too', () => {
+  const setup = applyAction(createState(), drawn(createState(), { type: 'join', playerId: 'p1', name: 'Ana' }));
+  const playing = { ...setup, match: { phase: 'playing' }, turn: { number: 4, phase: 'awaitingResult' } };
+  assert.deepEqual(applyAction(playing, drawn(playing, { type: 'restart' })), createState());
+  const finished = { ...setup, match: { phase: 'finished' } };
+  assert.deepEqual(applyAction(finished, drawn(finished, { type: 'restart' })), createState());
+});

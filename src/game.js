@@ -54,8 +54,12 @@
  * Actions accepted by the Jogo. Every one is a `Stamp` plus:
  * - `{ type: 'join', playerId, name }` — a Jogador registers; `playerId` is
  *   issued by the server. Joining again with a known `playerId` changes nothing.
+ * - `{ type: 'end' }` — the Anfitrião ends the Partida, in any phase.
+ * - `{ type: 'restart' }` — the Anfitrião starts from scratch: a new Partida in
+ *   setup, with nobody registered.
  *
- * @typedef {Stamp & { type: 'join', playerId: string, name: string }} Action
+ * @typedef {Stamp & ({ type: 'join', playerId: string, name: string }
+ *   | { type: 'end' } | { type: 'restart' })} Action
  */
 
 /**
@@ -88,6 +92,8 @@ export function applyAction(state, action) {
   const current = stampOf(state);
   if (action.turn !== current.turn || action.phase !== current.phase) return state;
   if (action.type === 'join') return join(state, action);
+  if (action.type === 'end') return end(state);
+  if (action.type === 'restart') return createState();
   return state;
 }
 
@@ -102,4 +108,15 @@ function join(state, { playerId, name }) {
   const trimmed = String(name ?? '').trim();
   if (!trimmed || state.players.some((player) => player.id === playerId)) return state;
   return { ...state, players: [...state.players, { id: playerId, name: trimmed, teamId: null }] };
+}
+
+/**
+ * Ends the Partida where it stands, unless it has already ended.
+ *
+ * @param {GameState} state - The current state.
+ * @returns {GameState} The new state.
+ */
+function end(state) {
+  if (state.match.phase === 'finished') return state;
+  return { ...state, match: { ...state.match, phase: 'finished' } };
 }
