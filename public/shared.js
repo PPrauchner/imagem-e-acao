@@ -8,11 +8,18 @@ import { keepConnected } from '/static/connection.js';
 import { drawPlayers } from '/static/players-list.js';
 import { chooseLink } from '/static/address-choice.js';
 import { drawTeams, whoseTurn } from '/static/teams-list.js';
-import { secondsLeft } from '/static/countdown.js';
+import { secondsLeft, timeRanOut } from '/static/countdown.js';
+import { createAlarm } from '/static/alarm.js';
 
 const CHOSEN_LINK_KEY = 'chosenLink';
 
 let view = null;
+const alarm = createAlarm(window.AudioContext);
+const enableSound = document.getElementById('enable-sound');
+enableSound.addEventListener('click', async () => {
+  await alarm.enable();
+  enableSound.hidden = alarm.enabled();
+});
 /** `performance.now()` when the view arrived, to count down from its time left. */
 let receivedAt = 0;
 
@@ -35,6 +42,7 @@ keepConnected({
   createSource: (url) => new EventSource(url),
   url: () => '/events',
   onView: (received) => {
+    if (timeRanOut(view, received)) alarm.ring();
     view = received;
     receivedAt = performance.now();
     draw();
@@ -102,6 +110,10 @@ function drawTurn() {
   const { turn, lastResult } = view;
   document.getElementById('turn').hidden = !turn || view.match.phase !== 'playing';
   document.getElementById('category').textContent = turn?.category ? `Categoria: ${turn.category}` : '';
+  document.getElementById('time-up').hidden = view.stamp.phase !== 'awaitingResult';
+  // Until a click unlocks it, the browser keeps the alarm silent: offer the button in
+  // setup and whenever the page was reloaded.
+  enableSound.hidden = alarm.enabled();
   const result = document.getElementById('last-result');
   result.hidden = !lastResult;
   result.textContent = lastResult ? `A Carta era: ${lastResult.card} — ${lastResult.correct ? 'acertaram!' : 'erraram.'}` : '';

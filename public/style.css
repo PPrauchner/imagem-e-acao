@@ -17,3 +17,11 @@ ul { padding-left: 1.2rem; }
 .player .hold-card { background: #555; padding: 2rem 0.8rem; user-select: none; -webkit-user-select: none; touch-action: none; }
 .player .mark-wrong { background: #666; margin-top: 45vh; }
 .last-result { font-size: 1.4em; font-weight: bold; }
+.shared main { max-width: none; }
+.shared .turn { text-align: center; }
+.shared .category { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: bold; margin: 0.5rem 0; }
+.shared .time { font-size: clamp(8rem, 22vw, 18rem); font-weight: bold; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
+.shared .whose-turn { font-size: clamp(2rem, 4vw, 3.5rem); }
+.time-up { font-size: clamp(3rem, 8vw, 7rem); font-weight: bold; color: #fff; background: #d62828; border-radius: 1rem; animation: flash 0.5s steps(2) 6; }
+@keyframes flash { 50% { background: #222; } }
+.enable-sound { position: fixed; top: 1rem; right: 1rem; font-size: 1.4rem; }
