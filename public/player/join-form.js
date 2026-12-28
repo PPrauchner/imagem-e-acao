@@ -11,6 +11,8 @@ let moment = null;
 /** @param {import('../../src/server/view.js').View} view */
 export function drawJoinForm(view) {
   form.hidden = view.me !== null;
+  // Ready in case the form comes back: a restarted game no longer knows this phone.
+  if (form.hidden) button.disabled = false;
   moment = view.moment;
 }
 
@@ -19,12 +21,13 @@ export function listenToJoinForm(onJoined) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (moment === null) return;
-    // A second tap would join twice.
+    // A second tap would join twice, even after the answer: the form only leaves the page
+    // with the first view of the new connection.
     button.disabled = true;
     error.textContent = '';
     const answer = await sendPlayerAction(moment, { type: 'join', name: nameInput.value }, null);
+    if (answer.accepted) return onJoined(answer.token);
     button.disabled = false;
-    if (answer.accepted) onJoined(answer.token);
-    else error.textContent = answer.message ?? 'Não deu certo. Toque em Entrar de novo.';
+    error.textContent = answer.message ?? 'Não deu certo. Toque em Entrar de novo.';
   });
 }
