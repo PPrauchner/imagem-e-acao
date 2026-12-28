@@ -29,6 +29,18 @@
     <p id="status" hidden></p>
     <p id="my-team" hidden></p>
     <p id="whose-turn" class="whose-turn" hidden></p>
+    <section id="turn" class="turn" hidden>
+      <button type="button" id="mark-correct" data-turn-action="markCorrect" hidden>Acertaram!</button>
+      <p id="category" class="category"></p>
+      <p id="time" class="time" hidden></p>
+      <p id="time-up" hidden>Tempo esgotado! Acertaram no último instante?</p>
+      <button type="button" data-turn-action="rollCategory" id="roll" hidden>Lançar o Dado de categoria</button>
+      <p id="card" class="card" hidden></p>
+      <button type="button" id="hold-card" class="hold-card" hidden>Segure aqui para ver a Carta</button>
+      <p id="rules" hidden>Não fale, não faça sons e não aponte para objetos.</p>
+      <button type="button" data-turn-action="startTimer" id="start-timer" hidden>Iniciar</button>
+      <button type="button" data-turn-action="markWrong" id="mark-wrong" class="mark-wrong" hidden>Errou</button>
+    </section>
     <h2>Quem já entrou</h2>
     <ul id="players"></ul>
     <ul id="teams" class="teams"></ul>

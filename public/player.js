@@ -14,6 +14,8 @@ const form = document.getElementById('join');
 const me = document.getElementById('me');
 const renameForm = document.getElementById('rename');
 let view = null;
+/** `performance.now()` when the view arrived, to count down from its time left. */
+let receivedAt = 0;
 let connectedAs = null;
 let lost = false;
 /** Name refused as in use, offered to claim with "Sou eu". */
@@ -28,6 +30,7 @@ const connection = keepConnected({
   },
   onView: (received) => {
     view = received;
+    receivedAt = performance.now();
     // An identifier the server doesn't know is useless: register again.
     if (connectedAs && !view.me) {
       localStorage.removeItem(ID_KEY);
@@ -53,6 +56,24 @@ document.getElementById('claim').addEventListener('click', async () => {
   if (answer.accepted) becomePlayer(answer.playerId);
   draw();
 });
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-turn-action]');
+  if (button && view?.me) sendAction({ type: button.dataset.turnAction, playerId: view.me.id });
+});
+
+// With the time running the Carta stays hidden; holding the finger shows it.
+const holdCard = document.getElementById('hold-card');
+const showCard = (shown) => {
+  document.getElementById('card').hidden = !shown;
+};
+holdCard.addEventListener('pointerdown', () => showCard(true));
+for (const type of ['pointerup', 'pointerleave', 'pointercancel']) holdCard.addEventListener(type, () => showCard(false));
+holdCard.addEventListener('contextmenu', (event) => event.preventDefault());
+
+setInterval(() => {
+  if (view) drawTime();
+}, 250);
 
 renameForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -102,6 +123,43 @@ function draw() {
   drawPlayers(document.getElementById('players'), view.players);
   drawTeams(document.getElementById('teams'), view);
   drawMyTeamAndTurn();
+  drawTurn();
+}
+
+/** Shows the Turno: the Atuante's buttons and Carta, the Categoria and the time to everybody. */
+function drawTurn() {
+  const { turn, stamp } = view;
+  const section = document.getElementById('turn');
+  section.hidden = !turn || view.match.phase !== 'playing';
+  if (section.hidden) return;
+  const acting = view.me?.id === turn.performerId;
+  const phase = stamp.phase;
+  const show = (id, shown) => {
+    document.getElementById(id).hidden = !shown;
+  };
+  document.getElementById('category').textContent = turn.category ? `Categoria: ${turn.category}` : '';
+  show('roll', acting && (phase === 'awaitingCategoryRoll' || phase === 'turnDone'));
+  show('start-timer', acting && phase === 'cardDealt');
+  show('rules', acting && phase === 'cardDealt');
+  document.getElementById('card').textContent = turn.card ?? '';
+  show('card', acting && (phase === 'cardDealt' || phase === 'awaitingResult'));
+  show('hold-card', acting && phase === 'timerRunning');
+  const markCorrect = document.getElementById('mark-correct');
+  markCorrect.hidden = !acting || (phase !== 'timerRunning' && phase !== 'awaitingResult');
+  markCorrect.textContent = phase === 'awaitingResult' ? 'Acertou' : 'Acertaram!';
+  show('mark-wrong', acting && phase === 'awaitingResult');
+  show('time-up', acting && phase === 'awaitingResult');
+  drawTime();
+}
+
+/** Counts down from the time left received, by this page's own elapsed time. */
+function drawTime() {
+  const time = document.getElementById('time');
+  const remainingMs = view.turn?.remainingMs;
+  time.hidden = remainingMs == null;
+  if (remainingMs == null) return;
+  const left = view.stamp.phase === 'timerRunning' ? remainingMs - (performance.now() - receivedAt) : remainingMs;
+  time.textContent = `${Math.max(0, Math.ceil(left / 1000))} s`;
 }
 
 /** Tells the Jogador's own Equipe and whose Turno it is. */

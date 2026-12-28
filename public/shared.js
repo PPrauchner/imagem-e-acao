@@ -12,6 +12,8 @@ import { drawTeams, whoseTurn } from '/static/teams-list.js';
 const CHOSEN_LINK_KEY = 'chosenLink';
 
 let view = null;
+/** `performance.now()` when the view arrived, to count down from its time left. */
+let receivedAt = 0;
 
 /** @type {import('/static/address-choice.js').PlayerLink[]} */
 let links = [];
@@ -33,6 +35,7 @@ keepConnected({
   url: () => '/events',
   onView: (received) => {
     view = received;
+    receivedAt = performance.now();
     draw();
   },
 });
@@ -47,6 +50,10 @@ document.addEventListener('click', (event) => {
     body: JSON.stringify({ type: button.dataset.action, playerId: button.dataset.playerId, ...view.stamp }),
   });
 });
+
+setInterval(() => {
+  if (view) drawTime();
+}, 250);
 
 async function refreshLinks() {
   try {
@@ -86,6 +93,28 @@ function draw() {
     ? `${view.reclaimed.name} disse "Sou eu" em outro aparelho; o aparelho anterior foi desconectado.` : '';
   drawRemoveButtons();
   drawTeamsAndTurn();
+  drawTurn();
+}
+
+/** Shows the Categoria, the time and the Carta revealed after the result. */
+function drawTurn() {
+  const { turn, lastResult } = view;
+  document.getElementById('turn').hidden = !turn || view.match.phase !== 'playing';
+  document.getElementById('category').textContent = turn?.category ? `Categoria: ${turn.category}` : '';
+  const result = document.getElementById('last-result');
+  result.hidden = !lastResult;
+  result.textContent = lastResult ? `A Carta era: ${lastResult.card} — ${lastResult.correct ? 'acertaram!' : 'erraram.'}` : '';
+  drawTime();
+}
+
+/** Counts down from the time left received, by this page's own elapsed time. */
+function drawTime() {
+  const time = document.getElementById('time');
+  const remainingMs = view.turn?.remainingMs;
+  time.hidden = remainingMs == null;
+  if (remainingMs == null) return;
+  const left = view.stamp.phase === 'timerRunning' ? remainingMs - (performance.now() - receivedAt) : remainingMs;
+  time.textContent = `${Math.max(0, Math.ceil(left / 1000))} s`;
 }
 
 /** Shows the Equipes, the controls to draw and start, and whose Turno it is. */

@@ -13,3 +13,7 @@ ul { padding-left: 1.2rem; }
 .teams { list-style: none; padding: 0; }
 .swatch { display: inline-block; width: 1em; height: 1em; border-radius: 50%; margin-right: 0.4em; vertical-align: middle; }
 .whose-turn { border-left: 0.5em solid #222; padding-left: 0.5em; font-weight: bold; }
+.turn .card { font-size: 2rem; font-weight: bold; text-align: center; }
+.player .hold-card { background: #555; padding: 2rem 0.8rem; user-select: none; -webkit-user-select: none; touch-action: none; }
+.player .mark-wrong { background: #666; margin-top: 45vh; }
+.last-result { font-size: 1.4em; font-weight: bold; }
