@@ -52,6 +52,8 @@ test('each connection first receives the complete state', async (t) => {
     matchPhase: 'preparation',
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
     teams: [],
+    startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
+    turn: null,
     me: null,
   });
 });
@@ -83,9 +85,40 @@ test('a phone cannot pass itself off as the Host or as another Player', async (t
   assert.equal(again.status, 403);
 });
 
+test('the Host, who also plays, draws and starts, and every screen shows whose turn it is', async (t) => {
+  const server = await start(t);
+  const tokens = [];
+  for (const name of ['Anfitriã', 'Beto', 'Caio', 'Duda']) {
+    tokens.push((await server.act({ type: 'join', ...PREPARATION, name })).body.token);
+  }
+  const sharedScreen = await connect(t, server);
+  const hostPhone = await connect(t, server, tokens[0]);
+  assert.match((await sharedScreen.next()).startObstacle, /Sorteie/);
+  await hostPhone.next();
+
+  assert.equal((await server.actAsHost({ type: 'draw-teams', ...PREPARATION })).status, 200);
+  const drawn = await sharedScreen.next();
+  assert.equal(drawn.startObstacle, null);
+  assert.equal(drawn.turn, null);
+  for (const team of drawn.teams) {
+    assert.deepEqual(Object.keys(team), ['id', 'name', 'color', 'playerIds']);
+  }
+  await hostPhone.next();
+
+  assert.equal((await server.actAsHost({ type: 'start-match', ...PREPARATION })).status, 200);
+  const started = await sharedScreen.next();
+  assert.equal(started.matchPhase, 'in-progress');
+  assert.equal(started.startObstacle, null);
+  assert.deepEqual(started.turn, {
+    teamId: started.teams[0].id,
+    performerId: started.teams[0].playerIds[0],
+  });
+  assert.deepEqual(await hostPhone.next(), { ...started, me: { id: 'p1', name: 'Anfitriã' } });
+});
+
 test('Host actions are only accepted from the notebook and from its own page', async (t) => {
   const server = await start(t);
-  // No Host action exists yet: 422 means it got through to the Game, 403 that it did not.
+  // An unknown action: 422 means it got through to the Game, 403 that it did not.
   const action = { type: 'made-up', ...PREPARATION };
   assert.equal((await server.actAsHost(action)).status, 422);
 
