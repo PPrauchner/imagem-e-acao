@@ -6,7 +6,7 @@
 import { createServer } from 'node:http';
 import { networkInterfaces as systemInterfaces } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { createState, applyAction, isNameInUse } from './game.js';
+import { createState, applyAction, isNameInUse, stampOf, TURN_DURATIONS } from './game.js';
 import { viewFor } from './view.js';
 import { createEventHub } from './events.js';
 import { createRoutes } from './routes.js';
@@ -22,7 +22,10 @@ import { playerLinks } from './network.js';
  * @property {string} [saveFile] - Where the state is saved after every accepted
  *   action; nothing is saved without it (tests).
  * @property {() => string} [newId] - Issues Jogador identifiers; random by default.
- * @property {() => number} [random] - Luck of the draws, like `Math.random` (the default).
+ * @property {() => number} [random] - Luck of the draws and dice, like `Math.random` (the default).
+ * @property {Record<string, string[]> | null} [cards] - The Baralho; without it no Carta is dealt.
+ * @property {import('./game.js').Durations} [durations] - Full time of a Carta; short in tests.
+ * @property {() => number} [now] - The clock, `Date.now` by default.
  * @property {() => NodeJS.Dict<import('node:os').NetworkInterfaceInfo[]>} [networkInterfaces]
  *   Network addresses of this machine, read on every request; the system's by default.
  */
@@ -45,13 +48,22 @@ import { playerLinks } from './network.js';
  */
 export async function startServer({
   port = 0, host, state = createState(), saveFile, newId = randomUUID, networkInterfaces = systemInterfaces,
-  random = Math.random,
+  random = Math.random, cards = null, durations = TURN_DURATIONS, now = Date.now,
 } = {}) {
   const saved = saveFile ? loadSaved(saveFile) : { state: null, notice: null };
   let current = saved.state ?? state;
   let resumeChoice = saved.state !== null;
   const { notice } = saved;
-  const hub = createEventHub((playerId) => viewFor(current, playerId, { resumeChoice, notice }));
+  const hub = createEventHub((playerId) => viewFor(current, playerId, { resumeChoice, notice, now: now() }));
+  let timer = null;
+
+  // The end of the time is the server's to decide: one timer, armed while the time runs.
+  const armTimer = () => {
+    clearTimeout(timer);
+    if (current.turn.phase !== 'timerRunning') return;
+    const stamp = stampOf(current);
+    timer = setTimeout(() => dispatch({ type: 'timeUp', ...stamp }), Math.max(0, current.turn.endsAt - now()));
+  };
 
   const announce = () => {
     resumeChoice = false;
@@ -61,10 +73,11 @@ export async function startServer({
   const dispatch = (action) => {
     if (action.type === 'resume') return resumeChoice && announce();
     if (resumeChoice && action.type !== 'restart') return false;
-    const next = applyAction(current, action, { random });
+    const next = applyAction(current, action, { random, cards, durations, now: now() });
     if (next === current) return false;
     current = next;
     if (saveFile) saveState(saveFile, current);
+    armTimer();
     return announce();
   };
   const links = () => playerLinks(networkInterfaces(), server.address().port);
@@ -76,6 +89,7 @@ export async function startServer({
     url: `http://localhost:${server.address().port}`,
     links,
     close: () => {
+      clearTimeout(timer);
       hub.closeAll();
       return new Promise((resolve) => server.close(() => resolve()));
     },

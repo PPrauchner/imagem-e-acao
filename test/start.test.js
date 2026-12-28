@@ -25,7 +25,7 @@ test('the Anfitrião draws the Equipes and starts; screen and phones show whose 
   assert.equal((await sendAsHost(server.url, { type: 'start', ...view.stamp })).accepted, true);
   view = await screen.next();
   assert.equal(view.match.phase, 'playing');
-  assert.deepEqual(view.turn, { teamId: view.teams[0].id, performerId: ids[0] });
+  assert.deepEqual([view.turn.teamId, view.turn.performerId], [view.teams[0].id, ids[0]]);
 
   const phone = await connect(server.url, ids[1]);
   assert.deepEqual((await phone.next()).turn, view.turn, 'the phones see whose Turno it is too');

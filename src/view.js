@@ -29,13 +29,22 @@ import { stampOf, startBlocker } from './game.js';
  *   with "Sou eu", to be told on the shared screen.
  * @property {string | null} startBlocker - In setup, why the Partida can't start yet.
  * @property {TurnView | null} turn - Whose Turno it is; `null` in setup.
+ * @property {import('./game.js').TurnResult | null} lastResult - Carta revealed after the
+ *   result, until the next "Iniciar".
  */
 
 /**
  * @typedef {Object} TurnView
  * @property {string} teamId - Equipe whose Turno it is.
  * @property {string} performerId - Its Atuante.
+ * @property {string | null} category - Categoria rolled, for everybody.
+ * @property {string | null} [card] - The Carta: present only in the Atuante's own view, before the result.
+ * @property {number | null} durationMs - Full time of the Carta.
+ * @property {number | null} remainingMs - Time left when the view was sent: counting while
+ *   running, 0 once up, `null` before "Iniciar". Pages count down from it, never from their clock.
  */
+
+const CARD_PHASES = new Set(['cardDealt', 'timerRunning', 'awaitingResult']);
 
 /**
  * What the server knows besides the state of the Partida.
@@ -43,6 +52,7 @@ import { stampOf, startBlocker } from './game.js';
  * @typedef {Object} ServerStatus
  * @property {boolean} resumeChoice
  * @property {string | null} notice
+ * @property {number} [now] - The server's clock, to tell the time left.
  */
 
 /**
@@ -50,10 +60,10 @@ import { stampOf, startBlocker } from './game.js';
  *
  * @param {GameState} state - The current state.
  * @param {string | null} playerId - Identifier of the recipient Jogador; `null` for the shared screen.
- * @param {ServerStatus} [status] - Whether a saved Partida awaits the choice, and any notice.
+ * @param {ServerStatus} [status] - Whether a saved Partida awaits the choice, any notice, and the clock.
  * @returns {View} What that recipient sees.
  */
-export function viewFor(state, playerId, { resumeChoice = false, notice = null } = {}) {
+export function viewFor(state, playerId, { resumeChoice = false, notice = null, now = Date.now() } = {}) {
   return {
     stamp: stampOf(state),
     match: state.match,
@@ -64,6 +74,26 @@ export function viewFor(state, playerId, { resumeChoice = false, notice = null }
     notice,
     reclaimed: state.reclaimed ?? null,
     startBlocker: state.match.phase === 'setup' ? startBlocker(state) : null,
-    turn: state.turn.teamId ? { teamId: state.turn.teamId, performerId: state.turn.performerId } : null,
+    turn: state.turn.teamId ? turnView(state.turn, playerId, now) : null,
+    lastResult: state.lastResult ?? null,
   };
+}
+
+/**
+ * @param {import('./game.js').Turn} turn - The Turno in the state.
+ * @param {string | null} playerId - The recipient.
+ * @param {number} now - The server's clock.
+ * @returns {TurnView} What the recipient sees of the Turno; the Carta only if it is the Atuante.
+ */
+function turnView(turn, playerId, now) {
+  const view = {
+    teamId: turn.teamId,
+    performerId: turn.performerId,
+    category: turn.category ?? null,
+    durationMs: turn.durationMs ?? null,
+    remainingMs: turn.phase === 'timerRunning' ? Math.max(0, turn.endsAt - now)
+      : turn.phase === 'awaitingResult' ? 0 : null,
+  };
+  if (playerId !== null && playerId === turn.performerId && CARD_PHASES.has(turn.phase)) view.card = turn.card;
+  return view;
 }

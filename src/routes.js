@@ -11,6 +11,8 @@ const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 10_000;
 
 const HOST_ACTIONS = new Set(['end', 'restart', 'resume', 'remove', 'drawTeams', 'start']);
+/** Actions only the server itself takes, never accepted from a page. */
+const SERVER_ACTIONS = new Set(['timeUp']);
 const NAMED_ACTIONS = new Set(['join', 'rename']);
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOCAL_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -88,7 +90,7 @@ export function createRoutes(context) {
  */
 async function handleAction(request, response, context) {
   const action = JSON.parse(await readBody(request));
-  if (HOST_ACTIONS.has(action.type) && !isFromHostPage(request)) {
+  if (SERVER_ACTIONS.has(action.type) || (HOST_ACTIONS.has(action.type) && !isFromHostPage(request))) {
     respond(response, 403, { accepted: false });
     return;
   }

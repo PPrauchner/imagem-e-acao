@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../src/server.js';
+import { CATEGORIES } from '../src/deck.js';
+import { connect, send, sendAsHost } from './helpers/client.js';
+import { startedMatch, until } from './helpers/match.js';
+
+const CARDS = Object.fromEntries(CATEGORIES.map((category) => [category, [`Segredo de ${category}`]]));
+
+test('before the result, the Carta reaches nobody but the Atuante', async (t) => {
+  const server = await startServer({ port: 0, random: () => 0, cards: CARDS });
+  t.after(() => server.close());
+  const { screen, ids, view } = await startedMatch(server.url);
+  const performer = await connect(server.url, view.turn.performerId);
+  const teammate = await connect(server.url, ids.find((id) => id !== view.turn.performerId));
+  await performer.next();
+  await teammate.next();
+
+  await send(server.url, { type: 'rollCategory', playerId: view.turn.performerId, ...view.stamp });
+  const dealt = await performer.next();
+  assert.equal(dealt.turn.card, 'Segredo de Pessoa ou animal');
+  assert.equal(dealt.turn.category, 'Pessoa ou animal');
+  const seenByTeammate = await teammate.next();
+  const seenByScreen = await screen.next();
+  for (const other of [seenByTeammate, seenByScreen]) {
+    assert.equal(other.turn.category, 'Pessoa ou animal', 'everybody sees the Categoria');
+    assert.ok(!JSON.stringify(other).includes('Segredo'), 'the Carta is not sent, not just hidden');
+  }
+
+  await send(server.url, { type: 'rollCategory', playerId: 'not the Atuante', ...dealt.stamp });
+  await send(server.url, { type: 'startTimer', playerId: view.turn.performerId, ...dealt.stamp });
+  const runningForScreen = await screen.next();
+  assert.ok(!JSON.stringify(runningForScreen).includes('Segredo'));
+  await send(server.url, { type: 'markCorrect', playerId: view.turn.performerId, ...runningForScreen.stamp });
+  const revealed = await screen.next();
+  assert.deepEqual(
+    [revealed.lastResult.card, revealed.lastResult.correct],
+    ['Segredo de Pessoa ou animal', true],
+    'once marked, the Carta goes to the shared screen',
+  );
+  for (const connection of [performer, teammate, screen]) connection.close();
+});
+
+test('the server decides the end of the time and the screens receive the time left', async (t) => {
+  const server = await startServer({ port: 0, random: () => 0, cards: CARDS, durations: { standard: 300, hard: 300 } });
+  t.after(() => server.close());
+  const { screen, view } = await startedMatch(server.url);
+  const performerId = view.turn.performerId;
+  await send(server.url, { type: 'rollCategory', playerId: performerId, ...view.stamp });
+  const dealt = await screen.next();
+  assert.equal(dealt.turn.durationMs, 300, 'the full time shows before "Iniciar"');
+  assert.equal(dealt.turn.remainingMs, null);
+
+  await send(server.url, { type: 'startTimer', playerId: performerId, ...dealt.stamp });
+  const running = await screen.next();
+  assert.equal(running.stamp.phase, 'timerRunning');
+  assert.ok(running.turn.remainingMs > 0 && running.turn.remainingMs <= 300);
+  assert.equal((await send(server.url, { type: 'timeUp', ...running.stamp })).accepted, false, 'a page cannot end the time');
+  assert.equal((await sendAsHost(server.url, { type: 'timeUp', ...running.stamp })).accepted, false);
+
+  const up = await until(screen, (received) => received.stamp.phase === 'awaitingResult');
+  assert.equal(up.turn.remainingMs, 0);
+  screen.close();
+});
