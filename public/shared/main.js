@@ -5,6 +5,7 @@ import { drawTurnBanner } from '/common/turn-banner.js';
 import { drawVictory } from '/common/victory.js';
 import { drawArrivals } from './arrivals.js';
 import { drawBoard } from './board.js';
+import { drawCorrectionPanel } from './correction-panel.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
 import { drawTurnStage } from './turn-stage.js';
 
@@ -16,6 +17,7 @@ function draw(view) {
   drawArrivals(view);
   drawTeams(view);
   drawHostControls(view);
+  drawCorrectionPanel(view);
 }
 
 listenToHostControls();

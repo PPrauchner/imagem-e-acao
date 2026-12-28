@@ -56,7 +56,7 @@
   display: none;
 }
 
-.screen:has(.board:not([hidden])) > :is(.board, .victory, .teams) {
+.screen:has(.board:not([hidden])) > :is(.board, .victory, .teams, .correction) {
   flex-basis: 100%;
 }
 
@@ -249,4 +249,41 @@
 .host-controls__error {
   color: var(--color-accent);
   font-weight: 600;
+}
+
+/* ==========================================================================
+   Correction of the last result: collapsed, below what everyone watches
+   ========================================================================== */
+.correction {
+  /* Collapsed, it fits the window along with the last result. */
+  margin-top: -0.5vw;
+  font-size: 1.4vw;
+}
+
+.correction summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.correction__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1vw 4vw;
+  padding-top: 0.6em;
+}
+
+.correction__group {
+  display: grid;
+  gap: 0.4em;
+}
+
+.correction__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+
+.correction .host-button[data-team-color] {
+  background: var(--color-team);
 }

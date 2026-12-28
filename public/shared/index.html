@@ -65,6 +65,22 @@
         <p id="start-obstacle" role="status"></p>
         <p id="host-error" class="host-controls__error" role="alert"></p>
       </section>
+
+      <details id="correction" class="correction" hidden>
+        <summary>Corrigir o resultado</summary>
+        <div class="correction__choices">
+          <div class="correction__group" role="group" aria-labelledby="correction-outcome-label">
+            <p id="correction-outcome-label"></p>
+            <div id="correction-outcomes" class="correction__buttons"></div>
+          </div>
+          <div id="correction-roll" class="correction__group" role="group"
+            aria-labelledby="correction-roll-label">
+            <p id="correction-roll-label">Quanto saiu no Dado de movimento?</p>
+            <div id="correction-roll-sides" class="correction__buttons"></div>
+          </div>
+        </div>
+        <p id="correction-error" class="host-controls__error" role="alert"></p>
+      </details>
     </main>
     <p id="connection-warning" class="connection-warning" role="status" hidden>
       Sem conexão com o jogo. Confira se ele ainda está aberto no notebook.

@@ -1,5 +1,5 @@
 /** @file The Host's buttons to draw the Teams and start the Match. */
-import { sendHostAction } from '/common/connection.js';
+import { sendFromHost } from './host-action.js';
 
 const controls = document.querySelector('#host-controls');
 const drawButton = document.querySelector('#draw-button');
@@ -21,16 +21,10 @@ export function drawHostControls(view) {
 }
 
 export function listenToHostControls() {
-  drawButton.addEventListener('click', () => send('draw-teams'));
-  startButton.addEventListener('click', () => send('start-match'));
-}
-
-async function send(type) {
-  const answer = await sendHostAction(moment, { type });
-  // Stale: the game had already moved on, and the new view shows it.
-  if (answer.accepted || answer.reason === 'stale') return;
-  error.textContent =
-    answer.reason === 'forbidden'
-      ? 'Os controles só funcionam no notebook, na página que o jogo abriu.'
-      : (answer.message ?? 'Não deu certo. Tente de novo.');
+  drawButton.addEventListener('click', () =>
+    sendFromHost(moment, { type: 'draw-teams' }, error),
+  );
+  startButton.addEventListener('click', () =>
+    sendFromHost(moment, { type: 'start-match' }, error),
+  );
 }
