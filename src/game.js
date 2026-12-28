@@ -4,6 +4,8 @@
  * come from outside, in the action or in the context.
  */
 
+import { CATEGORIES, drawCard } from './deck.js';
+
 /**
  * Phases of the Partida.
  *
@@ -41,14 +43,45 @@
  * @property {TurnPhase | null} phase
  * @property {string | null} [teamId] - Equipe whose Turno it is; once done, already the next one.
  * @property {string | null} [performerId] - Atuante of the Turno; once done, already the next one.
+ * @property {string | null} [category] - Categoria rolled; `null` before the roll and once marked.
+ * @property {string | null} [card] - Secret Carta: only the Atuante sees it before the result.
+ * @property {number | null} [durationMs] - Full time of the Carta, fixed by the Categoria at the roll.
+ * @property {number | null} [endsAt] - When the time is up, in milliseconds of the server's
+ *   clock; set by "Iniciar", `null` unless running.
  */
 
 /**
- * What comes from outside the Jogo: luck, for now.
+ * The last Turno marked, with its Carta no longer secret. Shown until the next "Iniciar".
+ *
+ * @typedef {Object} TurnResult
+ * @property {string} teamId
+ * @property {string} category
+ * @property {string} card
+ * @property {boolean} correct
+ */
+
+/**
+ * Full time of a Carta, in milliseconds.
+ *
+ * @typedef {Object} Durations
+ * @property {number} standard
+ * @property {number} hard - In the Categoria Difícil.
+ */
+
+/**
+ * What comes from outside the Jogo.
  *
  * @typedef {Object} Context
  * @property {() => number} [random] - Number in [0, 1), like `Math.random`.
+ * @property {number} [now] - The server's clock, in milliseconds.
+ * @property {Record<string, string[]> | null} [cards] - The Baralho: Cartas per Categoria.
+ * @property {Durations} [durations] - Full time of a Carta; `TURN_DURATIONS` by default.
  */
+
+/** Full time of a Carta: 60 seconds, or 90 in Difícil. */
+export const TURN_DURATIONS = Object.freeze({ standard: 60_000, hard: 90_000 });
+
+const HARD_CATEGORY = 'Difícil';
 
 /**
  * The whole state of the Partida. Plain JSON, so it can be saved and restored.
@@ -58,6 +91,8 @@
  * @property {Turn} turn
  * @property {Player[]} players
  * @property {Team[]} teams - In playing order, drawn at the start.
+ * @property {TurnResult | null} [lastResult] - Revealed on the shared screen until the next "Iniciar".
+ * @property {import('./deck.js').UsedCards} [usedCards] - Cartas already out.
  * @property {{ name: string } | null} [reclaimed] - Jogador who last took the place
  *   back with "Sou eu", for the shared screen; cleared by the next change in the list.
  */
@@ -87,10 +122,17 @@
  *   setup, with nobody registered.
  * - `{ type: 'drawTeams' }` — the Anfitrião draws the Equipes, in setup, as often as wanted.
  * - `{ type: 'start' }` — the Anfitrião starts the Partida, unless `startBlocker` tells why not.
+ * - `{ type: 'rollCategory', playerId }` — the Atuante rolls the Dado de categoria and gets
+ *   a Carta; after a done Turno, it opens the next one.
+ * - `{ type: 'startTimer', playerId }` — "Iniciar": the time starts running.
+ * - `{ type: 'timeUp' }` — the server says the time is up; never accepted from a page.
+ * - `{ type: 'markCorrect', playerId }` — "Acertaram!" while running, or "Acertou" once up.
+ *   One drawn while running that arrives just after the time is up still counts.
+ * - `{ type: 'markWrong', playerId }` — "Errou", once the time is up.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
- *   | { type: 'remove', playerId: string }
- *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' })} Action
+ *   | { type: 'remove' | 'rollCategory' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
+ *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' })} Action
  */
 
 /** Colors of the Equipes, each with its name, in the order they are given. */
@@ -107,7 +149,10 @@ const TEAM_COLORS = [
  * @returns {GameState} The initial state.
  */
 export function createState() {
-  return { match: { phase: 'setup' }, turn: { number: 0, phase: null }, players: [], teams: [], reclaimed: null };
+  return {
+    match: { phase: 'setup' }, turn: { number: 0, phase: null }, players: [], teams: [], reclaimed: null,
+    lastResult: null, usedCards: {},
+  };
 }
 
 /**
@@ -130,7 +175,9 @@ export function stampOf(state) {
  */
 export function applyAction(state, action, context = {}) {
   const current = stampOf(state);
-  if (action.turn !== current.turn || action.phase !== current.phase) return state;
+  const tappedJustBeforeTimeUp = action.type === 'markCorrect' && action.turn === current.turn
+    && action.phase === 'timerRunning' && current.phase === 'awaitingResult';
+  if (!tappedJustBeforeTimeUp && (action.turn !== current.turn || action.phase !== current.phase)) return state;
   if (action.type === 'join') return join(state, action);
   if (action.type === 'claim') return claim(state, action);
   if (action.type === 'rename') return rename(state, action);
@@ -139,7 +186,91 @@ export function applyAction(state, action, context = {}) {
   if (action.type === 'restart') return createState();
   if (action.type === 'drawTeams') return drawTeams(state, context);
   if (action.type === 'start') return start(state, context);
+  if (action.type === 'timeUp') return timeUp(state);
+  if (state.match.phase !== 'playing' || action.playerId !== state.turn.performerId) return state;
+  if (action.type === 'rollCategory') return rollCategory(state, context);
+  if (action.type === 'startTimer') return startTimer(state, context);
+  if (action.type === 'markCorrect') return mark(state, true);
+  if (action.type === 'markWrong') return mark(state, false);
   return state;
+}
+
+/**
+ * Rolls the Dado de categoria (face 1 to 6, in `CATEGORIES` order) and deals
+ * the Atuante a Carta of it. After a done Turno, opens the next one.
+ *
+ * @param {GameState} state - The current state.
+ * @param {Context} context - Luck, the Baralho and the durations.
+ * @returns {GameState} The new state.
+ */
+function rollCategory(state, { random, cards, durations = TURN_DURATIONS }) {
+  const { turn } = state;
+  if (!cards || !['awaitingCategoryRoll', 'turnDone'].includes(turn.phase)) return state;
+  const category = CATEGORIES[Math.floor(random() * CATEGORIES.length)];
+  const { card, used } = drawCard(cards, state.usedCards ?? {}, category, random);
+  return {
+    ...state,
+    usedCards: used,
+    turn: {
+      ...turn,
+      number: turn.phase === 'turnDone' ? turn.number + 1 : turn.number,
+      phase: 'cardDealt',
+      category,
+      card,
+      durationMs: category === HARD_CATEGORY ? durations.hard : durations.standard,
+      endsAt: null,
+    },
+  };
+}
+
+/**
+ * "Iniciar": the time runs from now. The previous Carta leaves the shared screen.
+ *
+ * @param {GameState} state - The current state.
+ * @param {Context} context - The clock.
+ * @returns {GameState} The new state.
+ */
+function startTimer(state, { now }) {
+  if (state.turn.phase !== 'cardDealt') return state;
+  return { ...state, lastResult: null, turn: { ...state.turn, phase: 'timerRunning', endsAt: now + state.turn.durationMs } };
+}
+
+/**
+ * The time is up; nothing is marked yet, so a guess of the last instant still counts.
+ *
+ * @param {GameState} state - The current state.
+ * @returns {GameState} The new state.
+ */
+function timeUp(state) {
+  if (state.turn.phase !== 'timerRunning') return state;
+  return { ...state, turn: { ...state.turn, phase: 'awaitingResult', endsAt: null } };
+}
+
+/**
+ * Marks the result: the Carta is revealed, the Atuante goes to the end of the
+ * Equipe's line and the Turno is done, already showing the next Equipe and Atuante.
+ * In this slice both right and wrong pass the Turno.
+ *
+ * @param {GameState} state - The current state.
+ * @param {boolean} correct - Whether the Equipe got it right.
+ * @returns {GameState} The new state.
+ */
+function mark(state, correct) {
+  const { turn } = state;
+  if (turn.phase !== 'awaitingResult' && !(correct && turn.phase === 'timerRunning')) return state;
+  const teams = state.teams.map((team) => (team.id === turn.teamId
+    ? { ...team, playerIds: [...team.playerIds.filter((id) => id !== turn.performerId), turn.performerId] }
+    : team));
+  const next = teams[(teams.findIndex((team) => team.id === turn.teamId) + 1) % teams.length];
+  return {
+    ...state,
+    teams,
+    lastResult: { teamId: turn.teamId, category: turn.category, card: turn.card, correct },
+    turn: {
+      number: turn.number, phase: 'turnDone', teamId: next.id, performerId: next.playerIds[0],
+      category: null, card: null, durationMs: null, endsAt: null,
+    },
+  };
 }
 
 /**
