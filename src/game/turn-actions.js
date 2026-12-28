@@ -55,7 +55,7 @@ function rollCategory(state, action, { random, deck }) {
 }
 
 /**
- * Starts the time. The previous result leaves the screen.
+ * Starts the time. The previous result leaves the screen and can no longer be corrected.
  *
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
@@ -70,6 +70,7 @@ function startTime(state, action, { now, turnDurations }) {
     ...state,
     turn: { ...state.turn, phase: TURN_PHASES.TIME_RUNNING, endsAt: now + duration },
     lastResult: null,
+    correction: null,
   };
 }
 
@@ -96,8 +97,7 @@ function endTime(state) {
 function markCorrect(state, action) {
   requirePerformer(state, action, [TURN_PHASES.TIME_RUNNING, TURN_PHASES.AWAITING_RESULT]);
   const { allPlay, teamId } = state.turn;
-  const marked = revealCard(state, allPlay ? findTeamId(state, action.teamId) : teamId);
-  return { ...marked, turn: { ...marked.turn, phase: TURN_PHASES.AWAITING_MOVEMENT_ROLL } };
+  return markFirstTime(state, allPlay ? findTeamId(state, action.teamId) : teamId);
 }
 
 /**
@@ -108,38 +108,58 @@ function markCorrect(state, action) {
  */
 function markWrong(state, action) {
   requirePerformer(state, action, [TURN_PHASES.AWAITING_RESULT]);
-  return finishTurn(revealCard(state, null));
+  return markFirstTime(state, null);
 }
 
-/** Checks what the phone sent. */
-function findTeamId({ teams }, sentId) {
+/** Marks the result and keeps what a correction needs to mark it again. */
+function markFirstTime(state, correctTeamId) {
+  const { match, turn, teams } = state;
+  return { ...markResult(state, correctTeamId), correction: { match, turn, teams } };
+}
+
+/**
+ * Checks the Team someone sent as the first to get it right in "Todos jogam".
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {unknown} sentId
+ * @returns {string}
+ * @throws {Refusal} If there is no such Team.
+ */
+export function findTeamId({ teams }, sentId) {
   const team = teams.find(({ id }) => id === sentId);
   if (!team) throw new Refusal('Diga qual Equipe acertou primeiro.');
   return team.id;
 }
 
 /**
- * Marks the result, after which the Card is no longer secret.
+ * Marks the result, after which the Card is no longer secret. Who got it right has the
+ * movement die to roll; otherwise the Turn is done.
  *
  * @param {import('./state.js').GameState} state
  * @param {string | null} correctTeamId - Null when nobody got it right.
  * @returns {import('./state.js').GameState}
  */
-function revealCard(state, correctTeamId) {
+export function markResult(state, correctTeamId) {
   const { allPlay, category, card } = state.turn;
   const correct = correctTeamId !== null;
   // In "Todos jogam" nobody got it wrong: every Team was guessing.
   const teamId = correct || allPlay ? correctTeamId : state.turn.teamId;
-  return {
+  const marked = {
     ...state,
-    turn: { ...state.turn, category: null, card: null, endsAt: null },
+    turn: {
+      ...state.turn,
+      phase: TURN_PHASES.AWAITING_MOVEMENT_ROLL,
+      category: null,
+      card: null,
+      endsAt: null,
+    },
     lastResult: { teamId, category, card, correct, movementRoll: null, effect: null },
   };
+  return correct ? marked : finishTurn(marked);
 }
 
 /**
- * Moves the Pawn of the Team that got it right, with the effect of the Space it stops at, and
- * ends the Match at once if it reaches the finish. The first roll counts: by the next one, the phase is already another.
+ * The first roll counts: by the next one, the phase is already another.
  *
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
@@ -148,8 +168,7 @@ function revealCard(state, correctTeamId) {
  * @throws {Refusal} If it is not time to roll or the Player is not in the Team that advances.
  */
 function rollMovement(state, action, { random }) {
-  const { phase, allPlay } = state.turn;
-  if (phase !== TURN_PHASES.AWAITING_MOVEMENT_ROLL) {
+  if (state.turn.phase !== TURN_PHASES.AWAITING_MOVEMENT_ROLL) {
     throw new Refusal('O Dado de movimento só é lançado depois de um acerto.');
   }
   const { teamId } = state.lastResult;
@@ -158,7 +177,21 @@ function rollMovement(state, action, { random }) {
     throw new Refusal('Só a Equipe que acertou lança o Dado de movimento.');
   }
 
-  const movementRoll = rollDie(random);
+  return moveWinner(state, rollDie(random));
+}
+
+/**
+ * Moves the Pawn of the Team that got it right, with the effect of the Space it stops at, and
+ * ends the Match at once if it reaches the finish.
+ *
+ * @param {import('./state.js').GameState} state - Waiting for the movement roll.
+ * @param {number} movementRoll
+ * @returns {import('./state.js').GameState}
+ */
+export function moveWinner(state, movementRoll) {
+  const { allPlay } = state.turn;
+  const { teamId } = state.lastResult;
+  const mover = state.teams.find(({ id }) => id === teamId);
   const { team: moved, effect: landedOn } = movePawn(mover, movementRoll);
   // In "Todos jogam", its own kind of Space does nothing: one challenge never opens another.
   const effect = allPlay && landedOn?.type === 'all-play' ? null : landedOn;

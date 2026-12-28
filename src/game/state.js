@@ -44,7 +44,8 @@ export const TURN_PHASES = Object.freeze({
 /**
  * @typedef {Object} Turn
  * @property {number} number - 0 before the first Turn. Only grows, even across Matches, so
- *   a late action never matches a newer Turn.
+ *   a late action never matches a newer Turn. A correction raises it too, so that buttons
+ *   drawn before it no longer count.
  * @property {string | null} phase - One of TURN_PHASES; null when no Match is in progress.
  * @property {boolean} allPlay - Whether "Todos jogam" is being played: it goes through the same
  *   phases again, inside the Turn of the Team that landed on its Space.
@@ -80,11 +81,20 @@ export const TURN_PHASES = Object.freeze({
  */
 
 /**
+ * How the game was right before the last result was marked, to mark it again with the right
+ * value. The Cards used since then stay used, so they are not here.
+ *
+ * @typedef {Pick<GameState, 'match' | 'turn' | 'teams'>} Correction
+ */
+
+/**
  * @typedef {Object} GameState
  * @property {{phase: string, winnerId: string | null}} match - `phase` is one of
  *   MATCH_PHASES; `winnerId` is the Team that won, null until then.
  * @property {Turn} turn
  * @property {TurnResult | null} lastResult - Shown until the time of the next Turn starts.
+ * @property {Correction | null} correction - Null when there is no result to correct: like
+ *   `lastResult`, it goes away when the time of the next Turn or challenge starts.
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
  * @property {UsedCards} usedCards - Kept across Matches.
@@ -121,6 +131,7 @@ export function createInitialState() {
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
     turn: createIdleTurn(0),
     lastResult: null,
+    correction: null,
     players: [],
     teams: [],
     usedCards: {},

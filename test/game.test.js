@@ -475,9 +475,10 @@ test('there is no movement roll before the result, nor after a wrong one', () =>
 
 /** Two Teams, the first one at this position and with the movement die in hand. */
 function aboutToMoveFrom(position) {
-  const { state } = perform(runningTurn(), 'mark-correct');
-  const [first, second] = state.teams;
-  return { ...state, teams: [{ ...first, position }, { ...second, position: 5 }] };
+  const running = runningTurn();
+  const [first, second] = running.teams;
+  const teams = [{ ...first, position }, { ...second, position: 5 }];
+  return perform({ ...running, teams }, 'mark-correct').state;
 }
 
 test('reaching or passing the finish ends the Match at once, and the Team wins', () => {
@@ -738,4 +739,171 @@ test('an action drawn before the challenge does not count in it, though the phas
 
   // The tap that left as the time ran out still counts within the challenge.
   assert.equal(markFirst(timeUp, teamId, { phase: 'time-running' }).accepted, true);
+});
+
+/**
+ * The Host corrects the last result.
+ *
+ * @param {import('../src/game/state.js').GameState} state
+ * @param {{correct: boolean, teamId?: string, movementRoll?: number}} right - What should have
+ *   been marked.
+ */
+function correctResult(state, right) {
+  return applyAction(state, { ...hostAction('correct-result', currentMoment(state)), ...right }, CONTEXT);
+}
+
+/** What the Match looks like, without the number that tells old buttons apart. */
+function situationOf({ match, turn, teams, lastResult }) {
+  return { match, turn: { ...turn, number: null }, teams, lastResult };
+}
+
+test('the Host corrects right into wrong, and the turn is as if it had been marked so', () => {
+  const timeUp = endTime(runningTurn()).state;
+  const { state: marked } = perform(timeUp, 'mark-correct');
+  const { state: wrong } = perform(timeUp, 'mark-wrong');
+
+  for (const state of [marked, rollMovement(marked, 3).state, rollMovement(marked, 4).state]) {
+    const outcome = correctResult(state, { correct: false });
+    assert.equal(outcome.accepted, true);
+    assert.deepEqual(situationOf(outcome.state), situationOf(wrong));
+  }
+});
+
+test('the Host corrects wrong into right, and the Team rolls the movement die', () => {
+  const timeUp = endTime(runningTurn()).state;
+  const { state } = correctResult(perform(timeUp, 'mark-wrong').state, { correct: true });
+
+  assert.deepEqual(situationOf(state), situationOf(perform(timeUp, 'mark-correct').state));
+  assert.equal(rollMovement(state, 3).state.teams[0].position, 3);
+});
+
+test('the Host corrects the number rolled, with the effects of the Spaces it leads to', () => {
+  // From 3: `advance-2` at 4, nothing at 5, "todos jogam" at 6, `go-back-2` at 8.
+  const correct = aboutToMoveFrom(3);
+  for (const marked of [1, 2, 3, 5]) {
+    for (const right of [1, 2, 3, 5]) {
+      const rolled = rollMovement(correct, marked).state;
+      const { state } = correctResult(rolled, { correct: true, movementRoll: right });
+      assert.deepEqual(situationOf(state), situationOf(rollMovement(correct, right).state));
+    }
+  }
+});
+
+test('the correction is accepted until the next "Iniciar", and discards the Card dealt', () => {
+  const done = rollMovement(perform(runningTurn(), 'mark-correct').state, 3).state;
+  const dealt = dealtTurn(2, done);
+  const { state } = correctResult(dealt, { correct: true, movementRoll: 2 });
+
+  assert.deepEqual(situationOf(state), situationOf(correctResult(done, {
+    correct: true,
+    movementRoll: 2,
+  }).state));
+  assert.equal(state.turn.card, null);
+  assert.deepEqual(state.usedCards, dealt.usedCards);
+  assert.equal(dealtTurn(2, state).turn.card, 'secret-object-2');
+
+  const { state: running } = perform(dealt, 'start-time');
+  for (const late of [startedMatch(), dealtTurn(), running, endTime(running).state]) {
+    const outcome = correctResult(late, { correct: false });
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, /Não há resultado/);
+  }
+});
+
+test('a result that opened "todos jogam" is corrected until the "Iniciar" of the challenge', () => {
+  const before = aboutToMoveFrom(5);
+  const landed = rollMovement(before, 1).state;
+  const right = { correct: true, movementRoll: 2 };
+  for (const state of [landed, dealtTurn(1, landed)]) {
+    const corrected = correctResult(state, right).state;
+    assert.deepEqual(situationOf(corrected), situationOf(rollMovement(before, 2).state));
+  }
+  assert.equal(correctResult(runningTurn(landed), right).reason, 'invalid');
+});
+
+test('the Host corrects which Team got the challenge right, and it keeps the number rolled', () => {
+  const running = runningTurn(landedOnAllPlay());
+  const [landed, other] = running.teams;
+  const mark = (id) => markFirst(running, id).state;
+  const roll = ({ id, playerIds }) => rollMovement(mark(id), 3, playerIds[0]).state;
+
+  const { state } = correctResult(roll(landed), { correct: true, teamId: other.id });
+  assert.deepEqual(situationOf(state), situationOf(roll(other)));
+
+  // Before the roll, the die goes to the right Team.
+  const waiting = correctResult(mark(landed.id), { correct: true, teamId: other.id }).state;
+  assert.deepEqual(situationOf(waiting), situationOf(mark(other.id)));
+
+  const nobody = perform(endTime(running).state, 'mark-wrong').state;
+  const corrected = correctResult(roll(landed), { correct: false }).state;
+  assert.deepEqual(situationOf(corrected), situationOf(nobody));
+});
+
+test('a victory is corrected, and a correction may give it', () => {
+  const before = aboutToMoveFrom(16);
+  const won = rollMovement(before, 4).state;
+  const short = rollMovement(before, 3).state;
+  assert.equal(won.match.phase, 'finished');
+
+  const undone = correctResult(won, { correct: true, movementRoll: 3 }).state;
+  assert.deepEqual(situationOf(undone), situationOf(short));
+  assert.equal(correctResult(won, { correct: false }).state.match.winnerId, null);
+
+  const given = correctResult(short, { correct: true, movementRoll: 4 }).state;
+  assert.deepEqual(situationOf(given), situationOf(won));
+});
+
+test('a correction can be corrected, and starts again from before the marking', () => {
+  const before = aboutToMoveFrom(3);
+  let state = rollMovement(before, 1).state;
+  for (const movementRoll of [5, 3, 2]) {
+    ({ state } = correctResult(state, { correct: true, movementRoll }));
+  }
+  assert.deepEqual(situationOf(state), situationOf(rollMovement(before, 2).state));
+});
+
+test('buttons drawn before a correction do not count after it', () => {
+  const done = rollMovement(aboutToMoveFrom(3), 2).state;
+  const dealt = dealtTurn(1, done);
+  const { state } = correctResult(dealt, { correct: false });
+
+  assert.equal(perform(state, 'roll-category', currentMoment(done)).reason, 'stale');
+  assert.equal(perform(dealtTurn(1, state), 'start-time', currentMoment(dealt)).reason, 'stale');
+  const again = { ...hostAction('correct-result', currentMoment(dealt)), correct: true };
+  assert.equal(applyAction(state, again, CONTEXT).reason, 'stale');
+});
+
+test('who joined after the marking stays in the game', () => {
+  const done = rollMovement(aboutToMoveFrom(3), 2).state;
+  const late = { ...joinAction('Atrasado', 'key-5'), ...currentMoment(done) };
+  const joined = applyAction(done, late, CONTEXT).state;
+  const { state } = correctResult(joined, { correct: false });
+  assert.deepEqual(state.players, joined.players);
+  assert.equal(state.nextPlayerNumber, joined.nextPlayerNumber);
+});
+
+test('a correction still works on a state that was saved and loaded', () => {
+  const done = rollMovement(aboutToMoveFrom(3), 1).state;
+  const right = { correct: true, movementRoll: 2 };
+  const loaded = JSON.parse(JSON.stringify(done));
+  assert.deepEqual(correctResult(loaded, right).state, correctResult(done, right).state);
+});
+
+test('a correction that makes no sense, or from a phone, is refused', () => {
+  const waiting = aboutToMoveFrom(3);
+  const done = rollMovement(waiting, 1).state;
+  const challenge = markFirst(runningTurn(landedOnAllPlay()), 't1').state;
+  const cases = [
+    [done, {}, /acerto ou erro/],
+    [done, { correct: true, movementRoll: 7 }, /1 a 6/],
+    [done, { correct: true, movementRoll: '2' }, /1 a 6/],
+    [waiting, { correct: true, movementRoll: 2 }, /ainda não foi lançado/],
+    [challenge, { correct: true, teamId: 't9' }, /qual Equipe/],
+  ];
+  for (const [state, right, message] of cases) {
+    const outcome = correctResult(state, right);
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, message);
+  }
+  assert.equal(perform(done, 'correct-result').reason, 'forbidden');
 });
