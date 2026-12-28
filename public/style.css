@@ -6,4 +6,6 @@ main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
 ul { padding-left: 1.2rem; }
 .notice { background: #ffd166; padding: 0.5rem 1rem; border-radius: 0.5rem; }
 .shared button { font-size: 1.2rem; padding: 0.5rem 1rem; margin: 0.25rem; }
-.host-panel { position: fixed; right: 1rem; bottom: 1rem; font-size: 1rem; background: #fff; padding: 0.5rem; border-radius: 0.5rem; }
+.host-panel { position: fixed; right: 1rem; bottom: 1rem; max-width: 16rem; font-size: 1rem; background: #fff; padding: 0.5rem; border-radius: 0.5rem; }
+.host-panel .qr { display: block; width: 12rem; height: 12rem; margin: 0.5rem auto; image-rendering: pixelated; }
+.host-panel select { max-width: 100%; font-size: 1rem; }

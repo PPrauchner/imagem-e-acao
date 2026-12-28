@@ -20,7 +20,12 @@
     <h2>Quem já entrou</h2>
     <ul id="players"></ul>
     <details id="host-panel" class="host-panel">
-      <summary>Controles do Anfitrião</summary>
+      <summary>QR code e controles do Anfitrião</summary>
+      <img id="qr" class="qr" alt="QR code da página do Jogador" hidden>
+      <p id="no-network" hidden>Sem rede: conecte o notebook ao Wi-Fi.</p>
+      <label id="address-label" hidden>Endereço
+        <select id="address-choice"></select>
+      </label>
       <button type="button" data-action="end" data-confirm="Encerrar a Partida?">Encerrar partida</button>
       <button type="button" data-action="restart" data-confirm="Apagar a Partida e começar do zero?">Começar do zero</button>
     </details>

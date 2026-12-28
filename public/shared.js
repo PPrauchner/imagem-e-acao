@@ -6,10 +6,25 @@
 
 import { keepConnected } from '/static/connection.js';
 import { drawPlayers } from '/static/players-list.js';
+import { chooseLink } from '/static/address-choice.js';
+
+const CHOSEN_LINK_KEY = 'chosenLink';
 
 let view = null;
 
-document.getElementById('address').textContent = `${location.host}/jogador`;
+/** @type {import('/static/address-choice.js').PlayerLink[]} */
+let links = [];
+
+drawAddress();
+refreshLinks();
+// Reread on opening the panel, in case the notebook changed networks.
+document.getElementById('host-panel').addEventListener('toggle', (event) => {
+  if (event.target.open) refreshLinks();
+});
+document.getElementById('address-choice').addEventListener('change', (event) => {
+  localStorage.setItem(CHOSEN_LINK_KEY, event.target.value);
+  drawAddress();
+});
 
 keepConnected({
   document,
@@ -31,6 +46,30 @@ document.addEventListener('click', (event) => {
     body: JSON.stringify({ type: button.dataset.action, ...view.stamp }),
   });
 });
+
+async function refreshLinks() {
+  try {
+    ({ links } = await (await fetch('/network')).json());
+  } catch {
+    return; // the event stream already shows the server is unreachable
+  }
+  drawAddress();
+}
+
+/** Shows the chosen link in text and as a QR code, always together. */
+function drawAddress() {
+  const link = chooseLink(links, localStorage.getItem(CHOSEN_LINK_KEY));
+  document.getElementById('address').textContent = link ? link.url.replace(/^http:\/\//, '') : `${location.host}/jogador`;
+  const qr = document.getElementById('qr');
+  qr.hidden = !link;
+  if (link) qr.src = `/qr.svg?url=${encodeURIComponent(link.url)}`;
+  document.getElementById('no-network').hidden = Boolean(link);
+
+  const choice = document.getElementById('address-choice');
+  document.getElementById('address-label').hidden = links.length < 2;
+  choice.replaceChildren(...links.map(({ name, url }) => new Option(`${name}: ${url.replace(/^http:\/\//, '')}`, url)));
+  if (link) choice.value = link.url;
+}
 
 function draw() {
   const notice = document.getElementById('notice');
