@@ -1,0 +1,13 @@
+{
+  "name": "imagem-e-acao",
+  "version": "0.1.0",
+  "description": "Jogo de mímica em rede local, com um celular por Jogador",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  }
+}
