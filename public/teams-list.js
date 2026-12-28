@@ -4,14 +4,17 @@
 
 /**
  * Replaces the list contents with one item per Equipe, its color next to its
- * name, plus "Sem Equipe" when somebody has none.
+ * name, plus "Sem Equipe" when somebody has none. An absent Jogador is told as such.
  *
  * @param {HTMLElement} list - The `<ul>` to fill.
- * @param {{ players: { id: string, name: string, teamId: string | null }[],
+ * @param {{ players: { id: string, name: string, teamId: string | null, absent?: boolean }[],
  *   teams: { id: string, name: string, color: string, playerIds: string[] }[] }} view - The view received.
  */
 export function drawTeams(list, { players, teams }) {
-  const nameOf = (id) => players.find((player) => player.id === id)?.name ?? '?';
+  const nameOf = (id) => {
+    const player = players.find((other) => other.id === id);
+    return player ? `${player.name}${player.absent ? ' (ausente)' : ''}` : '?';
+  };
   const items = teams.map((team) => item(`Equipe ${team.name}: ${team.playerIds.map(nameOf).join(', ')}`, team.color));
   const loose = players.filter((player) => player.teamId === null);
   if (teams.length && loose.length) items.push(item(`Sem Equipe: ${loose.map((player) => player.name).join(', ')}`, null));

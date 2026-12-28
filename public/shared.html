@@ -46,6 +46,11 @@
         <button type="button" data-action="hostMarkCorrect" id="host-mark-correct">Acertaram!</button>
         <button type="button" data-action="hostMarkWrong" id="host-mark-wrong" class="host-mark-wrong">Encerrar como erro</button>
       </section>
+      <section id="turn-controls" hidden>
+        <ul id="swap-list" class="remove-list"></ul>
+        <button type="button" data-action="skipTurn" data-confirm="Pular o Turno? Ninguém avança e a vez do Atuante é gasta.">Pular o Turno</button>
+        <ul id="absence-list" class="remove-list"></ul>
+      </section>
       <ul id="remove-list" class="remove-list"></ul>
       <button type="button" data-action="end" data-confirm="Encerrar a Partida?">Encerrar partida</button>
       <button type="button" data-action="restart" data-confirm="Apagar a Partida e começar do zero?">Começar do zero</button>

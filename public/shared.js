@@ -104,6 +104,46 @@ function draw() {
   drawTeamsAndTurn();
   drawTurn();
   drawResultControls();
+  drawTurnControls();
+}
+
+/**
+ * Lets the Anfitrião keep the Partida going when somebody leaves: pass the Atuante
+ * role to another Jogador present of the Equipe (until the time is up), skip the
+ * Turno, and mark each Jogador as absent or back.
+ */
+function drawTurnControls() {
+  const playing = view.match.phase === 'playing' && Boolean(view.turn);
+  document.getElementById('turn-controls').hidden = !playing;
+  if (!playing) return;
+  const team = view.teams.find(({ id }) => id === view.turn.teamId);
+  const playerOf = (id) => view.players.find((player) => player.id === id);
+  const substitutes = view.stamp.phase === 'awaitingResult' ? []
+    : team.playerIds.map(playerOf).filter((player) => player && player.id !== view.turn.performerId && !player.absent);
+  document.getElementById('swap-list').replaceChildren(...substitutes.map(({ id, name }) => listedButton({
+    action: 'swapPerformer', playerId: id, text: `Passar a vez de atuar para ${name}`,
+    confirm: `Passar a vez de atuar para ${name}?`,
+  })));
+  const inTeams = view.players.filter((player) => player.teamId !== null);
+  document.getElementById('absence-list').replaceChildren(...inTeams.map(({ id, name, absent }) => listedButton({
+    action: absent ? 'markPresent' : 'markAbsent', playerId: id, text: absent ? `${name} voltou` : `${name} saiu`,
+  })));
+}
+
+/**
+ * @param {{ action: string, playerId: string, text: string, confirm?: string }} button - What it does and says.
+ * @returns {HTMLLIElement} A list item holding the button.
+ */
+function listedButton({ action, playerId, text, confirm: question }) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.action = action;
+  button.dataset.playerId = playerId;
+  if (question) button.dataset.confirm = question;
+  button.textContent = text;
+  const item = document.createElement('li');
+  item.append(button);
+  return item;
 }
 
 /**
