@@ -82,3 +82,23 @@ test('the Atuante reconnecting gets back the Carta and the right time left', asy
   phone.close();
   screen.close();
 });
+
+test('only the notebook marks for the Anfitrião, and ends as wrong with the time running', async (t) => {
+  const server = await startServer({ port: 0, random: () => 0, cards: CARDS });
+  t.after(() => server.close());
+  const { screen, view } = await startedMatch(server.url);
+  await send(server.url, { type: 'rollCategory', playerId: view.turn.performerId, ...view.stamp });
+  const dealt = await screen.next();
+  await send(server.url, { type: 'startTimer', playerId: view.turn.performerId, ...dealt.stamp });
+  const running = await screen.next();
+
+  for (const type of ['hostMarkCorrect', 'hostMarkWrong']) {
+    assert.equal((await send(server.url, { type, ...running.stamp })).accepted, false, `${type} from a phone`);
+  }
+  assert.equal((await sendAsHost(server.url, { type: 'hostMarkWrong', ...running.stamp })).accepted, true);
+  const marked = await screen.next();
+  assert.deepEqual([marked.stamp.phase, marked.lastResult.correct], ['turnDone', false]);
+  const late = await send(server.url, { type: 'markCorrect', playerId: view.turn.performerId, ...running.stamp });
+  assert.equal(late.accepted, false, 'the first mark counts');
+  screen.close();
+});
