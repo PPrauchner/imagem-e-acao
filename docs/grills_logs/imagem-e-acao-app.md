@@ -57,3 +57,56 @@ Início: 2026-12-28 18:50
 **P:** Algum destes padrões você mudaria? (troca de carta 1x por turno; ordem sorteada e Atuante em revezamento; sem repetição até acabar a categoria; sem efeito em cadeia nas casas especiais; vence quem chega primeiro; reconexão; partida salva em disco; anfitrião troca o Atuante ou pula o turno; atrasado entra entre turnos; servidor Node local). Recomendação: seguir com todos.
 
 **R:** Não apontou mudanças; encerrou o grill e pediu o PRD (`/tp`). Padrões tratados como aceitos.
+
+**Depois do PRD:** o assistente listou o que havia decidido sem resposta (padrões da última pergunta, "todos jogam" na hora, quem lança o dado nele, quantidade de Casas especiais) e os dois pontos de teste, e perguntou se podia publicar. **R:** "sim mas sem a etiqueta, apenas aplique um label PRD". É um aceite geral, não uma confirmação item a item.
+
+## Revisão de lacunas (2026-12-28)
+
+Quatro subagentes revisaram o PRD em paralelo: regras, técnica e rede, telas, e rastreio com planejamento. Pietro pediu para corrigir o possível e decidir sozinho as pendências simples. **As decisões abaixo são do assistente, não respostas de Pietro**, e podem ser revertidas.
+
+**Contradições e erros corrigidos**
+
+- A Carta era revelada antes do Dado de movimento em um trecho e no fim do turno em outro. Vale: na marcação do resultado.
+- A correção ia "até o próximo turno" em um trecho e "até o próximo Dado de categoria" em outro. Vale: até o próximo "Iniciar", para dar tempo de chegar ao notebook.
+- A duração estava superestimada (1h, 1h30 e 2h). Simulação: 40, 65 e 90 minutos.
+- O glossário não definia Partida e Turno, e tratava a Equipe como fixa e o Jogador como sempre em uma Equipe.
+
+**Decisões de regra**
+
+- "Todos jogam" gasta a vez do Atuante e tem Dado de categoria, tempo e troca de Carta próprios.
+- Qualquer Jogador da Equipe que avança lança o Dado de movimento, também no turno normal (antes, só o Atuante).
+- A correção alcança também a Equipe que acertou, o número do Dado de movimento e a vitória.
+- Trocar o Atuante depois da Carta vista descarta a Carta e recomeça o tempo. Pular o turno não dá avanço e gasta a vez.
+- Carta trocada conta como usada.
+- Chegada é a Casa N. Posições das Casas especiais definidas no PRD.
+- Jogador pode ser marcado como ausente. Equipe com menos de 2 presentes é pulada, mas pode acertar em "todos jogam".
+- Só inicia com todos em Equipes de 2 ou mais. Atrasado assiste até ser alocado.
+- Revanche mantém Equipes e configurações, sorteia nova ordem e preserva as Cartas usadas.
+
+**Decisões de tela e uso**
+
+- O Anfitrião também marca o resultado pelo notebook e pode encerrar como erro, porque o celular do Atuante pode apagar no meio da mímica.
+- A Carta fica oculta depois de "Iniciar"; segurar o dedo a mostra.
+- Número do Dado físico pede confirmação.
+- Alarme só na tela compartilhada. Controles e QR code em painel recolhido.
+- Nome em uso oferece "Sou eu" para recuperar o lugar, por confiança. Nome pode ser corrigido e cadastro removido antes do início.
+- Há "Encerrar partida" e, ao abrir com partida salva, "Continuar" ou "Começar do zero".
+
+**Decisões técnicas**
+
+- Node 24, `npm start`, sem dependências npm, QR code copiado para o repositório e porta fixa.
+- TV como espelho do notebook. Controles só por `localhost`.
+- Telas recebem o tempo restante. Ações repetidas ou fora de fase são ignoradas.
+- Servidor reiniciado com o tempo correndo volta à Carta entregue, com tempo cheio.
+- Gravação por arquivo temporário. Arquivo salvo ilegível é guardado e o jogo recomeça.
+- Formato atual de `cartas.md` mantido, com erro claro ao abrir se uma Categoria faltar.
+
+**Planejamento:** o PRD ganhou ordem de entrega em 12 fatias e ensaio de rede na primeira.
+
+**P:** Quando é a noite do jogo, e qual rede será usada (roteador ou hotspot)?
+
+**R:** Hoje (2026-12-28). A rede será a da casa, que aguenta; o hotspot do iPhone é temporário.
+
+**Decisão do assistente a partir disso:** entram as fatias 1 a 10. Escolha livre, ajustes, atrasados e revanche ficam por último, se sobrar tempo. A escolha livre foi pedido de Pietro, então ele pode subir a prioridade.
+
+**Cartas reais:** a frase da pergunta sobre categorias continua ambígua. Sem efeito hoje, porque só a lista de Pietro é usada. Não acrescentar cartas do jogo oficial sem perguntar.
