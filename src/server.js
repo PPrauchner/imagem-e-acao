@@ -6,7 +6,7 @@
 import { createServer } from 'node:http';
 import { networkInterfaces as systemInterfaces } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { createState, applyAction } from './game.js';
+import { createState, applyAction, isNameInUse } from './game.js';
 import { viewFor } from './view.js';
 import { createEventHub } from './events.js';
 import { createRoutes } from './routes.js';
@@ -66,7 +66,9 @@ export async function startServer({
     return announce();
   };
   const links = () => playerLinks(networkInterfaces(), server.address().port);
-  const server = createServer(createRoutes({ hub, dispatch, newId, links }));
+  const server = createServer(createRoutes({
+    hub, dispatch, newId, links, nameInUse: (name, exceptId) => isNameInUse(current, name, exceptId),
+  }));
   await new Promise((resolve) => server.listen(port, host, resolve));
   return {
     url: `http://localhost:${server.address().port}`,

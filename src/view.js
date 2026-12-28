@@ -25,6 +25,8 @@ import { stampOf } from './game.js';
  * @property {boolean} resumeChoice - The server opened with a saved Partida and the
  *   Anfitrião has yet to choose "Continuar" or "Começar do zero".
  * @property {string | null} notice - Warning for the Anfitrião, e.g. an unreadable saved file.
+ * @property {{ name: string } | null} reclaimed - Jogador who last took the place back
+ *   with "Sou eu", to be told on the shared screen.
  */
 
 /**
@@ -52,5 +54,6 @@ export function viewFor(state, playerId, { resumeChoice = false, notice = null }
     me: state.players.find((player) => player.id === playerId) ?? null,
     resumeChoice,
     notice,
+    reclaimed: state.reclaimed ?? null,
   };
 }

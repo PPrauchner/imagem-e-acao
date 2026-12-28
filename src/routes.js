@@ -10,7 +10,8 @@ import { qrSvg } from './qrcode.js';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 10_000;
 
-const HOST_ACTIONS = new Set(['end', 'restart', 'resume']);
+const HOST_ACTIONS = new Set(['end', 'restart', 'resume', 'remove']);
+const NAMED_ACTIONS = new Set(['join', 'rename']);
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOCAL_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -35,6 +36,8 @@ const CONTENT_TYPES = {
  * @property {(action: Record<string, unknown>) => boolean} dispatch
  *   Applies an action; tells whether it changed the state.
  * @property {() => string} newId - Issues a new Jogador identifier.
+ * @property {(name: unknown, exceptId: string | null) => boolean} nameInUse - Tells whether
+ *   a Jogador other than `exceptId` already uses the name.
  * @property {() => import('./network.js').PlayerLink[]} links - Links of the page of
  *   the Jogador, one per network address, the preferred first.
  */
@@ -73,11 +76,13 @@ export function createRoutes(context) {
 /**
  * Receives an action. A control of the Anfitrião is refused unless it comes
  * from the game page on this machine. A `join` gets a new identifier unless
- * the phone already has one; any other action keeps the `playerId` the phone
- * sent.
+ * the phone already has one, and "Sou eu" (`claim`) always a new one, so a phone
+ * can never pick the identifier it takes over; any other action keeps the
+ * `playerId` the phone sent. A refused `join` or `rename` tells whether the
+ * name is in use, so the phone can warn and offer "Sou eu".
  *
  * @param {IncomingMessage} request - The POST request.
- * @param {ServerResponse} response - Answered with `{ accepted, playerId? }`.
+ * @param {ServerResponse} response - Answered with `{ accepted, playerId?, nameInUse? }`.
  * @param {RouteContext} context - Actions and identifiers.
  * @returns {Promise<void>}
  */
@@ -87,9 +92,12 @@ async function handleAction(request, response, context) {
     respond(response, 403, { accepted: false });
     return;
   }
-  if (action.type === 'join' && !action.playerId) action.playerId = context.newId();
+  if ((action.type === 'join' && !action.playerId) || action.type === 'claim') action.playerId = context.newId();
   const accepted = context.dispatch(action);
-  respond(response, 200, action.type === 'join' ? { accepted, playerId: action.playerId } : { accepted });
+  const answer = { accepted };
+  if (action.type === 'join' || action.type === 'claim') answer.playerId = action.playerId;
+  if (!accepted && NAMED_ACTIONS.has(action.type)) answer.nameInUse = context.nameInUse(action.name, action.playerId ?? null);
+  respond(response, 200, answer);
 }
 
 /**
