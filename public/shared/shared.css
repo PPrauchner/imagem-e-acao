@@ -62,7 +62,7 @@
 
 .board__track {
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
   grid-auto-rows: 7.5vw;
   gap: 0.4vw;
   margin: 0;
@@ -150,6 +150,34 @@
   line-height: 1;
 }
 
+/* 30 and 40 Spaces: about as high as 20, so that turn and time stay on the window. */
+.board__track--compact {
+  grid-auto-rows: 6vw;
+}
+
+.board__track--compact .board__space {
+  padding: 0.2vw;
+}
+
+.board__track--compact .board__label {
+  font-size: 1.8vw;
+}
+
+.board__track--compact .board__space--finish .board__label {
+  font-size: 1.4vw;
+}
+
+.board__track--compact .board__space[data-special="all-play"] .board__mark {
+  padding: 0.15vw;
+  font-size: 0.95vw;
+}
+
+.board__track--compact .pawn {
+  min-width: 2.4vw;
+  height: 2.4vw;
+  font-size: 1.7vw;
+}
+
 .victory {
   font-size: 2.5vw;
 }
@@ -162,12 +190,28 @@
 }
 
 .screen:has(.board:not([hidden])) .teams {
-  gap: 0.4em;
+  gap: 0.3em;
+  font-size: 1.5vw;
 }
 
+.screen:has(.board:not([hidden])) .team-list {
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+}
+
+/* The position goes beside the name, to save a line. */
 .screen:has(.board:not([hidden])) .team-card {
+  grid-template: "name position" auto "players players" auto / 1fr auto;
   gap: 0.3em;
-  padding: 0.5em 0.75em;
+  padding: 0.4em 0.6em;
+}
+
+.screen:has(.board:not([hidden])) .team-card .player-list {
+  grid-area: players;
+  gap: 0.3em;
+}
+
+.screen:has(.board:not([hidden])) .player-list__item {
+  padding: 0.15em 0.6em;
 }
 
 /* Nested, so it must not shrink or grow again. */
@@ -176,7 +220,9 @@
 }
 
 .turn-banner {
+  padding: 0.4em;
   font-size: 2.6vw;
+  line-height: 1.15;
 }
 
 /* ==========================================================================
@@ -189,6 +235,8 @@
   justify-content: center;
   gap: 1vw 4vw;
   font-size: 2.5vw;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .turn-stage__clock {
@@ -196,8 +244,14 @@
   font-weight: 800;
 }
 
+/* In one line: words take more room than the seconds they replace. */
+#time-up {
+  font-size: 4.5vw;
+  white-space: nowrap;
+}
+
 .last-result {
-  padding: 0.4em;
+  padding: 0.3em;
   border: 0.25em solid var(--color-team, var(--color-surface));
   border-radius: var(--radius);
   font-size: 1.9vw;
@@ -210,7 +264,7 @@
 }
 
 .last-result__card {
-  font-size: 2em;
+  font-size: 1.7em;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -228,6 +282,27 @@
   align-items: center;
   gap: 2vw;
   font-size: 2vw;
+}
+
+.board-size {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  /* Small enough to share the row with the other buttons, which must stay on the window. */
+  font-size: 1.6vw;
+}
+
+/* A thick border besides the color, for who cannot tell colors apart. */
+.board-size .host-button {
+  padding: 0.5em 0.8em;
+  border: 0.2em solid transparent;
+  background: var(--color-surface);
+}
+
+.board-size .host-button[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-accent);
+  outline: 0.2em solid var(--color-accent);
 }
 
 .host-button {
