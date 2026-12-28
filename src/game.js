@@ -129,10 +129,16 @@ const HARD_CATEGORY = 'Difícil';
  * - `{ type: 'markCorrect', playerId }` — "Acertaram!" while running, or "Acertou" once up.
  *   One drawn while running that arrives just after the time is up still counts.
  * - `{ type: 'markWrong', playerId }` — "Errou", once the time is up.
+ * - `{ type: 'hostMarkCorrect' }` — the Anfitrião marks "Acertaram!" / "Acertou" from the
+ *   notebook, under the same rules as the Atuante.
+ * - `{ type: 'hostMarkWrong' }` — the Anfitrião marks "Errou"; also while the time runs,
+ *   to end the Turno as wrong after an infração.
+ * Whoever marks first wins: the mark ends the Turno, so the other one arrives with a
+ * stale stamp and has no effect.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
  *   | { type: 'remove' | 'rollCategory' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
- *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' })} Action
+ *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' | 'hostMarkCorrect' | 'hostMarkWrong' })} Action
  */
 
 /** Colors of the Equipes, each with its name, in the order they are given. */
@@ -175,7 +181,7 @@ export function stampOf(state) {
  */
 export function applyAction(state, action, context = {}) {
   const current = stampOf(state);
-  const tappedJustBeforeTimeUp = action.type === 'markCorrect' && action.turn === current.turn
+  const tappedJustBeforeTimeUp = ['markCorrect', 'hostMarkCorrect'].includes(action.type) && action.turn === current.turn
     && action.phase === 'timerRunning' && current.phase === 'awaitingResult';
   if (!tappedJustBeforeTimeUp && (action.turn !== current.turn || action.phase !== current.phase)) return state;
   if (action.type === 'join') return join(state, action);
@@ -187,7 +193,10 @@ export function applyAction(state, action, context = {}) {
   if (action.type === 'drawTeams') return drawTeams(state, context);
   if (action.type === 'start') return start(state, context);
   if (action.type === 'timeUp') return timeUp(state);
-  if (state.match.phase !== 'playing' || action.playerId !== state.turn.performerId) return state;
+  if (state.match.phase !== 'playing') return state;
+  if (action.type === 'hostMarkCorrect') return mark(state, true);
+  if (action.type === 'hostMarkWrong') return endAsWrong(state);
+  if (action.playerId !== state.turn.performerId) return state;
   if (action.type === 'rollCategory') return rollCategory(state, context);
   if (action.type === 'startTimer') return startTimer(state, context);
   if (action.type === 'markCorrect') return mark(state, true);
@@ -271,6 +280,17 @@ function mark(state, correct) {
       category: null, card: null, durationMs: null, endsAt: null,
     },
   };
+}
+
+/**
+ * The Anfitrião's "Errou": once the time is up, or before it, after an infração.
+ *
+ * @param {GameState} state - The current state.
+ * @returns {GameState} The new state.
+ */
+function endAsWrong(state) {
+  if (state.turn.phase !== 'timerRunning') return mark(state, false);
+  return mark({ ...state, turn: { ...state.turn, phase: 'awaitingResult' } }, false);
 }
 
 /**

@@ -105,3 +105,42 @@ test('the Turno passes to the next Equipe and the Atuante takes turns inside the
   const second = act(act(rolled, 'startTimer'), 'markCorrect');
   assert.deepEqual([second.turn.teamId, second.turn.performerId], ['t1', 'p2'], 'p1 acted, so p2 is next');
 });
+
+/** Applies an action of the Anfitrião, drawn on the given state. */
+function host(state, type) {
+  return applyAction(state, drawn(state, { type }), { cards: CARDS, now: 0 });
+}
+
+test('during the time, the Anfitrião marks "Acertaram!" or ends it as wrong', () => {
+  const state = running();
+  assert.equal(host(state, 'hostMarkCorrect').lastResult.correct, true);
+  const ended = host(state, 'hostMarkWrong');
+  assert.equal(ended.turn.phase, 'turnDone');
+  assert.deepEqual([ended.lastResult.correct, ended.turn.teamId], [false, 't2'], 'an error passes the Turno');
+});
+
+test('with the time up, the Anfitrião marks "Acertou" or "Errou"', () => {
+  const up = act(running(), 'timeUp');
+  assert.equal(host(up, 'hostMarkCorrect').lastResult.correct, true);
+  assert.equal(host(up, 'hostMarkWrong').lastResult.correct, false);
+  const dealt = act(started(), 'rollCategory', { random: dieShows(2) });
+  assert.equal(host(dealt, 'hostMarkWrong'), dealt, 'nothing to mark before "Iniciar"');
+});
+
+test('when Atuante and Anfitrião mark almost together, the first mark counts', () => {
+  const state = running();
+  const hostTap = drawn(state, { type: 'hostMarkWrong' });
+  const performerTap = drawn(state, { type: 'markCorrect', playerId: 'p1' });
+  const byPerformer = applyAction(state, performerTap);
+  assert.equal(applyAction(byPerformer, hostTap), byPerformer, 'the late host mark is ignored');
+  const byHost = applyAction(state, hostTap);
+  assert.equal(applyAction(byHost, performerTap), byHost, 'the late Atuante mark is ignored');
+  const up = act(state, 'timeUp');
+  const lateHostCorrect = drawn(state, { type: 'hostMarkCorrect' });
+  assert.equal(applyAction(up, lateHostCorrect).lastResult.correct, true, '"Acertaram!" just after the time up still counts');
+});
+
+test('once the Partida is ended, the Anfitrião marks nothing', () => {
+  const ended = host(running(), 'end');
+  assert.equal(host(ended, 'hostMarkWrong'), ended);
+});
