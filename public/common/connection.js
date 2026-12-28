@@ -2,9 +2,13 @@
 
 /** @typedef {import('../../src/server/view.js').View} View */
 
+/** Two heartbeats of the server (`src/server/event-routes.js`) and some slack. */
+const SILENCE_LIMIT = 12_000;
+
 /**
- * Draws every view received. The browser reconnects by itself when the stream drops, and
- * the server then sends the complete state again.
+ * Draws every view received. The browser reconnects by itself when it notices that the
+ * stream dropped; when it does not, the silence gives it away and this reconnects. Either
+ * way, the server then sends the complete state again.
  *
  * @param {string | null} token - The Player's token, or null for who is not a Player.
  * @param {(view: View) => void} draw
@@ -13,15 +17,39 @@
 export function receiveViews(token, draw) {
   const warning = document.querySelector('#connection-warning');
   const query = token === null ? '' : `?token=${encodeURIComponent(token)}`;
-  const events = new EventSource(`/api/events${query}`);
-  events.onopen = () => {
-    warning.hidden = true;
+  let events;
+  let silence;
+
+  const waitForNext = () => {
+    clearTimeout(silence);
+    silence = setTimeout(() => {
+      warning.hidden = false;
+      events.close();
+      connect();
+    }, SILENCE_LIMIT);
   };
-  events.onerror = () => {
-    warning.hidden = false;
+  const connect = () => {
+    events = new EventSource(`/api/events${query}`);
+    events.onopen = () => {
+      warning.hidden = true;
+      waitForNext();
+    };
+    events.onerror = () => {
+      warning.hidden = false;
+    };
+    events.onmessage = ({ data }) => {
+      waitForNext();
+      draw(JSON.parse(data));
+    };
+    events.addEventListener('heartbeat', waitForNext);
+    waitForNext();
   };
-  events.onmessage = ({ data }) => draw(JSON.parse(data));
-  return () => events.close();
+
+  connect();
+  return () => {
+    clearTimeout(silence);
+    events.close();
+  };
 }
 
 /**
