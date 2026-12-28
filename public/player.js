@@ -8,6 +8,7 @@
 import { keepConnected } from '/static/connection.js';
 import { drawPlayers } from '/static/players-list.js';
 import { drawTeams, whoseTurn } from '/static/teams-list.js';
+import { secondsLeft } from '/static/countdown.js';
 
 const ID_KEY = 'imagem-e-acao.playerId';
 const form = document.getElementById('join');
@@ -155,11 +156,9 @@ function drawTurn() {
 /** Counts down from the time left received, by this page's own elapsed time. */
 function drawTime() {
   const time = document.getElementById('time');
-  const remainingMs = view.turn?.remainingMs;
-  time.hidden = remainingMs == null;
-  if (remainingMs == null) return;
-  const left = view.stamp.phase === 'timerRunning' ? remainingMs - (performance.now() - receivedAt) : remainingMs;
-  time.textContent = `${Math.max(0, Math.ceil(left / 1000))} s`;
+  const seconds = secondsLeft(view, performance.now() - receivedAt);
+  time.hidden = seconds === null;
+  time.textContent = seconds === null ? '' : `${seconds} s`;
 }
 
 /** Tells the Jogador's own Equipe and whose Turno it is. */

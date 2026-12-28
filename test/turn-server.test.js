@@ -62,3 +62,23 @@ test('the server decides the end of the time and the screens receive the time le
   assert.equal(up.turn.remainingMs, 0);
   screen.close();
 });
+
+test('the Atuante reconnecting gets back the Carta and the right time left', async (t) => {
+  const server = await startServer({ port: 0, random: () => 0, cards: CARDS, durations: { standard: 5_000, hard: 5_000 } });
+  t.after(() => server.close());
+  const { screen, view } = await startedMatch(server.url);
+  const performerId = view.turn.performerId;
+  await send(server.url, { type: 'rollCategory', playerId: performerId, ...view.stamp });
+  const dealt = await screen.next();
+  await send(server.url, { type: 'startTimer', playerId: performerId, ...dealt.stamp });
+  await screen.next();
+
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const phone = await connect(server.url, performerId);
+  const back = await phone.next();
+  assert.equal(back.stamp.phase, 'timerRunning');
+  assert.equal(back.turn.card, 'Segredo de Pessoa ou animal');
+  assert.ok(back.turn.remainingMs <= 4_700 && back.turn.remainingMs > 4_000, `time left ${back.turn.remainingMs}`);
+  phone.close();
+  screen.close();
+});
