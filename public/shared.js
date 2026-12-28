@@ -7,6 +7,7 @@
 import { keepConnected } from '/static/connection.js';
 import { drawPlayers } from '/static/players-list.js';
 import { chooseLink } from '/static/address-choice.js';
+import { drawTeams, whoseTurn } from '/static/teams-list.js';
 
 const CHOSEN_LINK_KEY = 'chosenLink';
 
@@ -84,6 +85,21 @@ function draw() {
   reclaimed.textContent = view.reclaimed
     ? `${view.reclaimed.name} disse "Sou eu" em outro aparelho; o aparelho anterior foi desconectado.` : '';
   drawRemoveButtons();
+  drawTeamsAndTurn();
+}
+
+/** Shows the Equipes, the controls to draw and start, and whose Turno it is. */
+function drawTeamsAndTurn() {
+  document.getElementById('teams-title').hidden = view.teams.length === 0;
+  drawTeams(document.getElementById('teams'), view);
+  document.getElementById('setup-controls').hidden = view.match.phase !== 'setup';
+  document.getElementById('start').disabled = Boolean(view.startBlocker);
+  document.getElementById('start-blocker').textContent = view.startBlocker ?? '';
+  const turn = whoseTurn(view);
+  const line = document.getElementById('whose-turn');
+  line.hidden = !turn;
+  line.textContent = turn?.text ?? '';
+  line.style.borderColor = turn?.color ?? '';
 }
 
 /** Lists a "Remover" button per registration while the Partida hasn't started. */

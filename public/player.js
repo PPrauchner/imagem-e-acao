@@ -7,6 +7,7 @@
 
 import { keepConnected } from '/static/connection.js';
 import { drawPlayers } from '/static/players-list.js';
+import { drawTeams, whoseTurn } from '/static/teams-list.js';
 
 const ID_KEY = 'imagem-e-acao.playerId';
 const form = document.getElementById('join');
@@ -99,4 +100,20 @@ function draw() {
     : view.match.phase === 'finished' ? 'Partida encerrada.' : '';
   status.hidden = !status.textContent;
   drawPlayers(document.getElementById('players'), view.players);
+  drawTeams(document.getElementById('teams'), view);
+  drawMyTeamAndTurn();
+}
+
+/** Tells the Jogador's own Equipe and whose Turno it is. */
+function drawMyTeamAndTurn() {
+  const team = view.teams.find(({ id }) => id === view.me?.teamId);
+  const myTeam = document.getElementById('my-team');
+  myTeam.hidden = !view.me || view.teams.length === 0;
+  myTeam.textContent = team ? `Sua Equipe: ${team.name}` : 'Você está sem Equipe e só assiste por enquanto.';
+  myTeam.style.color = team?.color ?? '';
+  const turn = whoseTurn(view);
+  const line = document.getElementById('whose-turn');
+  line.hidden = !turn;
+  line.textContent = turn?.text ?? '';
+  line.style.borderColor = turn?.color ?? '';
 }
