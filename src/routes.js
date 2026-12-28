@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 10_000;
 
+const HOST_ACTIONS = new Set(['end', 'restart']);
+const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const LOCAL_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
 const PAGES = { '/': 'shared.html', '/jogador': 'player.html' };
 const STATIC_FILE = /^\/static\/([\w-]+\.(?:js|css))$/;
 const CONTENT_TYPES = {
@@ -61,8 +65,10 @@ export function createRoutes(context) {
 }
 
 /**
- * Receives an action. A `join` gets a new identifier unless the phone already
- * has one; any other action keeps the `playerId` the phone sent.
+ * Receives an action. A control of the Anfitrião is refused unless it comes
+ * from the game page on this machine. A `join` gets a new identifier unless
+ * the phone already has one; any other action keeps the `playerId` the phone
+ * sent.
  *
  * @param {IncomingMessage} request - The POST request.
  * @param {ServerResponse} response - Answered with `{ accepted, playerId? }`.
@@ -71,9 +77,29 @@ export function createRoutes(context) {
  */
 async function handleAction(request, response, context) {
   const action = JSON.parse(await readBody(request));
+  if (HOST_ACTIONS.has(action.type) && !isFromHostPage(request)) {
+    respond(response, 403, { accepted: false });
+    return;
+  }
   if (action.type === 'join' && !action.playerId) action.playerId = context.newId();
   const accepted = context.dispatch(action);
   respond(response, 200, action.type === 'join' ? { accepted, playerId: action.playerId } : { accepted });
+}
+
+/**
+ * Tells whether a request comes from the game page open on this machine: a
+ * local connection whose `Origin` is this very server reached by a local name.
+ * Checking the name too keeps out a foreign page that points its own name at
+ * this machine.
+ *
+ * @param {IncomingMessage} request - The request.
+ * @returns {boolean} Whether the controls of the Anfitrião may be used.
+ */
+function isFromHostPage(request) {
+  const origin = request.headers.origin;
+  if (!LOOPBACK_ADDRESSES.has(request.socket.remoteAddress) || !origin) return false;
+  if (origin !== `http://${request.headers.host}`) return false;
+  return LOCAL_NAMES.has(new URL(origin).hostname);
 }
 
 /**

@@ -58,13 +58,25 @@ export async function connect(baseUrl, playerId = null) {
  *
  * @param {string} baseUrl - Server address.
  * @param {Record<string, unknown>} action - The action, with its stamp and `playerId` when known.
+ * @param {Record<string, string>} [headers] - Extra headers, e.g. the `Origin` of the page.
  * @returns {Promise<{ accepted: boolean, playerId?: string }>} The server's answer.
  */
-export async function send(baseUrl, action) {
+export async function send(baseUrl, action, headers = {}) {
   const response = await fetch(`${baseUrl}/actions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(action),
   });
   return response.json();
+}
+
+/**
+ * Sends an action as the shared screen open on this machine does.
+ *
+ * @param {string} baseUrl - Server address, on `localhost`.
+ * @param {Record<string, unknown>} action - The action, with its stamp.
+ * @returns {Promise<{ accepted: boolean }>} The server's answer.
+ */
+export function sendAsHost(baseUrl, action) {
+  return send(baseUrl, action, { Origin: baseUrl });
 }
