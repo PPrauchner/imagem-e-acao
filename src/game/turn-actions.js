@@ -114,13 +114,13 @@ function revealCard(state, correct) {
   return {
     ...state,
     turn: { ...state.turn, category: null, card: null, endsAt: null },
-    lastResult: { teamId, category, card, correct, movementRoll: null },
+    lastResult: { teamId, category, card, correct, movementRoll: null, effect: null },
   };
 }
 
 /**
- * Moves the Pawn, and ends the Match at once if it reaches the finish. The first roll counts:
- * by the next one, the phase is already another.
+ * Moves the Pawn, with the effect of the Space it stops at, and ends the Match at once if it
+ * reaches the finish. The first roll counts: by the next one, the phase is already another.
  *
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
@@ -133,16 +133,17 @@ function rollMovement(state, action, { random }) {
   if (phase !== TURN_PHASES.AWAITING_MOVEMENT_ROLL) {
     throw new Refusal('O Dado de movimento só é lançado depois de um acerto.');
   }
-  const { playerIds } = state.teams.find(({ id }) => id === teamId);
-  if (!playerIds.includes(action.actor.playerId)) {
+  const mover = state.teams.find(({ id }) => id === teamId);
+  if (!mover.playerIds.includes(action.actor.playerId)) {
     throw new Refusal('Só a Equipe que acertou lança o Dado de movimento.');
   }
 
   const movementRoll = rollDie(random);
+  const { team: moved, effect } = movePawn(mover, movementRoll);
   return finishTurn({
     ...state,
-    teams: state.teams.map((team) => (team.id === teamId ? movePawn(team, movementRoll) : team)),
-    lastResult: { ...state.lastResult, movementRoll },
+    teams: state.teams.map((team) => (team.id === teamId ? moved : team)),
+    lastResult: { ...state.lastResult, movementRoll, effect },
   });
 }
 

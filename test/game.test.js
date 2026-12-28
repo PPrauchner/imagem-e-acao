@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { hasFinished, movePawn } from '../src/game/board.js';
 import { applyAction } from '../src/game/game.js';
 import { createInitialState } from '../src/game/state.js';
 import { TURN_DURATIONS } from '../src/game/turn-actions.js';
@@ -332,6 +333,7 @@ test('"Acertaram!" stops the time, reveals the Card and gives the Team the movem
     card: 'secret-person-or-animal-1',
     correct: true,
     movementRoll: null,
+    effect: null,
   });
   assert.deepEqual(state.turn, {
     ...running.turn,
@@ -346,11 +348,11 @@ test('"Acertaram!" stops the time, reveals the Card and gives the Team the movem
 test('the movement roll moves the Pawn from the start and passes the turn', () => {
   const { state: correct } = perform(runningTurn(), 'mark-correct');
   const [first, second] = correct.teams;
-  const { accepted, state } = rollMovement(correct, 4);
+  const { accepted, state } = rollMovement(correct, 3);
 
   assert.equal(accepted, true);
-  assert.deepEqual(state.teams.map(({ position }) => position), [4, 0]);
-  assert.deepEqual(state.lastResult, { ...correct.lastResult, movementRoll: 4 });
+  assert.deepEqual(state.teams.map(({ position }) => position), [3, 0]);
+  assert.deepEqual(state.lastResult, { ...correct.lastResult, movementRoll: 3 });
   assert.equal(state.lastResult.teamId, first.id);
   assert.deepEqual(state.turn, {
     number: 1,
@@ -510,5 +512,47 @@ test('nobody plays after the Match is over', () => {
   }
   for (const type of ['roll-category', 'start-time', 'mark-correct', 'mark-wrong', 'roll-movement']) {
     assert.equal(perform(state, type, { playerId, phase: 'finished' }).reason, 'invalid');
+  }
+});
+
+test('"avance 2" and "volte 2" move the Pawn 2 more Spaces, where the PRD puts them', () => {
+  const landings = [
+    [1, 3, 'advance-2', 4, 6],
+    [11, 1, 'advance-2', 12, 14],
+    [6, 2, 'go-back-2', 8, 6],
+    [14, 3, 'go-back-2', 17, 15],
+  ];
+  for (const [from, side, type, space, position] of landings) {
+    const { state } = rollMovement(aboutToMoveFrom(from), side);
+    assert.equal(state.teams[0].position, position);
+    assert.deepEqual(state.lastResult.effect, { type, space });
+    assert.equal(state.lastResult.movementRoll, side);
+    assert.equal(state.turn.phase, 'turn-done');
+  }
+});
+
+test('an effect never opens another one', () => {
+  const specialSpaces = [
+    { type: 'advance-2', space: 3 },
+    { type: 'go-back-2', space: 5 },
+  ];
+  const board = { size: 20, specialSpaces };
+  const moved = (position, spaces) => movePawn({ position }, spaces, board);
+
+  assert.deepEqual(moved(0, 3), { team: { position: 5 }, effect: specialSpaces[0] });
+  assert.deepEqual(moved(0, 5), { team: { position: 3 }, effect: specialSpaces[1] });
+});
+
+test('"volte 2" stops at the start', () => {
+  const board = { size: 20, specialSpaces: [{ type: 'go-back-2', space: 1 }] };
+  assert.equal(movePawn({ position: 0 }, 1, board).team.position, 0);
+});
+
+test('reaching or passing the finish by "avance 2" counts as finishing', () => {
+  for (const space of [18, 19]) {
+    const board = { size: 20, specialSpaces: [{ type: 'advance-2', space }] };
+    const { team } = movePawn({ position: 17 }, space - 17, board);
+    assert.equal(team.position, 20);
+    assert.equal(hasFinished(team), true);
   }
 });

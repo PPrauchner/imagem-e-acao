@@ -38,7 +38,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} icon - Unique; marks its Pawn, where the name does not fit.
  * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
  *   to the end when the Turn is done.
- * @property {number} position - Of its Pawn on the Board: 0 is the start, BOARD_SIZE the finish.
+ * @property {number} position - Of its Pawn on the Board: 0 is the start, BOARD.size the finish.
  */
 
 /**
@@ -72,6 +72,8 @@ export const TURN_PHASES = Object.freeze({
  * @property {boolean} correct
  * @property {number | null} movementRoll - Side of the movement die, from 1 to 6; null
  *   before the roll and when the Team got it wrong.
+ * @property {import('./board.js').SpecialSpace | null} effect - The Special Space the Pawn
+ *   stopped at with that roll, already applied; null when there was none.
  */
 
 /**

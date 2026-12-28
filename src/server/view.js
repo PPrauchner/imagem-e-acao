@@ -4,7 +4,7 @@
  * Fields are picked one by one, never spread from the state, so a new secret stays on the
  * server until someone decides to send it.
  */
-import { BOARD_SIZE } from '../game/board.js';
+import { BOARD } from '../game/board.js';
 import { CATEGORIES } from '../game/categories.js';
 import { findStartObstacle } from '../game/match-actions.js';
 import { MATCH_PHASES, currentMoment } from '../game/state.js';
@@ -15,6 +15,7 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {string} matchPhase - One of MATCH_PHASES.
  * @property {string | null} winnerId - The Team that won the Match; null until then.
  * @property {number} boardSize - How many Spaces the Board has; the last one is the finish.
+ * @property {readonly import('../game/board.js').SpecialSpace[]} specialSpaces
  * @property {{id: string, name: string}[]} players
  * @property {import('../game/state.js').Team[]} teams - In playing order once the Match
  *   starts.
@@ -46,6 +47,8 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {string} card
  * @property {boolean} correct
  * @property {number | null} movementRoll - Null before the roll and after a wrong result.
+ * @property {import('../game/board.js').SpecialSpace | null} effect - The Special Space the Pawn
+ *   stopped at, already applied to its position; null when there was none.
  */
 
 /**
@@ -60,7 +63,8 @@ export function buildView(state, playerId, now) {
     moment: currentMoment(state),
     matchPhase: state.match.phase,
     winnerId: state.match.winnerId,
-    boardSize: BOARD_SIZE,
+    boardSize: BOARD.size,
+    specialSpaces: BOARD.specialSpaces,
     players,
     teams: state.teams.map(viewTeam),
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,
@@ -84,8 +88,8 @@ function viewTurn({ teamId, performerId, category, card, endsAt }, playerId, now
   };
 }
 
-function viewResult({ teamId, category, card, correct, movementRoll }) {
-  return { teamId, category: findCategory(category), card, correct, movementRoll };
+function viewResult({ teamId, category, card, correct, movementRoll, effect }) {
+  return { teamId, category: findCategory(category), card, correct, movementRoll, effect };
 }
 
 function findCategory(categoryId) {

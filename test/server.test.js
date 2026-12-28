@@ -52,6 +52,12 @@ test('each connection first receives the complete state', async (t) => {
     matchPhase: 'preparation',
     winnerId: null,
     boardSize: 20,
+    specialSpaces: [
+      { type: 'advance-2', space: 4 },
+      { type: 'go-back-2', space: 8 },
+      { type: 'advance-2', space: 12 },
+      { type: 'go-back-2', space: 17 },
+    ],
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
     teams: [],
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
@@ -326,9 +332,12 @@ test('a Match is played to the end by phones, and every screen gets positions an
     const answers = await Promise.all(playerIds.map((id) => act('roll-movement', id, moment)));
     assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
     view = await sharedScreen.next();
-    const { movementRoll } = view.lastResult;
+    const { movementRoll, effect } = view.lastResult;
     assert.ok(movementRoll >= 1 && movementRoll <= 6);
-    assert.equal(findTeam().position, Math.min(position + movementRoll, view.boardSize));
+    const landing = Math.min(position + movementRoll, view.boardSize);
+    assert.deepEqual(effect, view.specialSpaces.find(({ space }) => space === landing) ?? null);
+    const moves = { 'advance-2': 2, 'go-back-2': -2 };
+    assert.equal(findTeam().position, landing + (effect ? moves[effect.type] : 0));
   }
 
   assert.equal(view.matchPhase, 'finished');
