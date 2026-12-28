@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Imagem &amp; Ação</title>
+    <link rel="icon" href="/common/icon.svg">
+    <link rel="stylesheet" href="/common/theme.css">
+    <link rel="stylesheet" href="/common/teams.css">
+    <link rel="stylesheet" href="/common/categories.css">
+    <link rel="stylesheet" href="/player/player.css">
+    <script type="module" src="/player/main.js"></script>
+  </head>
+  <body>
+    <main class="phone">
+      <h1>Imagem &amp; Ação</h1>
+
+      <section id="victory" class="victory" aria-live="polite" hidden>
+        <h2 id="winner-name"></h2>
+      </section>
+
+      <section id="turn-banner" class="turn-banner" aria-live="polite" hidden>
+        <p id="turn-team" class="turn-banner__team"></p>
+        <p id="turn-performer" class="turn-banner__performer"></p>
+        <p id="turn-all-play" class="turn-banner__all-play" hidden>
+          Todos jogam: qualquer Equipe pode adivinhar
+        </p>
+      </section>
+
+      <!-- On top, away from "Acertaram!": a repeated tap on that one must not roll the die. -->
+      <section id="movement-panel" class="movement-panel" hidden>
+        <p>Sua Equipe acertou! Vale o primeiro lançamento.</p>
+        <button id="movement-button" class="big-button" type="button">
+          Lançar o Dado de movimento
+        </button>
+        <p id="movement-error" class="movement-panel__error" role="alert"></p>
+      </section>
+
+      <section id="performer-panel" class="performer-panel" hidden>
+        <button id="wrong-button" class="big-button big-button--wrong" type="button">Errou</button>
+        <div class="performer-panel__status">
+          <h2 id="performer-category"></h2>
+          <p id="performer-clock" class="performer-panel__clock" role="timer" hidden></p>
+          <p id="time-up" class="performer-panel__clock" role="status" hidden>Tempo esgotado!</p>
+        </div>
+        <button id="roll-button" class="big-button performer-panel__stage" type="button">
+          Lançar o Dado de categoria
+        </button>
+        <button id="card" class="secret-card performer-panel__stage" type="button" hidden></button>
+        <p>Não fale, não faça sons e não aponte para objetos.</p>
+        <button id="start-button" class="big-button" type="button">Iniciar</button>
+        <button id="correct-button" class="big-button" type="button">Acertaram!</button>
+        <div id="first-team" class="first-team" hidden>
+          <p id="first-team-label">Quem acertou primeiro?</p>
+          <div id="first-team-buttons" class="first-team__buttons" role="group"
+            aria-labelledby="first-team-label"></div>
+        </div>
+        <p id="performer-error" class="performer-panel__error" role="alert"></p>
+      </section>
+
+      <!-- Both sections wait for the first view, which says whether this phone has joined. -->
+      <form id="join-form" class="join-form" hidden>
+        <label for="join-name">Seu nome</label>
+        <input id="join-name" class="join-form__name" maxlength="20" autocomplete="off" required>
+        <button id="join-button" class="big-button" type="submit">Entrar</button>
+        <p id="join-error" class="join-form__error" role="alert"></p>
+        <p class="join-form__tip">
+          Antes de entrar, aumente o tempo de bloqueio da tela nos ajustes do celular
+          (10 minutos ou mais). Assim ela não apaga no meio da Partida.
+        </p>
+      </form>
+
+      <section id="lobby" class="lobby" hidden>
+        <p class="lobby__welcome">Você entrou, <strong id="my-name"></strong>!</p>
+        <p id="my-team"></p>
+      </section>
+
+      <section id="arrivals" class="lobby">
+        <h2>Quem já entrou (<span id="player-count">0</span>)</h2>
+        <ul id="player-list" class="player-list"></ul>
+      </section>
+
+      <section id="teams" class="teams" hidden>
+        <h2 id="teams-title">Equipes</h2>
+        <ul id="team-list" class="team-list"></ul>
+        <div id="teamless" class="teams" hidden>
+          <h2>Sem Equipe</h2>
+          <ul id="teamless-list" class="player-list"></ul>
+        </div>
+      </section>
+    </main>
+    <p id="connection-warning" class="connection-warning" role="status" hidden>
+      Sem conexão com o jogo. Tentando de novo...
+    </p>
+  </body>
+</html>

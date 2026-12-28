@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Team colors: keys come from `src/game/team-actions.js`. All go under dark text.
+   ========================================================================== */
+[data-team-color="orange"] {
+  --color-team: #ff9f45;
+}
+
+[data-team-color="blue"] {
+  --color-team: #7db8ff;
+}
+
+[data-team-color="green"] {
+  --color-team: #7ddb7a;
+}
+
+[data-team-color="pink"] {
+  --color-team: #ff9ad5;
+}
+
+[data-team-color="yellow"] {
+  --color-team: #ffe666;
+}
+
+[data-team-color="turquoise"] {
+  --color-team: #5fe0d3;
+}
+
+[data-team-color="red"] {
+  --color-team: #ff8080;
+}
+
+[data-team-color="gray"] {
+  --color-team: #c9c9d1;
+}
+
+/* ==========================================================================
+   Teams: sizes in `em`, so that each page sets the scale
+   ========================================================================== */
+.teams {
+  display: grid;
+  gap: 1em;
+}
+
+.team-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: 0.75em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5em;
+  padding: 0.75em;
+  border-radius: var(--radius);
+  background: var(--color-team);
+  color: var(--color-text);
+}
+
+.team-card h3 {
+  margin: 0;
+}
+
+.team-card__position {
+  font-weight: 700;
+}
+
+.team-card--playing {
+  outline: 0.25em solid var(--color-surface);
+}
+
+/* ==========================================================================
+   Who won
+   ========================================================================== */
+.victory {
+  padding: 0.75em;
+  border: 0.25em solid var(--color-surface);
+  border-radius: var(--radius);
+  background: var(--color-team);
+  color: var(--color-text);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Whose turn it is
+   ========================================================================== */
+.turn-banner {
+  padding: 0.75em;
+  border-radius: var(--radius);
+  background: var(--color-team);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.turn-banner__team {
+  font-weight: 700;
+}
+
+.turn-banner__performer {
+  font-size: 1.4em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* The notice adds lines, but everything must still fit the screen. */
+.turn-banner:has(.turn-banner__all-play:not([hidden])) {
+  padding: 0.4em;
+  line-height: 1.15;
+}
+
+.turn-banner__all-play {
+  margin-top: 0.3em;
+  padding: 0.25em 0.5em;
+  border-radius: 0.5em;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-weight: 800;
+}

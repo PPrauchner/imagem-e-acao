@@ -1,0 +1,26 @@
+/** @file Counts down the time left. Used by both pages. */
+
+const REDRAW_INTERVAL = 200;
+
+let timer;
+
+/**
+ * Counts from the time received, never from the device's date, which may be wrong. Reaching
+ * zero changes nothing by itself: the server says when the time is up.
+ *
+ * @param {HTMLElement} element - The only clock of the page.
+ * @param {import('../../src/server/view.js').View} view
+ */
+export function drawClock(element, { turn }) {
+  clearInterval(timer);
+  const remaining = turn?.remaining ?? null;
+  element.hidden = remaining === null;
+  if (remaining === null) return;
+
+  const end = performance.now() + remaining;
+  const draw = () => {
+    element.textContent = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+  };
+  draw();
+  timer = setInterval(draw, REDRAW_INTERVAL);
+}

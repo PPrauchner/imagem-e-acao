@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Imagem &amp; Ação: tela compartilhada</title>
+    <link rel="icon" href="/common/icon.svg">
+    <link rel="stylesheet" href="/common/theme.css">
+    <link rel="stylesheet" href="/common/teams.css">
+    <link rel="stylesheet" href="/common/categories.css">
+    <link rel="stylesheet" href="/shared/shared.css">
+    <script type="module" src="/shared/main.js"></script>
+  </head>
+  <body>
+    <main class="screen">
+      <h1>Imagem &amp; Ação</h1>
+      <section id="victory" class="victory" aria-live="polite" hidden>
+        <h2 id="winner-name"></h2>
+      </section>
+
+      <section id="rematch" class="rematch" hidden>
+        <button id="rematch-button" class="host-button" type="button">Revanche</button>
+        <p id="rematch-error" class="host-controls__error" role="alert"></p>
+      </section>
+
+      <section id="board" class="board" aria-label="Tabuleiro" hidden>
+        <ol id="board-track" class="board__track"></ol>
+      </section>
+
+      <section id="turn-banner" class="turn-banner" aria-live="polite" hidden>
+        <p id="turn-team" class="turn-banner__team"></p>
+        <p id="turn-performer" class="turn-banner__performer"></p>
+        <p id="turn-all-play" class="turn-banner__all-play" hidden>
+          Todos jogam: qualquer Equipe pode adivinhar
+        </p>
+      </section>
+
+      <section id="turn-stage" class="turn-stage" hidden>
+        <h2 id="turn-category"></h2>
+        <p id="turn-clock" class="turn-stage__clock" role="timer" hidden></p>
+        <p id="time-up" class="turn-stage__clock" role="status" hidden>Tempo esgotado!</p>
+      </section>
+
+      <section id="last-result" class="last-result" aria-live="polite" hidden>
+        <p id="last-outcome"></p>
+        <p id="last-category" class="last-result__category"></p>
+        <p id="revealed-card" class="last-result__card"></p>
+        <p id="movement-roll" hidden></p>
+        <p id="movement-effect" class="last-result__effect" hidden></p>
+      </section>
+
+      <section id="arrivals" class="arrivals">
+        <h2>Quem já entrou (<span id="player-count">0</span>)</h2>
+        <p id="nobody-yet">Ninguém ainda. Abra o endereço do jogo no celular.</p>
+        <ul id="player-list" class="player-list"></ul>
+      </section>
+
+      <section id="teams" class="teams" hidden>
+        <h2 id="teams-title">Equipes</h2>
+        <ul id="team-list" class="team-list"></ul>
+        <div id="teamless" class="teams" hidden>
+          <h2>Sem Equipe</h2>
+          <ul id="teamless-list" class="player-list"></ul>
+        </div>
+      </section>
+
+      <section id="host-controls" class="host-controls" hidden>
+        <div class="board-size" role="group" aria-labelledby="board-size-label">
+          <p id="board-size-label">Tamanho do Tabuleiro</p>
+          <button class="host-button" type="button" data-board-size="20">20 Casas</button>
+          <button class="host-button" type="button" data-board-size="30">30 Casas</button>
+          <button class="host-button" type="button" data-board-size="40">40 Casas</button>
+        </div>
+        <button id="draw-button" class="host-button" type="button">Sortear Equipes</button>
+        <button id="start-button" class="host-button" type="button">Iniciar Partida</button>
+        <p id="start-obstacle" role="status"></p>
+        <p id="host-error" class="host-controls__error" role="alert"></p>
+      </section>
+
+      <details id="correction" class="correction" hidden>
+        <summary>Corrigir o resultado</summary>
+        <div class="correction__choices">
+          <div class="correction__group" role="group" aria-labelledby="correction-outcome-label">
+            <p id="correction-outcome-label"></p>
+            <div id="correction-outcomes" class="correction__buttons"></div>
+          </div>
+          <div id="correction-roll" class="correction__group" role="group"
+            aria-labelledby="correction-roll-label">
+            <p id="correction-roll-label">Quanto saiu no Dado de movimento?</p>
+            <div id="correction-roll-sides" class="correction__buttons"></div>
+          </div>
+        </div>
+        <p id="correction-error" class="host-controls__error" role="alert"></p>
+      </details>
+    </main>
+    <p id="connection-warning" class="connection-warning" role="status" hidden>
+      Sem conexão com o jogo. Confira se ele ainda está aberto no notebook.
+    </p>
+  </body>
+</html>

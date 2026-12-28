@@ -1,0 +1,27 @@
+/** @file The shared screen: connects to the game and hands each view to its parts. */
+import { receiveViews } from '/common/connection.js';
+import { drawTeams } from '/common/teams.js';
+import { drawTurnBanner } from '/common/turn-banner.js';
+import { drawVictory } from '/common/victory.js';
+import { drawArrivals } from './arrivals.js';
+import { drawBoard } from './board.js';
+import { drawCorrectionPanel } from './correction-panel.js';
+import { drawHostControls, listenToHostControls } from './host-controls.js';
+import { drawRematch, listenToRematch } from './rematch.js';
+import { drawTurnStage } from './turn-stage.js';
+
+function draw(view) {
+  drawVictory(view);
+  drawRematch(view);
+  drawBoard(view);
+  drawTurnBanner(view);
+  drawTurnStage(view);
+  drawArrivals(view);
+  drawTeams(view);
+  drawHostControls(view);
+  drawCorrectionPanel(view);
+}
+
+listenToHostControls();
+listenToRematch();
+receiveViews(null, draw);

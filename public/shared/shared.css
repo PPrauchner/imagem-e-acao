@@ -1,0 +1,373 @@
+/* ==========================================================================
+   Shared screen layout: sizes follow the window, to be read from 3 metres
+   ========================================================================== */
+.screen {
+  display: grid;
+  gap: 4vh;
+  padding: 4vh 4vw;
+}
+
+.screen h1 {
+  font-size: 5vw;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Who has joined
+   ========================================================================== */
+.arrivals {
+  display: grid;
+  gap: 3vh;
+  font-size: 2.5vw;
+}
+
+.arrivals .player-list {
+  gap: 1.5vw;
+  font-size: 3.5vw;
+}
+
+/* ==========================================================================
+   Match in progress: Board, turn and time must fit the window without scrolling
+   ========================================================================== */
+.screen:has(.board:not([hidden])) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2vw 2vw;
+  padding: 1vw 2vw;
+}
+
+/* Banner, time and last result share one row, whichever of them are on screen. */
+.screen:has(.board:not([hidden])) > * {
+  flex: 1 1 28vw;
+}
+
+/* It has the longest lines: wrapping them would push the Teams off the window. */
+.screen:has(.board:not([hidden])) > .last-result {
+  flex-basis: 34vw;
+}
+
+/* Once there is a winner, the final positions come before the last Card. */
+.screen:has(.victory:not([hidden])) .last-result {
+  order: 1;
+}
+
+.screen:has(.board:not([hidden])) h1 {
+  display: none;
+}
+
+.screen:has(.board:not([hidden])) > :is(.board, .teams, .correction) {
+  flex-basis: 100%;
+}
+
+/* On the row of the winner, so that the Board stays where it was. */
+.screen:has(.board:not([hidden])) > .rematch {
+  flex: 0 0 auto;
+}
+
+.board__track {
+  display: grid;
+  grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+  grid-auto-rows: 7.5vw;
+  gap: 0.4vw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board__space {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 0.4vw;
+  border-radius: 0.8vw;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.board__space--finish {
+  background: var(--color-accent);
+}
+
+/* The mark and the border style tell them apart without the color. */
+.board__space[data-special] {
+  border: 0.35vw solid var(--color-special);
+}
+
+.board__space[data-special="advance-2"] {
+  --color-special: #1b7a3d;
+}
+
+.board__space[data-special="go-back-2"] {
+  --color-special: var(--color-error);
+  border-style: dashed;
+}
+
+.board__space[data-special="all-play"] {
+  --color-special: #6a2fb5;
+  border-style: double;
+  border-width: 0.5vw;
+}
+
+.board__space[data-special="all-play"] .board__mark {
+  padding: 0.2vw;
+  font-size: 1.3vw;
+}
+
+.board__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 2.2vw;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.board__space--finish .board__label {
+  font-size: 1.7vw;
+}
+
+.board__mark {
+  padding: 0 0.3vw;
+  border-radius: 0.4vw;
+  background: var(--color-special);
+  color: var(--color-surface);
+}
+
+.board__pawns {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.2vw;
+}
+
+.pawn {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 3.2vw;
+  height: 3.2vw;
+  border: 0.25vw solid var(--color-text);
+  border-radius: 1.6vw;
+  background: var(--color-team);
+  color: var(--color-text);
+  font-size: 2.4vw;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* 30 and 40 Spaces: about as high as 20, so that turn and time stay on the window. */
+.board__track--compact {
+  grid-auto-rows: 6vw;
+}
+
+.board__track--compact .board__space {
+  padding: 0.2vw;
+}
+
+.board__track--compact .board__label {
+  font-size: 1.8vw;
+}
+
+.board__track--compact .board__space--finish .board__label {
+  font-size: 1.4vw;
+}
+
+.board__track--compact .board__space[data-special="all-play"] .board__mark {
+  padding: 0.15vw;
+  font-size: 0.95vw;
+}
+
+.board__track--compact .pawn {
+  min-width: 2.4vw;
+  height: 2.4vw;
+  font-size: 1.7vw;
+}
+
+.victory {
+  font-size: 2.5vw;
+}
+
+.rematch {
+  font-size: 2vw;
+}
+
+/* ==========================================================================
+   Teams and turn
+   ========================================================================== */
+.teams {
+  font-size: 2vw;
+}
+
+.screen:has(.board:not([hidden])) .teams {
+  gap: 0.3em;
+  font-size: 1.5vw;
+}
+
+.screen:has(.board:not([hidden])) .team-list {
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+}
+
+/* The position goes beside the name, to save a line. */
+.screen:has(.board:not([hidden])) .team-card {
+  grid-template: "name position" auto "players players" auto / 1fr auto;
+  gap: 0.3em;
+  padding: 0.4em 0.6em;
+}
+
+.screen:has(.board:not([hidden])) .team-card .player-list {
+  grid-area: players;
+  gap: 0.3em;
+}
+
+.screen:has(.board:not([hidden])) .player-list__item {
+  padding: 0.15em 0.6em;
+}
+
+/* Nested, so it must not shrink or grow again. */
+.teams .teams {
+  font-size: inherit;
+}
+
+.turn-banner {
+  padding: 0.4em;
+  font-size: 2.6vw;
+  line-height: 1.15;
+}
+
+/* ==========================================================================
+   Turn in progress and the last Card
+   ========================================================================== */
+.turn-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1vw 4vw;
+  font-size: 2.5vw;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.turn-stage__clock {
+  font-size: 6vw;
+  font-weight: 800;
+}
+
+/* In one line: words take more room than the seconds they replace. */
+#time-up {
+  font-size: 4.5vw;
+  white-space: nowrap;
+}
+
+.last-result {
+  padding: 0.3em;
+  border: 0.25em solid var(--color-team, var(--color-surface));
+  border-radius: var(--radius);
+  font-size: 1.9vw;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.last-result__category {
+  margin: 0.2em auto;
+}
+
+.last-result__card {
+  font-size: 1.7em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.last-result__effect {
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   Host controls
+   ========================================================================== */
+.host-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2vw;
+  font-size: 2vw;
+}
+
+.board-size {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  /* Small enough to share the row with the other buttons, which must stay on the window. */
+  font-size: 1.6vw;
+}
+
+/* A thick border besides the color, for who cannot tell colors apart. */
+.board-size .host-button {
+  padding: 0.5em 0.8em;
+  border: 0.2em solid transparent;
+  background: var(--color-surface);
+}
+
+.board-size .host-button[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-accent);
+  outline: 0.2em solid var(--color-accent);
+}
+
+.host-button {
+  padding: 0.6em 1.2em;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.host-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.host-controls__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Correction of the last result: collapsed, below what everyone watches
+   ========================================================================== */
+.correction {
+  /* Collapsed, it fits the window along with the last result. */
+  margin-top: -0.5vw;
+  font-size: 1.4vw;
+}
+
+.correction summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.correction__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1vw 4vw;
+  padding-top: 0.6em;
+}
+
+.correction__group {
+  display: grid;
+  gap: 0.4em;
+}
+
+.correction__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+
+.correction .host-button[data-team-color] {
+  background: var(--color-team);
+}
