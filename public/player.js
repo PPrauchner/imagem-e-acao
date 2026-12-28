@@ -141,6 +141,7 @@ function drawTurn() {
   document.getElementById('category').textContent = turn.category ? `Categoria: ${turn.category}` : '';
   show('roll', acting && (phase === 'awaitingCategoryRoll' || phase === 'turnDone'));
   show('start-timer', acting && phase === 'cardDealt');
+  show('swap-card', acting && phase === 'cardDealt' && !turn.cardSwapped);
   show('rules', acting && phase === 'cardDealt');
   document.getElementById('card').textContent = turn.card ?? '';
   show('card', acting && (phase === 'cardDealt' || phase === 'awaitingResult'));
