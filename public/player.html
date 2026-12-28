@@ -14,7 +14,18 @@
       <input id="name" name="name" autocomplete="nickname" maxlength="30" required>
       <button type="submit">Entrar</button>
     </form>
+    <section id="name-in-use" hidden>
+      <p id="name-in-use-text"></p>
+      <button type="button" id="claim">Sou eu</button>
+    </section>
+    <p id="lost" hidden>Seu cadastro não vale mais neste aparelho. Entre de novo.</p>
     <p id="me" hidden></p>
+    <form id="rename" hidden>
+      <label for="new-name">Corrigir meu nome</label>
+      <input id="new-name" name="name" maxlength="30" required>
+      <button type="submit">Salvar nome</button>
+      <p id="rename-error" hidden></p>
+    </form>
     <p id="status" hidden></p>
     <h2>Quem já entrou</h2>
     <ul id="players"></ul>

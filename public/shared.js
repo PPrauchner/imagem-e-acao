@@ -43,7 +43,7 @@ document.addEventListener('click', (event) => {
   fetch('/actions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: button.dataset.action, ...view.stamp }),
+    body: JSON.stringify({ type: button.dataset.action, playerId: button.dataset.playerId, ...view.stamp }),
   });
 });
 
@@ -79,4 +79,25 @@ function draw() {
   document.getElementById('host-panel').hidden = view.resumeChoice;
   document.getElementById('finished').hidden = view.match.phase !== 'finished';
   drawPlayers(document.getElementById('players'), view.players);
+  const reclaimed = document.getElementById('reclaimed');
+  reclaimed.hidden = !view.reclaimed;
+  reclaimed.textContent = view.reclaimed
+    ? `${view.reclaimed.name} disse "Sou eu" em outro aparelho; o aparelho anterior foi desconectado.` : '';
+  drawRemoveButtons();
+}
+
+/** Lists a "Remover" button per registration while the Partida hasn't started. */
+function drawRemoveButtons() {
+  const players = view.match.phase === 'setup' ? view.players : [];
+  document.getElementById('remove-list').replaceChildren(...players.map(({ id, name }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.action = 'remove';
+    button.dataset.playerId = id;
+    button.dataset.confirm = `Remover o cadastro de ${name}?`;
+    button.textContent = `Remover ${name}`;
+    const item = document.createElement('li');
+    item.append(button);
+    return item;
+  }));
 }

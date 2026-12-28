@@ -1,6 +1,8 @@
 /**
  * @file Player page: joins with just a name and keeps the identifier on the
  * phone, so reloading or reopening the page brings back the same Jogador.
+ * A name in use offers "Sou eu", which takes the place back on this phone; the
+ * Jogador can correct the own name until the Partida starts.
  */
 
 import { keepConnected } from '/static/connection.js';
@@ -9,8 +11,12 @@ import { drawPlayers } from '/static/players-list.js';
 const ID_KEY = 'imagem-e-acao.playerId';
 const form = document.getElementById('join');
 const me = document.getElementById('me');
+const renameForm = document.getElementById('rename');
 let view = null;
 let connectedAs = null;
+let lost = false;
+/** Name refused as in use, offered to claim with "Sou eu". */
+let takenName = null;
 
 const connection = keepConnected({
   document,
@@ -22,7 +28,11 @@ const connection = keepConnected({
   onView: (received) => {
     view = received;
     // An identifier the server doesn't know is useless: register again.
-    if (connectedAs && !view.me) localStorage.removeItem(ID_KEY);
+    if (connectedAs && !view.me) {
+      localStorage.removeItem(ID_KEY);
+      lost = true;
+    }
+    if (view.me) lost = false;
     draw();
   },
 });
@@ -30,22 +40,60 @@ const connection = keepConnected({
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const name = form.elements.name.value;
+  const answer = await sendAction({ type: 'join', name });
+  takenName = answer.nameInUse ? name.trim() : null;
+  if (answer.accepted) becomePlayer(answer.playerId);
+  draw();
+});
+
+document.getElementById('claim').addEventListener('click', async () => {
+  const answer = await sendAction({ type: 'claim', name: takenName });
+  takenName = null;
+  if (answer.accepted) becomePlayer(answer.playerId);
+  draw();
+});
+
+renameForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const answer = await sendAction({ type: 'rename', name: renameForm.elements.name.value, playerId: view.me.id });
+  const error = document.getElementById('rename-error');
+  error.hidden = !answer.nameInUse;
+  error.textContent = answer.nameInUse ? 'Esse nome já está em uso.' : '';
+});
+
+/**
+ * Sends an action drawn on the current view.
+ *
+ * @param {Record<string, unknown>} action - The action, without the stamp.
+ * @returns {Promise<{ accepted: boolean, playerId?: string, nameInUse?: boolean }>} The server's answer.
+ */
+async function sendAction(action) {
   const response = await fetch('/actions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'join', name, ...view.stamp }),
+    body: JSON.stringify({ ...action, ...view.stamp }),
   });
-  const answer = await response.json();
-  if (answer.accepted) {
-    localStorage.setItem(ID_KEY, answer.playerId);
-    connection.reconnect();
-  }
-});
+  return response.json();
+}
+
+/** Keeps the identifier on the phone and reconnects as that Jogador. */
+function becomePlayer(playerId) {
+  localStorage.setItem(ID_KEY, playerId);
+  connection.reconnect();
+}
 
 function draw() {
   form.hidden = Boolean(view.me);
   me.hidden = !view.me;
   me.textContent = view.me ? `Você é ${view.me.name}` : '';
+  document.getElementById('lost').hidden = !lost || Boolean(view.me);
+  const nameInUse = document.getElementById('name-in-use');
+  nameInUse.hidden = !takenName || Boolean(view.me);
+  document.getElementById('name-in-use-text').textContent = takenName
+    ? `O nome ${takenName} já está em uso. Se é você, em outro aparelho, toque em "Sou eu"; senão, escolha outro nome.` : '';
+  const wasHidden = renameForm.hidden;
+  renameForm.hidden = !view.me || view.match.phase !== 'setup';
+  if (wasHidden && !renameForm.hidden) renameForm.elements.name.value = view.me.name;
   const status = document.getElementById('status');
   status.textContent = view.resumeChoice ? 'Aguardando o Anfitrião continuar a Partida.'
     : view.match.phase === 'finished' ? 'Partida encerrada.' : '';
