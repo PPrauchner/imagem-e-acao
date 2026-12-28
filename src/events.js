@@ -3,36 +3,35 @@
  * own view, the full one first and again after every change.
  */
 
-import { viewFor } from './view.js';
-
 /**
  * @typedef {import('node:http').ServerResponse} ServerResponse
- * @typedef {import('./game.js').GameState} GameState
+ * @typedef {import('./view.js').View} View
  */
 
 /**
  * @typedef {Object} EventHub
- * @property {(response: ServerResponse, playerId: string | null, state: GameState) => void} open
+ * @property {(response: ServerResponse, playerId: string | null) => void} open
  *   Starts a stream and sends the full view at once.
- * @property {(state: GameState) => void} broadcast - Sends every connection its new view.
+ * @property {() => void} broadcast - Sends every connection its new view.
  * @property {() => void} closeAll - Ends every stream.
  */
 
 /**
  * Creates the set of open event streams.
  *
+ * @param {(playerId: string | null) => View} render - Builds the current view of a recipient.
  * @returns {EventHub} The hub.
  */
-export function createEventHub() {
+export function createEventHub(render) {
   /** @type {Set<{ response: ServerResponse, playerId: string | null }>} */
   const connections = new Set();
 
-  const send = ({ response, playerId }, state) => {
-    response.write(`data: ${JSON.stringify(viewFor(state, playerId))}\n\n`);
+  const send = ({ response, playerId }) => {
+    response.write(`data: ${JSON.stringify(render(playerId))}\n\n`);
   };
 
   return {
-    open(response, playerId, state) {
+    open(response, playerId) {
       response.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -41,10 +40,10 @@ export function createEventHub() {
       const connection = { response, playerId };
       connections.add(connection);
       response.on('close', () => connections.delete(connection));
-      send(connection, state);
+      send(connection);
     },
-    broadcast(state) {
-      for (const connection of connections) send(connection, state);
+    broadcast() {
+      for (const connection of connections) send(connection);
     },
     closeAll() {
       for (const { response } of connections) response.end();

@@ -6,14 +6,19 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { createState, applyAction } from './game.js';
+import { viewFor } from './view.js';
 import { createEventHub } from './events.js';
 import { createRoutes } from './routes.js';
+import { loadSaved, saveState } from './storage.js';
 
 /**
  * @typedef {Object} ServerOptions
  * @property {number} [port] - Port to listen on; `0` picks a free one (tests).
  * @property {string} [host] - Interface to listen on; all of them by default.
  * @property {import('./game.js').GameState} [state] - Initial state; a new Partida by default.
+ *   A Partida saved in `saveFile` takes its place, pending the Anfitrião's choice.
+ * @property {string} [saveFile] - Where the state is saved after every accepted
+ *   action; nothing is saved without it (tests).
  * @property {() => string} [newId] - Issues Jogador identifiers; random by default.
  */
 
@@ -24,22 +29,35 @@ import { createRoutes } from './routes.js';
  */
 
 /**
- * Starts the game server.
+ * Starts the game server. Opening with a saved Partida, every action but the
+ * Anfitrião's "Continuar" (`resume`) and "Começar do zero" (`restart`) waits
+ * for that choice; meanwhile the phones already see their saved places.
  *
  * @param {ServerOptions} [options] - Port, initial state and identifier source.
  * @returns {Promise<RunningServer>} The running server.
  */
-export async function startServer({ port = 0, host, state = createState(), newId = randomUUID } = {}) {
-  let current = state;
-  const hub = createEventHub();
+export async function startServer({ port = 0, host, state = createState(), saveFile, newId = randomUUID } = {}) {
+  const saved = saveFile ? loadSaved(saveFile) : { state: null, notice: null };
+  let current = saved.state ?? state;
+  let resumeChoice = saved.state !== null;
+  const { notice } = saved;
+  const hub = createEventHub((playerId) => viewFor(current, playerId, { resumeChoice, notice }));
+
+  const announce = () => {
+    resumeChoice = false;
+    hub.broadcast();
+    return true;
+  };
   const dispatch = (action) => {
+    if (action.type === 'resume') return resumeChoice && announce();
+    if (resumeChoice && action.type !== 'restart') return false;
     const next = applyAction(current, action);
     if (next === current) return false;
     current = next;
-    hub.broadcast(current);
-    return true;
+    if (saveFile) saveState(saveFile, current);
+    return announce();
   };
-  const server = createServer(createRoutes({ hub, getState: () => current, dispatch, newId }));
+  const server = createServer(createRoutes({ hub, dispatch, newId }));
   await new Promise((resolve) => server.listen(port, host, resolve));
   return {
     url: `http://localhost:${server.address().port}`,

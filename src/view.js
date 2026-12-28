@@ -22,6 +22,17 @@ import { stampOf } from './game.js';
  * @property {import('./game.js').Team[]} teams
  * @property {Player | null} me - The recipient Jogador; `null` for the shared screen
  *   or for an identifier the server doesn't know.
+ * @property {boolean} resumeChoice - The server opened with a saved Partida and the
+ *   Anfitrião has yet to choose "Continuar" or "Começar do zero".
+ * @property {string | null} notice - Warning for the Anfitrião, e.g. an unreadable saved file.
+ */
+
+/**
+ * What the server knows besides the state of the Partida.
+ *
+ * @typedef {Object} ServerStatus
+ * @property {boolean} resumeChoice
+ * @property {string | null} notice
  */
 
 /**
@@ -29,14 +40,17 @@ import { stampOf } from './game.js';
  *
  * @param {GameState} state - The current state.
  * @param {string | null} playerId - Identifier of the recipient Jogador; `null` for the shared screen.
+ * @param {ServerStatus} [status] - Whether a saved Partida awaits the choice, and any notice.
  * @returns {View} What that recipient sees.
  */
-export function viewFor(state, playerId) {
+export function viewFor(state, playerId, { resumeChoice = false, notice = null } = {}) {
   return {
     stamp: stampOf(state),
     match: state.match,
     players: state.players,
     teams: state.teams,
     me: state.players.find((player) => player.id === playerId) ?? null,
+    resumeChoice,
+    notice,
   };
 }

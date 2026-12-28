@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 10_000;
 
-const HOST_ACTIONS = new Set(['end', 'restart']);
+const HOST_ACTIONS = new Set(['end', 'restart', 'resume']);
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOCAL_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -31,7 +31,6 @@ const CONTENT_TYPES = {
  *
  * @typedef {Object} RouteContext
  * @property {import('./events.js').EventHub} hub
- * @property {() => import('./game.js').GameState} getState
  * @property {(action: Record<string, unknown>) => boolean} dispatch
  *   Applies an action; tells whether it changed the state.
  * @property {() => string} newId - Issues a new Jogador identifier.
@@ -40,7 +39,7 @@ const CONTENT_TYPES = {
 /**
  * Creates the request handler.
  *
- * @param {RouteContext} context - State access and event hub.
+ * @param {RouteContext} context - Event hub, actions and identifiers.
  * @returns {(request: IncomingMessage, response: ServerResponse) => Promise<void>} The handler.
  */
 export function createRoutes(context) {
@@ -48,7 +47,7 @@ export function createRoutes(context) {
     const url = new URL(request.url, 'http://localhost');
     try {
       if (request.method === 'GET' && url.pathname === '/events') {
-        context.hub.open(response, url.searchParams.get('playerId'), context.getState());
+        context.hub.open(response, url.searchParams.get('playerId'));
       } else if (request.method === 'POST' && url.pathname === '/actions') {
         await handleAction(request, response, context);
       } else if (request.method === 'GET' && PAGES[url.pathname]) {
@@ -72,7 +71,7 @@ export function createRoutes(context) {
  *
  * @param {IncomingMessage} request - The POST request.
  * @param {ServerResponse} response - Answered with `{ accepted, playerId? }`.
- * @param {RouteContext} context - State access.
+ * @param {RouteContext} context - Actions and identifiers.
  * @returns {Promise<void>}
  */
 async function handleAction(request, response, context) {
