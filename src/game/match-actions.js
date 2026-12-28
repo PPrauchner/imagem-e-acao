@@ -1,4 +1,5 @@
 /** @file Rules about the course of the Match. */
+import { findBoard } from './board.js';
 import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES, TURN_PHASES } from './state.js';
@@ -32,6 +33,20 @@ export function findStartObstacle(state) {
     return `A Equipe ${small.name} precisa de mais Jogadores. Sorteie de novo.`;
   }
   return null;
+}
+
+/**
+ * @param {import('./state.js').GameState} state
+ * @param {import('./game.js').Action} action
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the Match has started or there is no Board of that size.
+ */
+function chooseBoardSize(state, { size }) {
+  if (state.match.phase !== MATCH_PHASES.PREPARATION) {
+    throw new Refusal('O tamanho do Tabuleiro só pode ser escolhido antes do início.');
+  }
+  if (findBoard(size) === null) throw new Refusal('O Tabuleiro tem 20, 30 ou 40 Casas.');
+  return { ...state, boardSize: size };
 }
 
 /**
@@ -70,5 +85,6 @@ function startMatch(state, action, { random }) {
 
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const matchActions = {
+  'choose-board-size': { by: 'host', apply: chooseBoardSize },
   'start-match': { by: 'host', apply: startMatch },
 };

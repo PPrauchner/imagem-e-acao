@@ -4,7 +4,7 @@
  * Fields are picked one by one, never spread from the state, so a new secret stays on the
  * server until someone decides to send it.
  */
-import { BOARD } from '../game/board.js';
+import { findBoard } from '../game/board.js';
 import { CATEGORIES } from '../game/categories.js';
 import { findStartObstacle } from '../game/match-actions.js';
 import { MATCH_PHASES, currentMoment } from '../game/state.js';
@@ -65,8 +65,8 @@ export function buildView(state, playerId, now) {
     moment: currentMoment(state),
     matchPhase: state.match.phase,
     winnerId: state.match.winnerId,
-    boardSize: BOARD.size,
-    specialSpaces: BOARD.specialSpaces,
+    boardSize: state.boardSize,
+    specialSpaces: findBoard(state.boardSize).specialSpaces,
     players,
     teams: state.teams.map(viewTeam),
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,

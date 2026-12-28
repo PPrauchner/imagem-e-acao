@@ -6,6 +6,8 @@
  * server; clients get a view of it (see `src/server/view.js`).
  */
 
+import { DEFAULT_BOARD_SIZE } from './board.js';
+
 /** Phases of the Match (Partida): preparação, em andamento e encerrada. */
 export const MATCH_PHASES = Object.freeze({
   PREPARATION: 'preparation',
@@ -38,7 +40,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} icon - Unique; marks its Pawn, where the name does not fit.
  * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
  *   to the end when the Turn is done.
- * @property {number} position - Of its Pawn on the Board: 0 is the start, BOARD.size the finish.
+ * @property {number} position - Of its Pawn on the Board: 0 is the start, `boardSize` the finish.
  */
 
 /**
@@ -91,6 +93,8 @@ export const TURN_PHASES = Object.freeze({
  * @typedef {Object} GameState
  * @property {{phase: string, winnerId: string | null}} match - `phase` is one of
  *   MATCH_PHASES; `winnerId` is the Team that won, null until then.
+ * @property {number} boardSize - How many Spaces the Board has: 20, 30 or 40. Does not change
+ *   once the Match starts.
  * @property {Turn} turn
  * @property {TurnResult | null} lastResult - Shown until the time of the next Turn starts.
  * @property {Correction | null} correction - Null when there is no result to correct: like
@@ -129,6 +133,7 @@ export function createIdleTurn(number) {
 export function createInitialState() {
   return {
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
+    boardSize: DEFAULT_BOARD_SIZE,
     turn: createIdleTurn(0),
     lastResult: null,
     correction: null,

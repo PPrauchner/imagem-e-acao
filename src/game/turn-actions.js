@@ -1,5 +1,5 @@
 /** @file Rules of the Turn. */
-import { hasFinished, movePawn } from './board.js';
+import { findBoard, hasFinished, movePawn } from './board.js';
 import { CATEGORIES } from './categories.js';
 import { rollDie } from './luck.js';
 import { Refusal } from './refusal.js';
@@ -192,7 +192,11 @@ export function moveWinner(state, movementRoll) {
   const { allPlay } = state.turn;
   const { teamId } = state.lastResult;
   const mover = state.teams.find(({ id }) => id === teamId);
-  const { team: moved, effect: landedOn } = movePawn(mover, movementRoll);
+  const { team: moved, effect: landedOn } = movePawn(
+    mover,
+    movementRoll,
+    findBoard(state.boardSize),
+  );
   // In "Todos jogam", its own kind of Space does nothing: one challenge never opens another.
   const effect = allPlay && landedOn?.type === 'all-play' ? null : landedOn;
   const advanced = {
@@ -224,7 +228,7 @@ function openAllPlay(state) {
 function finishTurn(state) {
   const { teamId, number } = state.turn;
   const teams = rotatePerformer(state.teams, teamId);
-  const winner = teams.find(hasFinished);
+  const winner = teams.find((team) => hasFinished(team, state.boardSize));
   if (winner) {
     return {
       ...state,

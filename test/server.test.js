@@ -70,6 +70,25 @@ test('each connection first receives the complete state', async (t) => {
   });
 });
 
+test('only the Host chooses the size of the Board, and every screen receives it', async (t) => {
+  const server = await start(t);
+  const { body } = await server.act({ type: 'join', ...PREPARATION, name: 'Ana' });
+  const clients = [await connect(t, server), await connect(t, server, body.token)];
+  for (const client of clients) assert.equal((await client.next()).boardSize, 20);
+
+  const choice = { type: 'choose-board-size', ...PREPARATION, size: 40 };
+  const headers = { 'x-player-token': body.token };
+  assert.equal((await server.act(choice, { headers })).status, 403);
+
+  assert.equal((await server.actAsHost(choice)).status, 200);
+  for (const client of clients) {
+    const { boardSize, specialSpaces } = await client.next();
+    assert.equal(boardSize, 40);
+    assert.equal(specialSpaces.length, 12);
+    assert.deepEqual(specialSpaces.at(-1), { type: 'go-back-2', space: 37 });
+  }
+});
+
 test('the server ignores a late action and refuses a broken one', async (t) => {
   const server = await start(t);
 

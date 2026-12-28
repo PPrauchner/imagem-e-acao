@@ -223,6 +223,36 @@ test('who joins during the Match has no Team', () => {
   assert.deepEqual(joined.state.teams, state.teams);
 });
 
+/** What the Host sends to choose the size of the Board. */
+function chooseSize(state, size) {
+  return applyAction(state, { ...hostAction('choose-board-size'), size }, CONTEXT);
+}
+
+test('the Host chooses a Board of 20, 30 or 40 Spaces, and it starts with 20', () => {
+  const state = createInitialState();
+  assert.equal(state.boardSize, 20);
+  for (const size of [30, 40, 20]) assert.equal(chooseSize(state, size).state.boardSize, size);
+  for (const size of [25, '30', undefined, null]) {
+    const refused = chooseSize(state, size);
+    assert.equal(refused.reason, 'invalid');
+    assert.match(refused.message, /20, 30 ou 40/);
+  }
+});
+
+test('the size of the Board does not change once the Match starts', () => {
+  const { state: chosen } = chooseSize(stateWithTeams(4), 30);
+  const { state } = applyAction(chosen, hostAction('start-match'), CONTEXT);
+  assert.equal(state.boardSize, 30);
+
+  const late = chooseSize(state, 40);
+  assert.equal(late.reason, 'stale');
+  const now = { ...hostAction('choose-board-size', currentMoment(state)), size: 40 };
+  const refused = applyAction(state, now, CONTEXT);
+  assert.equal(refused.reason, 'invalid');
+  assert.match(refused.message, /antes do início/);
+  assert.equal(refused.state.boardSize, 30);
+});
+
 /** @returns {import('../src/game/state.js').GameState} Two Teams, waiting for the first roll. */
 function startedMatch() {
   return applyAction(stateWithTeams(4), hostAction('start-match'), CONTEXT).state;
@@ -474,8 +504,8 @@ test('there is no movement roll before the result, nor after a wrong one', () =>
 });
 
 /** Two Teams, the first one at this position and with the movement die in hand. */
-function aboutToMoveFrom(position) {
-  const running = runningTurn();
+function aboutToMoveFrom(position, boardSize = 20) {
+  const running = runningTurn({ ...startedMatch(), boardSize });
   const [first, second] = running.teams;
   const teams = [{ ...first, position }, { ...second, position: 5 }];
   return perform({ ...running, teams }, 'mark-correct').state;
@@ -536,6 +566,34 @@ test('"avance 2" and "volte 2" move the Pawn 2 more Spaces, where the PRD puts t
   }
 });
 
+test('Boards of 30 and 40 Spaces have more Special Spaces, where the PRD puts them', () => {
+  const boards = {
+    30: { 'advance-2': [4, 13, 22], 'go-back-2': [8, 18, 27], 'all-play': [6, 15, 24] },
+    40: {
+      'advance-2': [4, 13, 22, 31],
+      'go-back-2': [8, 18, 27, 37],
+      'all-play': [6, 15, 24, 34],
+    },
+  };
+  for (const [size, spacesByType] of Object.entries(boards)) {
+    for (let space = 1; space < size; space++) {
+      const { state } = rollMovement(aboutToMoveFrom(space - 1, Number(size)), 1);
+      const [type] = Object.entries(spacesByType).find(([, spaces]) => spaces.includes(space)) ?? [];
+      assert.deepEqual(state.lastResult.effect, type ? { type, space } : null);
+    }
+  }
+});
+
+test('the finish is the last Space of the chosen Board', () => {
+  for (const size of [30, 40]) {
+    const short = rollMovement(aboutToMoveFrom(size - 2, size), 1).state;
+    assert.equal(short.match.phase, 'in-progress');
+    const { state } = rollMovement(aboutToMoveFrom(size - 2, size), 5);
+    assert.equal(state.match.phase, 'finished');
+    assert.equal(state.teams[0].position, size);
+  }
+});
+
 test('an effect never opens another one', () => {
   const specialSpaces = [
     { type: 'advance-2', space: 3 },
@@ -558,7 +616,7 @@ test('reaching or passing the finish by "avance 2" counts as finishing', () => {
     const board = { size: 20, specialSpaces: [{ type: 'advance-2', space }] };
     const { team } = movePawn({ position: 17 }, space - 17, board);
     assert.equal(team.position, 20);
-    assert.equal(hasFinished(team), true);
+    assert.equal(hasFinished(team, board.size), true);
   }
 });
 

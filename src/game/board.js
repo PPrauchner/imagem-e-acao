@@ -22,18 +22,39 @@ const EFFECT_MOVES = Object.freeze({ 'advance-2': 2, 'go-back-2': -2, 'all-play'
  * @property {readonly SpecialSpace[]} specialSpaces
  */
 
-/** @type {Board} */
-export const BOARD = Object.freeze({
-  size: 20,
-  specialSpaces: Object.freeze([
-    { type: 'advance-2', space: 4 },
-    { type: 'all-play', space: 6 },
-    { type: 'go-back-2', space: 8 },
-    { type: 'advance-2', space: 12 },
-    { type: 'all-play', space: 14 },
-    { type: 'go-back-2', space: 17 },
-  ]),
-});
+/**
+ * @param {number} size
+ * @param {Record<EffectType, number[]>} spacesByType
+ * @returns {Board} With the Special Spaces in the order the Pawns meet them.
+ */
+function createBoard(size, spacesByType) {
+  const specialSpaces = Object.entries(spacesByType)
+    .flatMap(([type, spaces]) => spaces.map((space) => ({ type, space })))
+    .sort((one, other) => one.space - other.space);
+  return Object.freeze({ size, specialSpaces: Object.freeze(specialSpaces) });
+}
+
+/** The Boards the Host can choose from. */
+const BOARDS = [
+  createBoard(20, { 'advance-2': [4, 12], 'go-back-2': [8, 17], 'all-play': [6, 14] }),
+  createBoard(30, {
+    'advance-2': [4, 13, 22],
+    'go-back-2': [8, 18, 27],
+    'all-play': [6, 15, 24],
+  }),
+  createBoard(40, {
+    'advance-2': [4, 13, 22, 31],
+    'go-back-2': [8, 18, 27, 37],
+    'all-play': [6, 15, 24, 34],
+  }),
+];
+
+export const DEFAULT_BOARD_SIZE = 20;
+
+/** @param {unknown} size @returns {Board | null} Null when there is no Board of that size. */
+export function findBoard(size) {
+  return BOARDS.find((board) => board.size === size) ?? null;
+}
 
 /**
  * Moves the Pawn of a Team. It stops at the finish: no exact number is needed. The effect of
@@ -42,11 +63,11 @@ export const BOARD = Object.freeze({
  *
  * @param {import('./state.js').Team} team
  * @param {number} spaces
- * @param {Board} [board]
+ * @param {Board} board
  * @returns {{team: import('./state.js').Team, effect: SpecialSpace | null}} `effect` is the
  *   Special Space the Pawn stopped at before the effect took it to its position.
  */
-export function movePawn(team, spaces, board = BOARD) {
+export function movePawn(team, spaces, board) {
   const limit = (position) => Math.min(Math.max(position, 0), board.size);
   const landing = limit(team.position + spaces);
   const effect = board.specialSpaces.find(({ space }) => space === landing) ?? null;
@@ -54,7 +75,7 @@ export function movePawn(team, spaces, board = BOARD) {
   return { team: { ...team, position }, effect };
 }
 
-/** @param {import('./state.js').Team} team @returns {boolean} */
-export function hasFinished({ position }) {
-  return position >= BOARD.size;
+/** @param {import('./state.js').Team} team @param {number} boardSize @returns {boolean} */
+export function hasFinished({ position }, boardSize) {
+  return position >= boardSize;
 }

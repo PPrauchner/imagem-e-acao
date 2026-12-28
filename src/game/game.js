@@ -26,6 +26,7 @@ import { turnActions } from './turn-actions.js';
  * An action. `turn`, `phase` and `allPlay` are the Moment the button was drawn at; each type
  * adds its own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
+ * - `choose-board-size` (host): `size`, 20, 30 or 40, before the Match starts.
  * - `draw-teams` and `start-match` (host).
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
