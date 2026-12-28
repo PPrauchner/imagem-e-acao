@@ -39,7 +39,9 @@ export function drawBoard({ matchPhase, boardSize, specialSpaces, teams, lastRes
   }
   const effect = lastResult?.effect ?? null;
   if (effect && !isEffectShown && pawns.has(lastResult.teamId)) {
-    pawns.get(lastResult.teamId).via = effect.space;
+    const pawn = pawns.get(lastResult.teamId);
+    // After a correction, the Pawn may already be there: nothing to pass by.
+    pawn.via = effect.space === pawn.shown ? null : effect.space;
   }
   isEffectShown = effect !== null;
   for (const team of teams) {
