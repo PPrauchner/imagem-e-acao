@@ -1,0 +1,70 @@
+/** @file Rules about the course of the Match. */
+import { shuffle } from './luck.js';
+import { Refusal } from './refusal.js';
+import { MATCH_PHASES, TURN_PHASES } from './state.js';
+import { listTeamless } from './teams.js';
+
+const MIN_TEAMS = 2;
+const MIN_TEAM_SIZE = 2;
+
+/**
+ * @param {import('./state.js').GameState} state - In preparation.
+ * @returns {string | null} Why the Match cannot start yet, as text for the Host; null when
+ *   it can.
+ */
+export function findStartObstacle(state) {
+  const minPlayers = MIN_TEAMS * MIN_TEAM_SIZE;
+  if (state.players.length < minPlayers) {
+    return `Para iniciar, é preciso ter pelo menos ${minPlayers} Jogadores.`;
+  }
+  if (state.teams.length === 0) return 'Sorteie as Equipes para iniciar.';
+  if (state.teams.length < MIN_TEAMS) {
+    return `Para iniciar, é preciso ter pelo menos ${MIN_TEAMS} Equipes. Sorteie de novo.`;
+  }
+
+  const teamless = listTeamless(state);
+  if (teamless.length > 0) {
+    const names = teamless.map(({ name }) => name).join(', ');
+    return `Sem Equipe: ${names}. Sorteie de novo para incluir todos.`;
+  }
+  const small = state.teams.find(({ playerIds }) => playerIds.length < MIN_TEAM_SIZE);
+  if (small) {
+    return `A Equipe ${small.name} precisa de mais Jogadores. Sorteie de novo.`;
+  }
+  return null;
+}
+
+/**
+ * Draws the playing order and opens the first Turn.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {import('./game.js').Action} action
+ * @param {import('./game.js').Context} context
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the Match has started or something is missing for it to start.
+ */
+function startMatch(state, action, { random }) {
+  if (state.match.phase !== MATCH_PHASES.PREPARATION) {
+    throw new Refusal('A Partida já foi iniciada.');
+  }
+  const obstacle = findStartObstacle(state);
+  if (obstacle) throw new Refusal(obstacle);
+
+  const teams = shuffle(state.teams, random);
+  return {
+    ...state,
+    match: { ...state.match, phase: MATCH_PHASES.IN_PROGRESS },
+    teams,
+    turn: {
+      number: state.turn.number + 1,
+      phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
+      teamId: teams[0].id,
+      performerId: teams[0].playerIds[0],
+    },
+  };
+}
+
+/** @type {Record<string, import('./game.js').ActionRule>} */
+export const matchActions = {
+  'start-match': { by: 'host', apply: startMatch },
+};

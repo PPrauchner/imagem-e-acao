@@ -6,6 +6,7 @@
  * Rules live in one file per subject, each exporting a map from action type to
  * ActionRule. To add an action, write its rule there and merge the map into ACTIONS.
  */
+import { matchActions } from './match-actions.js';
 import { playerActions } from './player-actions.js';
 import { Refusal } from './refusal.js';
 import { currentMoment } from './state.js';
@@ -21,7 +22,7 @@ import { teamActions } from './team-actions.js';
  * An action. `turn` and `phase` are the Moment the button was drawn at; each type adds its
  * own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
- * - `draw-teams` (host).
+ * - `draw-teams` and `start-match` (host).
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string}} Action
  */
@@ -51,7 +52,7 @@ import { teamActions } from './team-actions.js';
  */
 
 /** @type {Map<string, ActionRule>} */
-const ACTIONS = new Map(Object.entries({ ...playerActions, ...teamActions }));
+const ACTIONS = new Map(Object.entries({ ...playerActions, ...teamActions, ...matchActions }));
 
 /**
  * @param {GameState} state

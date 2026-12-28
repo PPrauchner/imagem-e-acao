@@ -43,6 +43,8 @@ export const TURN_PHASES = Object.freeze({
  * @property {number} number - 0 before the first Turn. Only grows, even across Matches, so
  *   a late action never matches a newer Turn.
  * @property {string | null} phase - One of TURN_PHASES; null when no Match is in progress.
+ * @property {string | null} teamId - The Team whose Turn it is; null like `phase`.
+ * @property {string | null} performerId - The Player who acts in this Turn; null like `phase`.
  */
 
 /**
@@ -67,7 +69,7 @@ export const TURN_PHASES = Object.freeze({
 export function createInitialState() {
   return {
     match: { phase: MATCH_PHASES.PREPARATION },
-    turn: { number: 0, phase: null },
+    turn: { number: 0, phase: null, teamId: null, performerId: null },
     players: [],
     teams: [],
     nextPlayerNumber: 1,

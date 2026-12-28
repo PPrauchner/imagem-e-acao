@@ -129,3 +129,88 @@ test('Teams cannot be drawn without two Players, nor by a phone', () => {
   const fromPhone = { ...hostAction('draw-teams'), actor };
   assert.equal(applyAction(stateWithPlayers(4), fromPhone, CONTEXT).reason, 'forbidden');
 });
+
+/** @param {number} count @returns {import('../src/game/state.js').GameState} */
+function stateWithTeams(count) {
+  return applyAction(stateWithPlayers(count), hostAction('draw-teams'), CONTEXT).state;
+}
+
+test('starting the Match draws the order of the Teams and gives the first one the turn', () => {
+  const before = stateWithTeams(7);
+  const firstTeams = new Set();
+
+  for (const luck of [0, 0.5, 0.99]) {
+    const outcome = applyAction(before, hostAction('start-match'), {
+      ...CONTEXT,
+      random: () => luck,
+    });
+    assert.equal(outcome.accepted, true);
+
+    const { match, turn, teams } = outcome.state;
+    assert.equal(match.phase, 'in-progress');
+    assert.deepEqual(turn, {
+      number: 1,
+      phase: 'awaiting-category-roll',
+      teamId: teams[0].id,
+      performerId: teams[0].playerIds[0],
+    });
+    const byId = (one, other) => one.id.localeCompare(other.id);
+    assert.deepEqual([...teams].sort(byId), before.teams);
+    firstTeams.add(teams[0].id);
+  }
+  assert.ok(firstTeams.size > 1);
+});
+
+test('the Match does not start while something is missing, and says what', () => {
+  const { state: withLatecomer } = applyAction(
+    stateWithTeams(4),
+    joinAction('Atrasado', 'key-5'),
+    CONTEXT,
+  );
+  const drawn = stateWithTeams(4);
+  const [first, second] = drawn.teams;
+  // Four Players, all in a Team, so that the small Team is the only thing missing.
+  const withLonePlayer = {
+    ...drawn,
+    teams: [
+      { ...first, playerIds: [...first.playerIds, second.playerIds[1]] },
+      { ...second, playerIds: [second.playerIds[0]] },
+    ],
+  };
+
+  const cases = [
+    [stateWithPlayers(0), /4 Jogadores/],
+    [stateWithTeams(3), /4 Jogadores/],
+    [stateWithPlayers(4), /Sorteie as Equipes/],
+    [{ ...drawn, teams: [first] }, /2 Equipes/],
+    [withLatecomer, /Sem Equipe: Atrasado/],
+    [withLonePlayer, /Equipe Azul precisa/],
+  ];
+  for (const [state, message] of cases) {
+    const outcome = applyAction(state, hostAction('start-match'), CONTEXT);
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, message);
+    assert.equal(outcome.state, state);
+  }
+});
+
+test('once the Match starts, Teams are not drawn and it does not start again', () => {
+  const { state } = applyAction(stateWithTeams(4), hostAction('start-match'), CONTEXT);
+
+  const repeated = applyAction(state, hostAction('start-match'), CONTEXT);
+  assert.equal(repeated.reason, 'stale');
+
+  const now = { turn: 1, phase: 'awaiting-category-roll' };
+  for (const type of ['draw-teams', 'start-match']) {
+    assert.equal(applyAction(state, hostAction(type, now), CONTEXT).reason, 'invalid');
+  }
+});
+
+test('who joins during the Match has no Team', () => {
+  const { state } = applyAction(stateWithTeams(4), hostAction('start-match'), CONTEXT);
+  const late = { ...joinAction('Atrasado', 'key-5'), turn: 1, phase: 'awaiting-category-roll' };
+  const joined = applyAction(state, late, CONTEXT);
+
+  assert.equal(joined.accepted, true);
+  assert.deepEqual(joined.state.teams, state.teams);
+});
