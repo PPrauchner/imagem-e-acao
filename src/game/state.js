@@ -35,6 +35,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} id
  * @property {string} name - Unique; also the name of its color, for who cannot tell colors apart.
  * @property {string} color - Key the pages use to paint it.
+ * @property {string} icon - Unique; marks its Pawn, where the name does not fit.
  * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
  *   to the end when the Turn is done.
  * @property {number} position - Of its Pawn on the Board: 0 is the start, BOARD_SIZE the finish.

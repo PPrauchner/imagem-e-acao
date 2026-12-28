@@ -50,6 +50,8 @@ test('each connection first receives the complete state', async (t) => {
   assert.deepEqual(late, {
     moment: PREPARATION,
     matchPhase: 'preparation',
+    winnerId: null,
+    boardSize: 20,
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
     teams: [],
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
@@ -102,7 +104,7 @@ test('the Host, who also plays, draws and starts, and every screen shows whose t
   assert.equal(drawn.startObstacle, null);
   assert.equal(drawn.turn, null);
   for (const team of drawn.teams) {
-    assert.deepEqual(Object.keys(team), ['id', 'name', 'color', 'playerIds']);
+    assert.deepEqual(Object.keys(team), ['id', 'name', 'color', 'icon', 'playerIds', 'position']);
   }
   await hostPhone.next();
 
@@ -209,6 +211,7 @@ async function startMatch(t, options) {
     sharedScreen,
     performer,
     others,
+    tokens,
     /** Acts as the Performer of the first Turn, with a button drawn at this phase. */
     perform: (type, phase) => server.act({ type, turn: 1, phase }, { headers }),
   };
@@ -300,4 +303,38 @@ test('without a Deck, everything works until the category roll, which says why',
   const answer = await perform('roll-category', 'awaiting-category-roll');
   assert.equal(answer.status, 422);
   assert.match(answer.body.message, /Baralho/);
+});
+
+test('a Match is played to the end by phones, and every screen gets positions and winner', async (t) => {
+  const { server, sharedScreen, others, tokens } = await startMatch(t);
+  const act = (type, playerId, moment) =>
+    server.act({ type, ...moment }, { headers: { 'x-player-token': tokens[playerId] } });
+
+  let view = await (await connect(t, server)).next();
+  while (view.matchPhase === 'in-progress') {
+    const { teamId, performerId } = view.turn;
+    for (const type of ['roll-category', 'start-time', 'mark-correct']) {
+      assert.equal((await act(type, performerId, view.moment)).status, 200);
+      view = await sharedScreen.next();
+    }
+    assert.equal(view.moment.phase, 'awaiting-movement-roll');
+
+    // Both of the Team tap at the same time; a single roll counts.
+    const findTeam = () => view.teams.find(({ id }) => id === teamId);
+    const { position, playerIds } = findTeam();
+    const { moment } = view;
+    const answers = await Promise.all(playerIds.map((id) => act('roll-movement', id, moment)));
+    assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+    view = await sharedScreen.next();
+    const { movementRoll } = view.lastResult;
+    assert.ok(movementRoll >= 1 && movementRoll <= 6);
+    assert.equal(findTeam().position, Math.min(position + movementRoll, view.boardSize));
+  }
+
+  assert.equal(view.matchPhase, 'finished');
+  assert.equal(view.turn, null);
+  assert.equal(view.teams.find(({ id }) => id === view.winnerId).position, view.boardSize);
+  let onPhone;
+  do onPhone = await others[1].next(); while (onPhone.matchPhase !== 'finished');
+  assert.deepEqual({ ...onPhone, me: null }, view);
 });

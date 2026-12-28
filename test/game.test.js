@@ -99,10 +99,11 @@ test('the draw makes pairs, and one trio when the number of Players is odd', () 
   }
 });
 
-test('every drawn Team has a name of its own and a color', () => {
+test('every drawn Team has a name and an icon of its own, and a color', () => {
   const { state } = applyAction(stateWithPlayers(40), hostAction('draw-teams'), CONTEXT);
 
   assert.equal(new Set(state.teams.map(({ name }) => name)).size, 20);
+  assert.equal(new Set(state.teams.map(({ icon }) => icon)).size, 20);
   assert.ok(state.teams.every(({ color }) => color));
 });
 

@@ -4,6 +4,7 @@
  * Fields are picked one by one, never spread from the state, so a new secret stays on the
  * server until someone decides to send it.
  */
+import { BOARD_SIZE } from '../game/board.js';
 import { CATEGORIES } from '../game/categories.js';
 import { findStartObstacle } from '../game/match-actions.js';
 import { MATCH_PHASES, currentMoment } from '../game/state.js';
@@ -12,9 +13,11 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @typedef {Object} View
  * @property {import('../game/state.js').Moment} moment - To be sent back with every action.
  * @property {string} matchPhase - One of MATCH_PHASES.
+ * @property {string | null} winnerId - The Team that won the Match; null until then.
+ * @property {number} boardSize - How many Spaces the Board has; the last one is the finish.
  * @property {{id: string, name: string}[]} players
- * @property {{id: string, name: string, color: string, playerIds: string[]}[]} teams - In
- *   playing order once the Match starts.
+ * @property {import('../game/state.js').Team[]} teams - In playing order once the Match
+ *   starts.
  * @property {string | null} startObstacle - What is missing for the Match to start, as text;
  *   null when it can start or already has.
  * @property {TurnView | null} turn - Whose turn it is; null when no Match is in progress.
@@ -42,6 +45,7 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {Category} category
  * @property {string} card
  * @property {boolean} correct
+ * @property {number | null} movementRoll - Null before the roll and after a wrong result.
  */
 
 /**
@@ -55,13 +59,19 @@ export function buildView(state, playerId, now) {
   return {
     moment: currentMoment(state),
     matchPhase: state.match.phase,
+    winnerId: state.match.winnerId,
+    boardSize: BOARD_SIZE,
     players,
-    teams: state.teams.map(({ id, name, color, playerIds }) => ({ id, name, color, playerIds })),
+    teams: state.teams.map(viewTeam),
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,
     turn: state.turn.phase && viewTurn(state.turn, playerId, now),
     lastResult: state.lastResult && viewResult(state.lastResult),
     me: players.find(({ id }) => id === playerId) ?? null,
   };
+}
+
+function viewTeam({ id, name, color, icon, playerIds, position }) {
+  return { id, name, color, icon, playerIds, position };
 }
 
 function viewTurn({ teamId, performerId, category, card, endsAt }, playerId, now) {
@@ -74,8 +84,8 @@ function viewTurn({ teamId, performerId, category, card, endsAt }, playerId, now
   };
 }
 
-function viewResult({ teamId, category, card, correct }) {
-  return { teamId, category: findCategory(category), card, correct };
+function viewResult({ teamId, category, card, correct, movementRoll }) {
+  return { teamId, category: findCategory(category), card, correct, movementRoll };
 }
 
 function findCategory(categoryId) {

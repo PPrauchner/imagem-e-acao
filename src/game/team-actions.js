@@ -3,23 +3,28 @@ import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES } from './state.js';
 
-/** Colors by the name shown to people. `public/common/teams.css` paints each one. */
+/**
+ * Colors by the name shown to people. `public/common/teams.css` paints each one. The icons
+ * are plain symbols, not emoji: every device draws them in the color of the text.
+ */
 const TEAM_LOOKS = [
-  { name: 'Laranja', color: 'orange' },
-  { name: 'Azul', color: 'blue' },
-  { name: 'Verde', color: 'green' },
-  { name: 'Rosa', color: 'pink' },
-  { name: 'Amarela', color: 'yellow' },
-  { name: 'Turquesa', color: 'turquoise' },
-  { name: 'Vermelha', color: 'red' },
-  { name: 'Cinza', color: 'gray' },
+  { name: 'Laranja', color: 'orange', icon: '★' },
+  { name: 'Azul', color: 'blue', icon: '●' },
+  { name: 'Verde', color: 'green', icon: '▲' },
+  { name: 'Rosa', color: 'pink', icon: '◆' },
+  { name: 'Amarela', color: 'yellow', icon: '■' },
+  { name: 'Turquesa', color: 'turquoise', icon: '♪' },
+  { name: 'Vermelha', color: 'red', icon: '✚' },
+  { name: 'Cinza', color: 'gray', icon: '☾' },
 ];
 
-/** Past the last color they start over, numbered so that names stay unique. */
+/** Past the last color they start over, numbered so that names and icons stay unique. */
 function lookOf(index) {
-  const { name, color } = TEAM_LOOKS[index % TEAM_LOOKS.length];
+  const { name, color, icon } = TEAM_LOOKS[index % TEAM_LOOKS.length];
   const lap = Math.floor(index / TEAM_LOOKS.length) + 1;
-  return { name: lap === 1 ? name : `${name} ${lap}`, color };
+  return lap === 1
+    ? { name, color, icon }
+    : { name: `${name} ${lap}`, color, icon: `${icon}${lap}` };
 }
 
 /**
