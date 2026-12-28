@@ -9,6 +9,7 @@
 import { playerActions } from './player-actions.js';
 import { Refusal } from './refusal.js';
 import { currentMoment } from './state.js';
+import { teamActions } from './team-actions.js';
 
 /**
  * Who is acting. Decided by the server from the connection, never by the client.
@@ -20,6 +21,7 @@ import { currentMoment } from './state.js';
  * An action. `turn` and `phase` are the Moment the button was drawn at; each type adds its
  * own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
+ * - `draw-teams` (host).
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string}} Action
  */
@@ -49,7 +51,7 @@ import { currentMoment } from './state.js';
  */
 
 /** @type {Map<string, ActionRule>} */
-const ACTIONS = new Map(Object.entries({ ...playerActions }));
+const ACTIONS = new Map(Object.entries({ ...playerActions, ...teamActions }));
 
 /**
  * @param {GameState} state

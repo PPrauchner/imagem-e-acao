@@ -33,6 +33,8 @@ export const TURN_PHASES = Object.freeze({
 /**
  * @typedef {Object} Team
  * @property {string} id
+ * @property {string} name - Unique; also the name of its color, for who cannot tell colors apart.
+ * @property {string} color - Key the pages use to paint it.
  * @property {string[]} playerIds - In the order they take the Performer role.
  */
 

@@ -65,3 +65,67 @@ test('an action is only accepted from who may do it', () => {
   const action = { ...joinAction('Ana', 'key-a'), actor: { kind: 'host' } };
   assert.equal(applyAction(state, action, CONTEXT).reason, 'forbidden');
 });
+
+/** @param {string} type @param {object} [moment] */
+function hostAction(type, moment = PREPARATION) {
+  return { type, actor: { kind: 'host' }, ...moment };
+}
+
+/** @param {number} count @returns {import('../src/game/state.js').GameState} */
+function stateWithPlayers(count) {
+  let state = createInitialState();
+  for (let number = 1; number <= count; number++) {
+    ({ state } = applyAction(state, joinAction(`Pessoa ${number}`, `key-${number}`), CONTEXT));
+  }
+  return state;
+}
+
+test('the draw makes pairs, and one trio when the number of Players is odd', () => {
+  const expectedSizes = { 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [2, 2, 2], 7: [3, 2, 2] };
+  for (const [count, sizes] of Object.entries(expectedSizes)) {
+    const { state } = applyAction(
+      stateWithPlayers(Number(count)),
+      hostAction('draw-teams'),
+      { ...CONTEXT, random: Math.random },
+    );
+    const { teams, players } = state;
+    assert.deepEqual(teams.map(({ playerIds }) => playerIds.length).sort().reverse(), sizes);
+    assert.deepEqual(
+      teams.flatMap(({ playerIds }) => playerIds).sort(),
+      players.map(({ id }) => id),
+    );
+  }
+});
+
+test('every drawn Team has a name of its own and a color', () => {
+  const { state } = applyAction(stateWithPlayers(40), hostAction('draw-teams'), CONTEXT);
+
+  assert.equal(new Set(state.teams.map(({ name }) => name)).size, 20);
+  assert.ok(state.teams.every(({ color }) => color));
+});
+
+test('the draw can be repeated, and takes in who joined after the last one', () => {
+  const drawn = applyAction(stateWithPlayers(4), hostAction('draw-teams'), CONTEXT).state;
+  const teamOf = (state, playerId) => state.teams.find((team) => team.playerIds.includes(playerId));
+
+  const { state: joined } = applyAction(drawn, joinAction('Atrasado', 'key-5'), CONTEXT);
+  assert.equal(teamOf(joined, 'p5'), undefined);
+
+  const { state: redrawn } = applyAction(
+    joined,
+    hostAction('draw-teams'),
+    { ...CONTEXT, random: () => 0.99 },
+  );
+  assert.ok(teamOf(redrawn, 'p5'));
+  assert.notDeepEqual(teamOf(redrawn, 'p1').playerIds, teamOf(drawn, 'p1').playerIds);
+});
+
+test('Teams cannot be drawn without two Players, nor by a phone', () => {
+  const alone = applyAction(stateWithPlayers(1), hostAction('draw-teams'), CONTEXT);
+  assert.equal(alone.reason, 'invalid');
+  assert.ok(alone.message);
+
+  const actor = { kind: 'player', playerId: 'p1' };
+  const fromPhone = { ...hostAction('draw-teams'), actor };
+  assert.equal(applyAction(stateWithPlayers(4), fromPhone, CONTEXT).reason, 'forbidden');
+});
