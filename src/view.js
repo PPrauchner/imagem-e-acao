@@ -39,6 +39,7 @@ import { stampOf, startBlocker } from './game.js';
  * @property {string} performerId - Its Atuante.
  * @property {string | null} category - Categoria rolled, for everybody.
  * @property {string | null} [card] - The Carta: present only in the Atuante's own view, before the result.
+ * @property {boolean} cardSwapped - The Atuante already used the Turno's one swap of the Carta.
  * @property {number | null} durationMs - Full time of the Carta.
  * @property {number | null} remainingMs - Time left when the view was sent: counting while
  *   running, 0 once up, `null` before "Iniciar". Pages count down from it, never from their clock.
@@ -90,6 +91,7 @@ function turnView(turn, playerId, now) {
     teamId: turn.teamId,
     performerId: turn.performerId,
     category: turn.category ?? null,
+    cardSwapped: Boolean(turn.cardSwapped),
     durationMs: turn.durationMs ?? null,
     remainingMs: turn.phase === 'timerRunning' ? Math.max(0, turn.endsAt - now)
       : turn.phase === 'awaitingResult' ? 0 : null,
