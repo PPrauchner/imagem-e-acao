@@ -2,7 +2,7 @@
 import { findBoard } from './board.js';
 import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
-import { MATCH_PHASES, TURN_PHASES } from './state.js';
+import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
 import { listTeamless } from './teams.js';
 
 const MIN_TEAMS = 2;
@@ -83,8 +83,31 @@ function startMatch(state, action, { random }) {
   };
 }
 
+/**
+ * Goes back to the preparation with the same Players, Teams and settings, all of which can
+ * still change. The Cards already used stay used, and the order is drawn at the start.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the Match is not over.
+ */
+function startRematch(state) {
+  if (state.match.phase !== MATCH_PHASES.FINISHED) {
+    throw new Refusal('A revanche só começa depois do fim da Partida.');
+  }
+  return {
+    ...state,
+    match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
+    turn: createIdleTurn(state.turn.number),
+    lastResult: null,
+    correction: null,
+    teams: state.teams.map((team) => ({ ...team, position: 0 })),
+  };
+}
+
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const matchActions = {
   'choose-board-size': { by: 'host', apply: chooseBoardSize },
   'start-match': { by: 'host', apply: startMatch },
+  'start-rematch': { by: 'host', apply: startRematch },
 };

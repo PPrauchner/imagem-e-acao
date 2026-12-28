@@ -96,9 +96,11 @@ export const TURN_PHASES = Object.freeze({
  * @property {number} boardSize - How many Spaces the Board has: 20, 30 or 40. Does not change
  *   once the Match starts.
  * @property {Turn} turn
- * @property {TurnResult | null} lastResult - Shown until the time of the next Turn starts.
+ * @property {TurnResult | null} lastResult - Shown until the time of the next Turn, or the
+ *   rematch, starts.
  * @property {Correction | null} correction - Null when there is no result to correct: like
- *   `lastResult`, it goes away when the time of the next Turn or challenge starts.
+ *   `lastResult`, it goes away when the time of the next Turn or challenge, or the
+ *   rematch, starts.
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
  * @property {UsedCards} usedCards - Kept across Matches.

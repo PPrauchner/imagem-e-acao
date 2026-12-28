@@ -965,3 +965,91 @@ test('a correction that makes no sense, or from a phone, is refused', () => {
   }
   assert.equal(perform(done, 'correct-result').reason, 'forbidden');
 });
+
+/** The Host asks for the rematch with a button drawn now. */
+function askForRematch(state) {
+  return applyAction(state, hostAction('start-rematch', currentMoment(state)), CONTEXT);
+}
+
+/** @returns {import('../src/game/state.js').GameState} Finished, with a Board of 30 Spaces. */
+function finishedMatch() {
+  return rollMovement(aboutToMoveFrom(29, 30), 1).state;
+}
+
+test('the rematch goes back to the preparation with the same Players, Teams and Board', () => {
+  const finished = finishedMatch();
+  const { accepted, state } = askForRematch(finished);
+
+  assert.equal(accepted, true);
+  assert.deepEqual(state.match, { phase: 'preparation', winnerId: null });
+  assert.deepEqual(state.players, finished.players);
+  assert.deepEqual(state.teams, finished.teams.map((team) => ({ ...team, position: 0 })));
+  assert.equal(state.boardSize, 30);
+  assert.deepEqual(state.usedCards, finished.usedCards);
+  assert.equal(state.lastResult, null);
+});
+
+test('the victory can no longer be corrected once the rematch begins', () => {
+  const { state } = askForRematch(finishedMatch());
+  const outcome = correctResult(state, { correct: false });
+  assert.equal(outcome.reason, 'invalid');
+  assert.match(outcome.message, /Não há resultado/);
+});
+
+test('in the rematch, Teams and Board can change, and who arrived late gets a Team', () => {
+  const finished = finishedMatch();
+  const late = { ...joinAction('Atrasado', 'key-5'), ...currentMoment(finished) };
+  const { state } = askForRematch(applyAction(finished, late, CONTEXT).state);
+  const act = (from, type, fields) =>
+    applyAction(from, { ...hostAction(type, currentMoment(from)), ...fields }, CONTEXT);
+
+  assert.match(act(state, 'start-match').message, /Sem Equipe: Atrasado/);
+  const { state: redrawn } = act(state, 'draw-teams');
+  assert.deepEqual(redrawn.teams.map(({ playerIds }) => playerIds.length), [3, 2]);
+  const { state: resized } = act(redrawn, 'choose-board-size', { size: 40 });
+  assert.equal(resized.boardSize, 40);
+  assert.equal(act(resized, 'start-match').accepted, true);
+});
+
+test('the rematch draws a new order, and the Cards of the last Match do not come back', () => {
+  const { state: ready } = askForRematch(finishedMatch());
+  const firstTeams = new Set();
+  for (const luck of [0, 0.99]) {
+    const context = { ...CONTEXT, random: () => luck };
+    const action = hostAction('start-match', currentMoment(ready));
+    const { state } = applyAction(ready, action, context);
+    firstTeams.add(state.turn.teamId);
+
+    assert.deepEqual(state.teams.map(({ position }) => position), [0, 0]);
+    assert.equal(state.turn.performerId, state.teams[0].playerIds[0]);
+    // The last Match had already dealt the first Card of this Category.
+    assert.equal(dealtTurn(1, state).turn.card, 'secret-person-or-animal-2');
+  }
+  assert.equal(firstTeams.size, 2);
+});
+
+test('buttons of the last Match do not count in the rematch', () => {
+  const first = startedMatch();
+  const finished = finishedMatch();
+  const { state } = askForRematch(finished);
+  const { state: again } = applyAction(
+    state,
+    hostAction('start-match', currentMoment(state)),
+    CONTEXT,
+  );
+
+  const twice = hostAction('start-rematch', currentMoment(finished));
+  assert.equal(applyAction(state, twice, CONTEXT).reason, 'stale');
+  assert.equal(applyAction(state, hostAction('start-match'), CONTEXT).reason, 'stale');
+  assert.equal(perform(again, 'roll-category', currentMoment(first)).reason, 'stale');
+});
+
+test('the rematch waits for the end of the Match, and only the Host begins it', () => {
+  for (const state of [stateWithTeams(4), startedMatch(), runningTurn()]) {
+    const outcome = askForRematch(state);
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, /depois do fim da Partida/);
+  }
+  const fromPhone = perform(finishedMatch(), 'start-rematch', { playerId: 'p1' });
+  assert.equal(fromPhone.reason, 'forbidden');
+});

@@ -28,6 +28,7 @@ import { turnActions } from './turn-actions.js';
  * - `join` (guest): `name`, plus the `token` issued by the server.
  * - `choose-board-size` (host): `size`, 20, 30 or 40, before the Match starts.
  * - `draw-teams` and `start-match` (host).
+ * - `start-rematch` (host): once the Match is over, back to the preparation.
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
  *   `mark-wrong` says that nobody did.
