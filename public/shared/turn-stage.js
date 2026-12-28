@@ -24,10 +24,7 @@ export function drawTurnStage(view) {
 
   result.hidden = lastResult === null;
   if (lastResult === null) return;
-  const team = teams.find(({ id }) => id === lastResult.teamId);
-  result.dataset.teamColor = team.color;
-  outcome.textContent =
-    `A Equipe ${team.name} ${lastResult.correct ? 'acertou' : 'errou'}. A Carta era:`;
+  drawOutcome(teams.find(({ id }) => id === lastResult.teamId), lastResult.correct);
   drawCategory(lastCategory, lastResult.category);
   revealedCard.textContent = lastResult.card;
   movementRoll.hidden = lastResult.movementRoll === null;
@@ -37,4 +34,14 @@ export function drawTurnStage(view) {
   movementEffect.hidden = effect === null;
   if (effect === null) return;
   movementEffect.textContent = `Casa ${effect.space}: ${SPECIAL_SPACES[effect.type].name}!`;
+}
+
+/** Without a Team, it was "Todos jogam" and nobody got it right. */
+function drawOutcome(team, isCorrect) {
+  if (team) result.dataset.teamColor = team.color;
+  else delete result.dataset.teamColor;
+  const summary = team
+    ? `A Equipe ${team.name} ${isCorrect ? 'acertou' : 'errou'}`
+    : 'Ninguém acertou';
+  outcome.textContent = `${summary}. A Carta era:`;
 }

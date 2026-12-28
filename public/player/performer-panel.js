@@ -13,6 +13,8 @@ const card = document.querySelector('#card');
 const startButton = document.querySelector('#start-button');
 const correctButton = document.querySelector('#correct-button');
 const wrongButton = document.querySelector('#wrong-button');
+const firstTeam = document.querySelector('#first-team');
+const firstTeamButtons = document.querySelector('#first-team-buttons');
 const error = document.querySelector('#performer-error');
 
 let moment = null;
@@ -43,8 +45,32 @@ export function drawPerformerPanel(view) {
   // Kept in place while not in use: no button may take the position another one had.
   setPresent(startButton, isDealt);
   setPresent(correctButton, isRunning || isTimeUp);
+  setPresent(firstTeam, isRunning || isTimeUp);
+  correctButton.hidden = moment.allPlay;
+  firstTeam.hidden = !moment.allPlay;
+  drawFirstTeamButtons(view.teams);
   setPresent(wrongButton, isTimeUp);
   correctButton.textContent = isTimeUp ? 'Acertou' : 'Acertaram!';
+  wrongButton.textContent = moment.allPlay ? 'Ninguém acertou' : 'Errou';
+}
+
+/** In "Todos jogam", marking who got it right first takes the place of "Acertaram!". */
+function drawFirstTeamButtons(teams) {
+  // Replaced only when they change: a view that arrives during a tap must not undo it.
+  const teamIds = teams.map(({ id }) => id).join();
+  if (firstTeamButtons.dataset.teamIds === teamIds) return;
+  firstTeamButtons.dataset.teamIds = teamIds;
+  firstTeamButtons.replaceChildren(
+    ...teams.map(({ id, name, color, icon }) => {
+      const button = document.createElement('button');
+      button.className = 'first-team__button';
+      button.type = 'button';
+      button.dataset.teamColor = color;
+      button.textContent = `${icon} ${name}`;
+      button.addEventListener('click', () => send('mark-correct', { teamId: id }));
+      return button;
+    }),
+  );
 }
 
 export function listenToPerformerPanel() {
@@ -76,12 +102,12 @@ function drawCard() {
   card.classList.toggle('secret-card--open', isOpen);
 }
 
-function setPresent(button, isPresent) {
-  button.classList.toggle('big-button--absent', !isPresent);
+function setPresent(element, isPresent) {
+  element.classList.toggle('absent', !isPresent);
 }
 
-async function send(type) {
-  const answer = await sendPlayerAction(moment, { type }, loadToken());
+async function send(type, fields) {
+  const answer = await sendPlayerAction(moment, { type, ...fields }, loadToken());
   // Stale: the game had already moved on, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;
   error.textContent = answer.message ?? 'Não deu certo. Toque de novo.';

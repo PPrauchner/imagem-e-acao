@@ -104,3 +104,18 @@
   font-weight: 800;
   overflow-wrap: anywhere;
 }
+
+/* The notice adds lines, but everything must still fit the screen. */
+.turn-banner:has(.turn-banner__all-play:not([hidden])) {
+  padding: 0.4em;
+  line-height: 1.15;
+}
+
+.turn-banner__all-play {
+  margin-top: 0.3em;
+  padding: 0.25em 0.5em;
+  border-radius: 0.5em;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-weight: 800;
+}

@@ -10,9 +10,9 @@ let moment = null;
 
 /** @param {import('../../src/server/view.js').View} view */
 export function drawMovementPanel(view) {
-  const { teams, turn, me } = view;
+  const { teams, lastResult, me } = view;
   moment = view.moment;
-  const team = teams.find(({ id }) => id === turn?.teamId);
+  const team = teams.find(({ id }) => id === lastResult?.teamId);
   panel.hidden =
     moment.phase !== 'awaiting-movement-roll' || me === null || !team.playerIds.includes(me.id);
   error.textContent = '';

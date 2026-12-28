@@ -80,6 +80,10 @@
   font-size: 1.25rem;
 }
 
+.turn-banner__all-play {
+  font-size: 1rem;
+}
+
 /* ==========================================================================
    Movement die
    ========================================================================== */
@@ -161,6 +165,31 @@
   color: var(--color-surface);
 }
 
-.big-button--absent {
+.absent {
   visibility: hidden;
+}
+
+.phone:has(.first-team:not([hidden])) .performer-panel__stage {
+  min-height: 6rem;
+}
+
+.first-team {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.first-team__buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr));
+  gap: var(--space-sm);
+}
+
+.first-team__button {
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-team);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
 }

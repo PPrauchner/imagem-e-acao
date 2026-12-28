@@ -97,6 +97,17 @@
   border-style: dashed;
 }
 
+.board__space[data-special="all-play"] {
+  --color-special: #6a2fb5;
+  border-style: double;
+  border-width: 0.5vw;
+}
+
+.board__space[data-special="all-play"] .board__mark {
+  padding: 0.2vw;
+  font-size: 1.3vw;
+}
+
 .board__label {
   display: flex;
   justify-content: space-between;
@@ -187,7 +198,7 @@
 
 .last-result {
   padding: 0.4em;
-  border: 0.25em solid var(--color-team);
+  border: 0.25em solid var(--color-team, var(--color-surface));
   border-radius: var(--radius);
   font-size: 1.9vw;
   line-height: 1.2;

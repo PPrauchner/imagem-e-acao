@@ -22,6 +22,9 @@
       <section id="turn-banner" class="turn-banner" aria-live="polite" hidden>
         <p id="turn-team" class="turn-banner__team"></p>
         <p id="turn-performer" class="turn-banner__performer"></p>
+        <p id="turn-all-play" class="turn-banner__all-play" hidden>
+          Todos jogam: qualquer Equipe pode adivinhar
+        </p>
       </section>
 
       <!-- On top, away from "Acertaram!": a repeated tap on that one must not roll the die. -->
@@ -47,6 +50,11 @@
         <p>Não fale, não faça sons e não aponte para objetos.</p>
         <button id="start-button" class="big-button" type="button">Iniciar</button>
         <button id="correct-button" class="big-button" type="button">Acertaram!</button>
+        <div id="first-team" class="first-team" hidden>
+          <p id="first-team-label">Quem acertou primeiro?</p>
+          <div id="first-team-buttons" class="first-team__buttons" role="group"
+            aria-labelledby="first-team-label"></div>
+        </div>
         <p id="performer-error" class="performer-panel__error" role="alert"></p>
       </section>
 
