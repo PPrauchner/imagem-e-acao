@@ -42,6 +42,11 @@
   flex: 1 1 28vw;
 }
 
+/* It has the longest lines: wrapping them would push the Teams off the window. */
+.screen:has(.board:not([hidden])) > .last-result {
+  flex-basis: 34vw;
+}
+
 /* Once there is a winner, the final positions come before the last Card. */
 .screen:has(.victory:not([hidden])) .last-result {
   order: 1;
@@ -78,7 +83,23 @@
   background: var(--color-accent);
 }
 
+/* The mark and the border style tell them apart without the color. */
+.board__space[data-special] {
+  border: 0.35vw solid var(--color-special);
+}
+
+.board__space[data-special="advance-2"] {
+  --color-special: #1b7a3d;
+}
+
+.board__space[data-special="go-back-2"] {
+  --color-special: var(--color-error);
+  border-style: dashed;
+}
+
 .board__label {
+  display: flex;
+  justify-content: space-between;
   font-size: 2.2vw;
   font-weight: 800;
   line-height: 1;
@@ -86,6 +107,13 @@
 
 .board__space--finish .board__label {
   font-size: 1.7vw;
+}
+
+.board__mark {
+  padding: 0 0.3vw;
+  border-radius: 0.4vw;
+  background: var(--color-special);
+  color: var(--color-surface);
 }
 
 .board__pawns {
@@ -162,6 +190,7 @@
   border: 0.25em solid var(--color-team);
   border-radius: var(--radius);
   font-size: 1.9vw;
+  line-height: 1.2;
   text-align: center;
 }
 
@@ -173,6 +202,10 @@
   font-size: 2em;
   font-weight: 800;
   overflow-wrap: anywhere;
+}
+
+.last-result__effect {
+  font-weight: 800;
 }
 
 /* ==========================================================================

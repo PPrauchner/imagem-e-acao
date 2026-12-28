@@ -1,4 +1,5 @@
 /** @file The Board on the shared screen, with the Pawns walking one Space at a time. */
+import { SPECIAL_SPACES } from './special-spaces.js';
 
 /** @typedef {import('../../src/server/view.js').View} View */
 
@@ -12,24 +13,32 @@ const board = document.querySelector('#board');
 const track = document.querySelector('#board-track');
 
 /**
- * By Team id. `shown` is where the Pawn is drawn now, and `target` where it must get to.
+ * By Team id. `shown` is where the Pawn is drawn now, and `target` where it must get to,
+ * passing first by the Special Space at `via`, if any.
  *
- * @type {Map<string, {element: HTMLElement, shown: number, target: number}>}
+ * @type {Map<string, {element: HTMLElement, shown: number, via: number | null, target: number}>}
  */
 const pawns = new Map();
 
 let walk;
+/** Whether the last view already had the effect: the same result comes in several views. */
+let isEffectShown = false;
 
 /** @param {View} view */
-export function drawBoard({ matchPhase, boardSize, teams }) {
+export function drawBoard({ matchPhase, boardSize, specialSpaces, teams, lastResult }) {
   board.hidden = matchPhase === 'preparation';
   if (board.hidden) return clearPawns();
 
   if (track.childElementCount !== boardSize + 1) {
     track.replaceChildren(...Array.from({ length: boardSize + 1 }, (_, position) =>
-      createSpace(position, boardSize),
+      createSpace(position, boardSize, specialSpaces.find(({ space }) => space === position)),
     ));
   }
+  const effect = lastResult?.effect ?? null;
+  if (effect && !isEffectShown && pawns.has(lastResult.teamId)) {
+    pawns.get(lastResult.teamId).via = effect.space;
+  }
+  isEffectShown = effect !== null;
   for (const team of teams) {
     const pawn = pawns.get(team.id);
     if (pawn) pawn.target = team.position;
@@ -53,18 +62,19 @@ function placeNewPawn({ id, name, color, icon, position }) {
   element.textContent = icon;
   element.setAttribute('role', 'img');
   element.setAttribute('aria-label', `Peão da Equipe ${name}`);
-  pawns.set(id, { element, shown: position, target: position });
+  pawns.set(id, { element, shown: position, via: null, target: position });
   pawnAreaAt(position).append(element);
 }
 
 function stepPawns() {
-  const walking = [...pawns.values()].filter(({ shown, target }) => shown !== target);
+  const walking = [...pawns.values()].filter(({ shown, via, target }) => shown !== (via ?? target));
   if (walking.length === 0) {
     clearInterval(walk);
     walk = undefined;
   }
   for (const pawn of walking) {
-    pawn.shown += Math.sign(pawn.target - pawn.shown);
+    pawn.shown += Math.sign((pawn.via ?? pawn.target) - pawn.shown);
+    if (pawn.shown === pawn.via) pawn.via = null;
     slideTo(pawn.element, pawnAreaAt(pawn.shown));
   }
 }
@@ -84,7 +94,7 @@ function pawnAreaAt(position) {
   return track.children[position].querySelector('.board__pawns');
 }
 
-function createSpace(position, boardSize) {
+function createSpace(position, boardSize, special) {
   const space = document.createElement('li');
   space.className = 'board__space';
   const label = document.createElement('span');
@@ -94,6 +104,10 @@ function createSpace(position, boardSize) {
   if (position === boardSize) {
     space.classList.add('board__space--finish');
     label.textContent = 'Chegada';
+  }
+  if (special) {
+    space.dataset.special = special.type;
+    label.append(createMark(special));
   }
   const pawnArea = document.createElement('span');
   pawnArea.className = 'board__pawns';
@@ -107,4 +121,14 @@ function createSpace(position, boardSize) {
   space.style.gridRow = row + 1;
   space.style.gridColumn = `${column + 1} / span ${position === 0 ? START_COLUMNS : 1}`;
   return space;
+}
+
+function createMark({ type }) {
+  const { mark, name } = SPECIAL_SPACES[type];
+  const element = document.createElement('span');
+  element.className = 'board__mark';
+  element.textContent = mark;
+  element.setAttribute('role', 'img');
+  element.setAttribute('aria-label', name);
+  return element;
 }
