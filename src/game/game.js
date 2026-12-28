@@ -15,8 +15,10 @@ import { turnActions } from './turn-actions.js';
 
 /**
  * Who is acting. Decided by the server from the connection, never by the client.
+ * The clock is the server itself, when the time is up.
  *
- * @typedef {{kind: 'guest'} | {kind: 'player', playerId: string} | {kind: 'host'}} Actor
+ * @typedef {{kind: 'guest'} | {kind: 'player', playerId: string} | {kind: 'host'} |
+ *   {kind: 'clock'}} Actor
  */
 
 /**
@@ -24,7 +26,9 @@ import { turnActions } from './turn-actions.js';
  * own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
  * - `draw-teams` and `start-match` (host).
- * - `roll-category` (player): only from the Performer.
+ * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
+ *   Performer.
+ * - `end-time` (clock): sent when `turn.endsAt` is reached.
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string}} Action
  */
@@ -53,6 +57,7 @@ import { turnActions } from './turn-actions.js';
  * @property {() => number} random - Like Math.random: from 0 up to, not including, 1.
  * @property {number} now - Current time in milliseconds.
  * @property {Deck | null} deck - Where the Cards come from; null when the game has none.
+ * @property {import('./turn-actions.js').TurnDurations} turnDurations
  */
 
 /** @typedef {import('./state.js').GameState} GameState */
@@ -62,6 +67,8 @@ import { turnActions } from './turn-actions.js';
  * @property {Actor['kind']} by - The only kind of actor who may do it.
  * @property {(state: GameState, action: Action, context: Context) => GameState} apply -
  *   Returns the new state, or throws a Refusal.
+ * @property {(drawnPhase: string, currentPhase: string) => boolean} [acceptsLate] - Whether
+ *   the action still counts after the phase its button was drawn at, within the same Turn.
  */
 
 /**
@@ -93,7 +100,9 @@ export function applyAction(state, action, context) {
   if (rule.by !== action.actor.kind) return { accepted: false, reason: 'forbidden', state };
 
   const moment = currentMoment(state);
-  if (action.turn !== moment.turn || action.phase !== moment.phase) {
+  const isInPhase =
+    action.phase === moment.phase || rule.acceptsLate?.(action.phase, moment.phase);
+  if (action.turn !== moment.turn || !isInPhase) {
     return { accepted: false, reason: 'stale', state };
   }
 

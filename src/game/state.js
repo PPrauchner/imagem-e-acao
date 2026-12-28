@@ -35,7 +35,8 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} id
  * @property {string} name - Unique; also the name of its color, for who cannot tell colors apart.
  * @property {string} color - Key the pages use to paint it.
- * @property {string[]} playerIds - In the order they take the Performer role.
+ * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
+ *   to the end when the Turn is done.
  */
 
 /**
@@ -43,10 +44,12 @@ export const TURN_PHASES = Object.freeze({
  * @property {number} number - 0 before the first Turn. Only grows, even across Matches, so
  *   a late action never matches a newer Turn.
  * @property {string | null} phase - One of TURN_PHASES; null when no Match is in progress.
- * @property {string | null} teamId - The Team whose Turn it is; null like `phase`.
+ * @property {string | null} teamId - The Team whose Turn it is; null like `phase`. Once
+ *   the Turn is done, this and `performerId` already say who is next.
  * @property {string | null} performerId - The Player who acts in this Turn; null like `phase`.
  * @property {string | null} category - Id of the Category rolled; null before the roll.
  * @property {string | null} card - Secret: only the Performer may see it. Null like `category`.
+ * @property {number | null} endsAt - When the time is up, in milliseconds; null unless running.
  */
 
 /**
@@ -57,9 +60,20 @@ export const TURN_PHASES = Object.freeze({
  */
 
 /**
+ * A finished Turn, with its Card no longer secret.
+ *
+ * @typedef {Object} TurnResult
+ * @property {string} teamId
+ * @property {string} category
+ * @property {string} card
+ * @property {boolean} correct
+ */
+
+/**
  * @typedef {Object} GameState
  * @property {{phase: string}} match - `phase` is one of MATCH_PHASES.
  * @property {Turn} turn
+ * @property {TurnResult | null} lastResult - Shown until the time of the next Turn starts.
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
  * @property {UsedCards} usedCards - Kept across Matches.
@@ -86,7 +100,9 @@ export function createInitialState() {
       performerId: null,
       category: null,
       card: null,
+      endsAt: null,
     },
+    lastResult: null,
     players: [],
     teams: [],
     usedCards: {},

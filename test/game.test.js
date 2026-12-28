@@ -6,9 +6,10 @@ import { test } from 'node:test';
 
 import { applyAction } from '../src/game/game.js';
 import { createInitialState } from '../src/game/state.js';
+import { TURN_DURATIONS } from '../src/game/turn-actions.js';
 import { fakeDeck } from './support/fake-deck.js';
 
-const CONTEXT = { random: () => 0, now: 0, deck: fakeDeck };
+const CONTEXT = { random: () => 0, now: 0, deck: fakeDeck, turnDurations: TURN_DURATIONS };
 const PREPARATION = { turn: 0, phase: 'preparation' };
 
 /** @param {string} name @param {string} token */
@@ -156,6 +157,7 @@ test('starting the Match draws the order of the Teams and gives the first one th
       performerId: teams[0].playerIds[0],
       category: null,
       card: null,
+      endsAt: null,
     });
     const byId = (one, other) => one.id.localeCompare(other.id);
     assert.deepEqual([...teams].sort(byId), before.teams);
@@ -264,4 +266,130 @@ test('without a Deck the roll is refused and says why', () => {
   const outcome = perform(startedMatch(), 'roll-category', {}, { deck: null });
   assert.equal(outcome.accepted, false);
   assert.match(outcome.message, /Baralho/);
+});
+
+/** @param {number} [side] - Of the category die. */
+function dealtTurn(side = 1, state = startedMatch()) {
+  return perform(state, 'roll-category', {}, rolling(side)).state;
+}
+
+test('the time only starts at "Iniciar": 60 seconds, or 90 when it is Difícil', () => {
+  for (const side of [1, 2, 3, 4, 5, 6]) {
+    const dealt = dealtTurn(side);
+    assert.equal(dealt.turn.endsAt, null);
+
+    const { state } = perform(dealt, 'start-time', {}, { now: 5_000 });
+    assert.equal(state.turn.phase, 'time-running');
+    assert.equal(state.turn.endsAt, 5_000 + (side === 4 ? 90_000 : 60_000));
+  }
+});
+
+test('the end of the time comes from the clock, not from a phone', () => {
+  const { state: running } = perform(dealtTurn(), 'start-time');
+  assert.equal(perform(running, 'end-time').reason, 'forbidden');
+
+  const { state } = endTime(running);
+  assert.equal(state.turn.phase, 'awaiting-result');
+  assert.equal(state.turn.card, running.turn.card);
+});
+
+/** @param {import('../src/game/state.js').GameState} state - With the time running. */
+function endTime(state) {
+  const { number: turn, phase } = state.turn;
+  return applyAction(state, { type: 'end-time', actor: { kind: 'clock' }, turn, phase }, CONTEXT);
+}
+
+/** @param {import('../src/game/state.js').GameState} [state] - Waiting for a category roll. */
+function runningTurn(state) {
+  return perform(dealtTurn(1, state), 'start-time').state;
+}
+
+test('"Acertaram!" stops the time, reveals the Card and passes the turn', () => {
+  const running = runningTurn();
+  const { accepted, state } = perform(running, 'mark-correct');
+
+  assert.equal(accepted, true);
+  assert.deepEqual(state.lastResult, {
+    teamId: running.turn.teamId,
+    category: 'person-or-animal',
+    card: 'secret-person-or-animal-1',
+    correct: true,
+  });
+  assert.deepEqual(state.turn, {
+    number: 1,
+    phase: 'turn-done',
+    teamId: running.teams[1].id,
+    performerId: running.teams[1].playerIds[0],
+    category: null,
+    card: null,
+    endsAt: null,
+  });
+});
+
+test('with the time up, the Performer chooses between "Acertou" and "Errou"', () => {
+  const timeUp = endTime(runningTurn()).state;
+  for (const [type, correct] of [['mark-correct', true], ['mark-wrong', false]]) {
+    const { state } = perform(timeUp, type);
+    assert.equal(state.turn.phase, 'turn-done');
+    assert.equal(state.lastResult.correct, correct);
+  }
+});
+
+test('"Errou" is not accepted while the time runs', () => {
+  const outcome = perform(runningTurn(), 'mark-wrong');
+  assert.equal(outcome.reason, 'invalid');
+});
+
+test('an "Acertaram!" that arrives right after the end of the time counts', () => {
+  const running = runningTurn();
+  const timeUp = endTime(running).state;
+  const late = { phase: 'time-running' };
+
+  const { state } = perform(timeUp, 'mark-correct', late);
+  assert.equal(state.lastResult.correct, true);
+
+  // Only for that button, from the same Turn, and while nothing is marked.
+  assert.equal(perform(timeUp, 'mark-wrong', late).reason, 'stale');
+  assert.equal(perform(timeUp, 'mark-correct', { ...late, turn: 0 }).reason, 'stale');
+  assert.equal(perform(timeUp, 'mark-correct', { phase: 'card-dealt' }).reason, 'stale');
+  assert.equal(perform(state, 'mark-correct', late).reason, 'stale');
+});
+
+test('only the Performer starts the time and marks the result', () => {
+  const dealt = dealtTurn();
+  const timeUp = endTime(runningTurn()).state;
+  const steps = [
+    [dealt, 'start-time'],
+    [runningTurn(), 'mark-correct'],
+    [timeUp, 'mark-correct'],
+    [timeUp, 'mark-wrong'],
+  ];
+  for (const [state, type] of steps) {
+    const [, partnerId] = state.teams[0].playerIds;
+    assert.match(perform(state, type, { playerId: partnerId }).message, /Só quem atua/);
+  }
+});
+
+test('the revealed Card stays until the next "Iniciar"', () => {
+  const { state: done } = perform(runningTurn(), 'mark-correct');
+  const dealt = dealtTurn(2, done);
+  assert.equal(dealt.turn.number, 2);
+  assert.deepEqual(dealt.lastResult, done.lastResult);
+
+  assert.equal(perform(dealt, 'start-time').state.lastResult, null);
+});
+
+test('Teams take turns in order, and the Performer rotates within each Team', () => {
+  let state = applyAction(stateWithTeams(5), hostAction('start-match'), CONTEXT).state;
+  const [first, second] = state.teams;
+  const performers = [];
+  for (let turn = 1; turn <= 8; turn++) {
+    assert.equal(state.turn.teamId, (turn % 2 === 1 ? first : second).id);
+    performers.push(state.turn.performerId);
+    state = perform(runningTurn(state), 'mark-correct').state;
+  }
+
+  const inTurns = (team) => [0, 1, 2, 3].map((lap) => team.playerIds[lap % team.playerIds.length]);
+  assert.deepEqual(performers.filter((_, index) => index % 2 === 0), inTurns(first));
+  assert.deepEqual(performers.filter((_, index) => index % 2 === 1), inTurns(second));
 });
