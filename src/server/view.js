@@ -4,6 +4,7 @@
  * Fields are picked one by one, never spread from the state, so a new secret stays on the
  * server until someone decides to send it.
  */
+import { CATEGORIES } from '../game/categories.js';
 import { findStartObstacle } from '../game/match-actions.js';
 import { MATCH_PHASES, currentMoment } from '../game/state.js';
 
@@ -16,18 +17,40 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  *   playing order once the Match starts.
  * @property {string | null} startObstacle - What is missing for the Match to start, as text;
  *   null when it can start or already has.
- * @property {{teamId: string, performerId: string} | null} turn - Whose turn it is; null when
- *   no Match is in progress.
+ * @property {TurnView | null} turn - Whose turn it is; null when no Match is in progress.
+ * @property {ResultView | null} lastResult - The last finished Turn, with its Card revealed;
+ *   null before the first one and since the time of a new Turn starts.
  * @property {{id: string, name: string} | null} me - The recipient; null on the shared
  *   screen and on a phone that has not joined.
+ */
+
+/** @typedef {import('../game/categories.js').Category} Category */
+
+/**
+ * @typedef {Object} TurnView
+ * @property {string} teamId - Once the Turn is done, this and `performerId` are the next ones.
+ * @property {string} performerId
+ * @property {Category | null} category - Null before the roll.
+ * @property {string | null} card - Only ever filled in for the Performer.
+ * @property {number | null} remaining - Milliseconds left when the view was sent; null
+ *   unless the time is running.
+ */
+
+/**
+ * @typedef {Object} ResultView
+ * @property {string} teamId
+ * @property {Category} category
+ * @property {string} card
+ * @property {boolean} correct
  */
 
 /**
  * @param {import('../game/state.js').GameState} state
  * @param {string | null} playerId - The recipient, or null for anyone who is not a Player.
+ * @param {number} now - Current time in milliseconds.
  * @returns {View}
  */
-export function buildView(state, playerId) {
+export function buildView(state, playerId, now) {
   const players = state.players.map(({ id, name }) => ({ id, name }));
   return {
     moment: currentMoment(state),
@@ -35,7 +58,26 @@ export function buildView(state, playerId) {
     players,
     teams: state.teams.map(({ id, name, color, playerIds }) => ({ id, name, color, playerIds })),
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,
-    turn: state.turn.phase && { teamId: state.turn.teamId, performerId: state.turn.performerId },
+    turn: state.turn.phase && viewTurn(state.turn, playerId, now),
+    lastResult: state.lastResult && viewResult(state.lastResult),
     me: players.find(({ id }) => id === playerId) ?? null,
   };
+}
+
+function viewTurn({ teamId, performerId, category, card, endsAt }, playerId, now) {
+  return {
+    teamId,
+    performerId,
+    category: findCategory(category),
+    card: playerId === performerId ? card : null,
+    remaining: endsAt && Math.max(0, endsAt - now),
+  };
+}
+
+function viewResult({ teamId, category, card, correct }) {
+  return { teamId, category: findCategory(category), card, correct };
+}
+
+function findCategory(categoryId) {
+  return CATEGORIES.find(({ id }) => id === categoryId) ?? null;
 }

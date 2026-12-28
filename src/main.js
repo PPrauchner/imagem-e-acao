@@ -7,8 +7,16 @@ import { startServer } from './server/server.js';
 /** Fixed: browsers keep the Player's identity per address, so a new port loses everyone. */
 const PORT = 4747;
 
+/**
+ * Where the Baralho of issue #11 plugs in: an object with the `drawCard` described by `Deck`
+ * in `src/game/game.js`, already loaded from `cartas.md`. Until then there are no Cards.
+ *
+ * @type {import('./game/game.js').Deck | null}
+ */
+const deck = null;
+
 try {
-  await startServer({ port: PORT });
+  await startServer({ port: PORT, deck });
 } catch (error) {
   if (error.code !== 'EADDRINUSE') throw error;
   console.error(`A porta ${PORT} já está em uso. O jogo já está aberto em outra janela?`);
@@ -22,6 +30,10 @@ for (const [network, addresses] of Object.entries(networkInterfaces())) {
   for (const { family, internal, address } of addresses) {
     if (family === 'IPv4' && !internal) console.log(`  http://${address}:${PORT}  (${network})`);
   }
+}
+if (deck === null) {
+  console.warn('ATENÇÃO: o Baralho ainda não está ligado ao jogo, então não há Cartas.');
+  console.warn('Dá para entrar e sortear Equipes, mas o Dado de categoria será recusado.');
 }
 console.log('Para fechar o jogo, aperte Ctrl+C.');
 openBrowser(sharedScreen);

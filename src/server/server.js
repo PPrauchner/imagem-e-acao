@@ -2,6 +2,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
+import { TURN_DURATIONS } from '../game/turn-actions.js';
 import { handleHostAction, handlePlayerAction } from './action-routes.js';
 import { handleEvents } from './event-routes.js';
 import { sendJson } from './http.js';
@@ -16,12 +17,21 @@ const ROUTES = new Map([
 ]);
 
 /**
- * @param {{port: number}} options - Port 0 picks a free one, for tests.
+ * @typedef {Object} ServerOptions
+ * @property {number} port - 0 picks a free one, for tests.
+ * @property {import('../game/game.js').Deck | null} deck - Without one, people can join and
+ *   form Teams, but the category roll is refused.
+ * @property {import('../game/turn-actions.js').TurnDurations} [turnDurations] - Shorter in
+ *   tests.
+ */
+
+/**
+ * @param {ServerOptions} options
  * @returns {Promise<{port: number, close: () => Promise<void>}>}
  * @throws {Error} With code `EADDRINUSE` when the port is taken.
  */
-export async function startServer({ port }) {
-  const game = new LiveGame();
+export async function startServer({ port, deck, turnDurations = TURN_DURATIONS }) {
+  const game = new LiveGame({ deck, turnDurations });
   const server = createServer((request, response) => {
     handleRequest(request, response, game).catch((error) => {
       console.error(error);
@@ -35,6 +45,7 @@ export async function startServer({ port }) {
   return {
     port: server.address().port,
     async close() {
+      game.close();
       server.close();
       // Event streams never end by themselves.
       server.closeAllConnections();

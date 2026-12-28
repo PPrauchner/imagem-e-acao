@@ -2,14 +2,16 @@
 import { request } from 'node:http';
 
 import { startServer } from '../../src/server/server.js';
+import { fakeDeck } from './fake-deck.js';
 
 /**
  * Starts a server on a free port and closes it when the test ends.
  *
  * @param {import('node:test').TestContext} t
+ * @param {object} [options] - Passed on to `startServer`.
  */
-export async function start(t) {
-  const server = await startServer({ port: 0 });
+export async function start(t, options) {
+  const server = await startServer({ port: 0, deck: fakeDeck, ...options });
   t.after(() => server.close());
   const origin = `http://localhost:${server.port}`;
   return {

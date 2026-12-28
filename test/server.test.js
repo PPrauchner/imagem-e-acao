@@ -54,6 +54,7 @@ test('each connection first receives the complete state', async (t) => {
     teams: [],
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
     turn: null,
+    lastResult: null,
     me: null,
   });
 });
@@ -112,6 +113,9 @@ test('the Host, who also plays, draws and starts, and every screen shows whose t
   assert.deepEqual(started.turn, {
     teamId: started.teams[0].id,
     performerId: started.teams[0].playerIds[0],
+    category: null,
+    card: null,
+    remaining: null,
   });
   assert.deepEqual(await hostPhone.next(), { ...started, me: { id: 'p1', name: 'Anfitriã' } });
 });
@@ -171,4 +175,129 @@ test('files outside the public folder are not served', async (t) => {
   for (const path of ['/../package.json', '/%2e%2e/package.json', '/..%5cpackage.json', '/player']) {
     assert.equal((await fetch(origin + path)).status, 404, path);
   }
+});
+
+/**
+ * Starts a server with four Players, already in the first Turn, and everyone connected.
+ *
+ * @param {import('node:test').TestContext} t
+ * @param {object} [options] - Passed on to `startServer`.
+ */
+async function startMatch(t, options) {
+  const server = await start(t, options);
+  const tokens = {};
+  for (const [index, name] of ['Ana', 'Beto', 'Caio', 'Duda'].entries()) {
+    const { body } = await server.act({ type: 'join', ...PREPARATION, name });
+    tokens[`p${index + 1}`] = body.token;
+  }
+  await server.actAsHost({ type: 'draw-teams', ...PREPARATION });
+  await server.actAsHost({ type: 'start-match', ...PREPARATION });
+
+  const sharedScreen = await connect(t, server);
+  const { turn } = await sharedScreen.next();
+  const performer = await connect(t, server, tokens[turn.performerId]);
+  await performer.next();
+  const others = [await connect(t, server)];
+  for (const [id, token] of Object.entries(tokens)) {
+    if (id !== turn.performerId) others.push(await connect(t, server, token));
+  }
+  for (const other of others) await other.next();
+
+  const headers = { 'x-player-token': tokens[turn.performerId] };
+  return {
+    server,
+    sharedScreen,
+    performer,
+    others,
+    /** Acts as the Performer of the first Turn, with a button drawn at this phase. */
+    perform: (type, phase) => server.act({ type, turn: 1, phase }, { headers }),
+  };
+}
+
+test('until the result is marked, the Card is sent to the Performer only', async (t) => {
+  const match = await startMatch(t, { turnDurations: { standard: 30, hard: 30 } });
+  const { server, sharedScreen, performer, others, perform } = match;
+  const steps = [
+    [() => perform('roll-category', 'awaiting-category-roll'), 'card-dealt'],
+    [() => perform('start-time', 'card-dealt'), 'time-running'],
+    // The time ends by itself.
+    [() => null, 'awaiting-result'],
+  ];
+
+  let card;
+  for (const [step, phase] of steps) {
+    const answer = await step();
+    const own = await performer.next();
+    assert.equal(own.moment.phase, phase);
+    assert.match(own.turn.card, /^secret-/);
+    ({ card } = own.turn);
+
+    // Whoever connects now, or tries to act, must not get it either.
+    const intruder = await server.act({ type: 'roll-category', ...own.moment });
+    const received = [answer, intruder, await (await connect(t, server, 'made-up')).next()];
+    for (const client of [sharedScreen, ...others]) {
+      const view = await client.next();
+      assert.equal(view.moment.phase, phase);
+      assert.deepEqual(view.turn.category, own.turn.category);
+      received.push(view);
+    }
+    assert.doesNotMatch(JSON.stringify(received), /secret-/);
+  }
+
+  await perform('mark-wrong', 'awaiting-result');
+  for (const client of [sharedScreen, performer, ...others]) {
+    const { turn, lastResult } = await client.next();
+    assert.equal(lastResult.card, card);
+    assert.equal(lastResult.correct, false);
+    assert.equal(turn.card, null);
+  }
+});
+
+test('the server decides the end of the time, and the screens receive what is left', async (t) => {
+  const duration = 300;
+  const match = await startMatch(t, { turnDurations: { standard: duration, hard: duration } });
+  const { server, sharedScreen, perform } = match;
+  await perform('roll-category', 'awaiting-category-roll');
+  assert.equal((await sharedScreen.next()).turn.remaining, null);
+  await perform('start-time', 'card-dealt');
+
+  const { remaining } = (await sharedScreen.next()).turn;
+  assert.ok(remaining > 0 && remaining <= duration);
+
+  // Someone joining meanwhile neither restarts nor stops the time.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await server.act({ type: 'join', turn: 1, phase: 'time-running', name: 'Atrasada' });
+  const later = (await sharedScreen.next()).turn.remaining;
+  assert.ok(later < remaining);
+
+  const timeUp = await sharedScreen.next();
+  assert.equal(timeUp.moment.phase, 'awaiting-result');
+  assert.equal(timeUp.turn.remaining, null);
+
+  // The tap left the phone while the time was still running there.
+  const late = await perform('mark-correct', 'time-running');
+  assert.equal(late.status, 200);
+  assert.equal((await sharedScreen.next()).lastResult.correct, true);
+  const again = await perform('mark-correct', 'time-running');
+  assert.equal(again.status, 409);
+});
+
+test('a phone cannot end the time, nor act for the Performer', async (t) => {
+  const { server, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+
+  const running = { turn: 1, phase: 'time-running' };
+  for (const type of ['end-time', 'mark-correct']) {
+    const forged = { type, ...running, actor: { kind: 'clock' } };
+    assert.equal((await server.act(forged)).status, 403);
+    assert.equal((await server.actAsHost(forged)).status, 403);
+  }
+});
+
+test('without a Deck, everything works until the category roll, which says why', async (t) => {
+  const { perform } = await startMatch(t, { deck: null });
+  const answer = await perform('roll-category', 'awaiting-category-roll');
+  assert.equal(answer.status, 422);
+  assert.match(answer.body.message, /Baralho/);
 });
