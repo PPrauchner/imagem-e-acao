@@ -1,0 +1,6 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #fff8e7; color: #222; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+.player input, .player button { display: block; width: 100%; font-size: 1.4rem; padding: 0.8rem; margin: 0.5rem 0; box-sizing: border-box; }
+.player button { background: #e4572e; color: #fff; border: 0; border-radius: 0.5rem; }
+.shared { font-size: 1.6rem; }
+ul { padding-left: 1.2rem; }

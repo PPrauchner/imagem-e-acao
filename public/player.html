@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Imagem &amp; Ação — Jogador</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="player">
+  <main>
+    <h1>Imagem &amp; Ação</h1>
+    <form id="join" hidden>
+      <label for="name">Seu nome</label>
+      <input id="name" name="name" autocomplete="nickname" maxlength="30" required>
+      <button type="submit">Entrar</button>
+    </form>
+    <p id="me" hidden></p>
+    <h2>Quem já entrou</h2>
+    <ul id="players"></ul>
+  </main>
+  <script type="module" src="/static/player.js"></script>
+</body>
+</html>
