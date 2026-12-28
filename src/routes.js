@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { qrSvg } from './qrcode.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 10_000;
@@ -34,6 +35,8 @@ const CONTENT_TYPES = {
  * @property {(action: Record<string, unknown>) => boolean} dispatch
  *   Applies an action; tells whether it changed the state.
  * @property {() => string} newId - Issues a new Jogador identifier.
+ * @property {() => import('./network.js').PlayerLink[]} links - Links of the page of
+ *   the Jogador, one per network address, the preferred first.
  */
 
 /**
@@ -50,6 +53,10 @@ export function createRoutes(context) {
         context.hub.open(response, url.searchParams.get('playerId'));
       } else if (request.method === 'POST' && url.pathname === '/actions') {
         await handleAction(request, response, context);
+      } else if (request.method === 'GET' && url.pathname === '/network') {
+        respond(response, 200, { links: context.links() });
+      } else if (request.method === 'GET' && url.pathname === '/qr.svg') {
+        serveQr(response, url.searchParams.get('url'), context);
       } else if (request.method === 'GET' && PAGES[url.pathname]) {
         await serveFile(response, PAGES[url.pathname]);
       } else if (request.method === 'GET' && STATIC_FILE.test(url.pathname)) {
@@ -99,6 +106,23 @@ function isFromHostPage(request) {
   if (!LOOPBACK_ADDRESSES.has(request.socket.remoteAddress) || !origin) return false;
   if (origin !== `http://${request.headers.host}`) return false;
   return LOCAL_NAMES.has(new URL(origin).hostname);
+}
+
+/**
+ * Draws the QR code of a link of the Jogador. Only links of this server are
+ * drawn, so the shared screen never shows a code pointing elsewhere.
+ *
+ * @param {ServerResponse} response - Answered with the SVG, or 404.
+ * @param {string | null} link - The link asked for.
+ * @param {RouteContext} context - Knows the links.
+ */
+function serveQr(response, link, context) {
+  if (!context.links().some(({ url }) => url === link)) {
+    respond(response, 404, { error: 'not a link of this server' });
+    return;
+  }
+  response.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' });
+  response.end(qrSvg(link));
 }
 
 /**

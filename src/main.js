@@ -14,7 +14,7 @@ const SAVE_FILE = fileURLToPath(new URL('../partida.json', import.meta.url));
 
 const server = await startServer({ port: PORT, saveFile: SAVE_FILE });
 console.log(`Tela compartilhada: ${server.url}`);
-console.log(`Jogadores: http://<endereço do Wi-Fi>:${PORT}/jogador`);
+for (const link of server.links()) console.log(`Jogadores (${link.name}): ${link.url}`);
 
 const opener = { win32: ['cmd', ['/c', 'start', '', server.url]], darwin: ['open', [server.url]] }[process.platform]
   ?? ['xdg-open', [server.url]];
