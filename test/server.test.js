@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 import { connect, start } from './support/client.js';
 
-const PREPARATION = { turn: 0, phase: 'preparation' };
+const PREPARATION = { turn: 0, phase: 'preparation', allPlay: false };
 
 test('a phone joins with a name and appears on the shared screen and on other phones', async (t) => {
   const server = await start(t);
@@ -54,8 +54,10 @@ test('each connection first receives the complete state', async (t) => {
     boardSize: 20,
     specialSpaces: [
       { type: 'advance-2', space: 4 },
+      { type: 'all-play', space: 6 },
       { type: 'go-back-2', space: 8 },
       { type: 'advance-2', space: 12 },
+      { type: 'all-play', space: 14 },
       { type: 'go-back-2', space: 17 },
     ],
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
@@ -219,7 +221,8 @@ async function startMatch(t, options) {
     others,
     tokens,
     /** Acts as the Performer of the first Turn, with a button drawn at this phase. */
-    perform: (type, phase) => server.act({ type, turn: 1, phase }, { headers }),
+    perform: (type, phase) =>
+      server.act({ type, turn: 1, phase, allPlay: false }, { headers }),
   };
 }
 
@@ -275,7 +278,8 @@ test('the server decides the end of the time, and the screens receive what is le
 
   // Someone joining meanwhile neither restarts nor stops the time.
   await new Promise((resolve) => setTimeout(resolve, 20));
-  await server.act({ type: 'join', turn: 1, phase: 'time-running', name: 'Atrasada' });
+  const running = { turn: 1, phase: 'time-running', allPlay: false };
+  await server.act({ type: 'join', ...running, name: 'Atrasada' });
   const later = (await sharedScreen.next()).turn.remaining;
   assert.ok(later < remaining);
 
@@ -296,7 +300,7 @@ test('a phone cannot end the time, nor act for the Performer', async (t) => {
   await perform('roll-category', 'awaiting-category-roll');
   await perform('start-time', 'card-dealt');
 
-  const running = { turn: 1, phase: 'time-running' };
+  const running = { turn: 1, phase: 'time-running', allPlay: false };
   for (const type of ['end-time', 'mark-correct']) {
     const forged = { type, ...running, actor: { kind: 'clock' } };
     assert.equal((await server.act(forged)).status, 403);
@@ -319,8 +323,11 @@ test('a Match is played to the end by phones, and every screen gets positions an
   let view = await (await connect(t, server)).next();
   while (view.matchPhase === 'in-progress') {
     const { teamId, performerId } = view.turn;
+    const { allPlay } = view.moment;
     for (const type of ['roll-category', 'start-time', 'mark-correct']) {
-      assert.equal((await act(type, performerId, view.moment)).status, 200);
+      // Outside "Todos jogam" the Team sent makes no difference.
+      const answer = await act(type, performerId, { ...view.moment, teamId });
+      assert.equal(answer.status, 200);
       view = await sharedScreen.next();
     }
     assert.equal(view.moment.phase, 'awaiting-movement-roll');
@@ -335,8 +342,10 @@ test('a Match is played to the end by phones, and every screen gets positions an
     const { movementRoll, effect } = view.lastResult;
     assert.ok(movementRoll >= 1 && movementRoll <= 6);
     const landing = Math.min(position + movementRoll, view.boardSize);
-    assert.deepEqual(effect, view.specialSpaces.find(({ space }) => space === landing) ?? null);
-    const moves = { 'advance-2': 2, 'go-back-2': -2 };
+    const special = view.specialSpaces.find(({ space }) => space === landing) ?? null;
+    assert.deepEqual(effect, allPlay && special?.type === 'all-play' ? null : special);
+    assert.equal(view.moment.allPlay, effect?.type === 'all-play');
+    const moves = { 'advance-2': 2, 'go-back-2': -2, 'all-play': 0 };
     assert.equal(findTeam().position, landing + (effect ? moves[effect.type] : 0));
   }
 
@@ -346,4 +355,50 @@ test('a Match is played to the end by phones, and every screen gets positions an
   let onPhone;
   do onPhone = await others[1].next(); while (onPhone.matchPhase !== 'finished');
   assert.deepEqual({ ...onPhone, me: null }, view);
+});
+
+test('in "Todos jogam" the Card goes to its Performer only, and any Team may win it', async (t) => {
+  const match = await startMatch(t, { turnDurations: { standard: 30, hard: 30 } });
+  const { server, sharedScreen, tokens } = match;
+  const act = (type, playerId, moment, fields) =>
+    server.act({ type, ...moment, ...fields }, { headers: { 'x-player-token': tokens[playerId] } });
+
+  // Every die falls on 6, which takes the first Team to the Space.
+  t.mock.method(Math, 'random', () => 0.99);
+  let view = await (await connect(t, server)).next();
+  const firstPerformerId = view.turn.performerId;
+  for (const type of ['roll-category', 'start-time', 'mark-correct', 'roll-movement']) {
+    await act(type, firstPerformerId, view.moment);
+    view = await sharedScreen.next();
+  }
+  assert.deepEqual(view.moment, { turn: 1, phase: 'awaiting-category-roll', allPlay: true });
+  assert.deepEqual(view.lastResult.effect, { type: 'all-play', space: 6 });
+  const { performerId, teamId } = view.turn;
+  assert.notEqual(performerId, firstPerformerId);
+
+  const other = view.teams.find(({ id }) => id !== teamId);
+  for (const type of ['roll-category', 'start-time']) {
+    await act(type, performerId, view.moment);
+    view = await sharedScreen.next();
+    for (const [id, token] of Object.entries(tokens)) {
+      const { turn } = await (await connect(t, server, token)).next();
+      if (id === performerId) assert.match(turn.card, /^secret-/);
+      else assert.equal(turn.card, null);
+    }
+    assert.equal(view.turn.card, null);
+  }
+
+  // The time of the challenge ends by itself too.
+  view = await sharedScreen.next();
+  assert.deepEqual(view.moment, { turn: 1, phase: 'awaiting-result', allPlay: true });
+
+  assert.equal((await act('mark-correct', performerId, view.moment)).status, 422);
+  await act('mark-correct', performerId, view.moment, { teamId: other.id });
+  view = await sharedScreen.next();
+  assert.equal(view.lastResult.teamId, other.id);
+  await act('roll-movement', other.playerIds[0], view.moment);
+  view = await sharedScreen.next();
+  assert.deepEqual(view.teams.map(({ position }) => position), [6, 6]);
+  assert.equal(view.turn.teamId, other.id);
+  assert.equal(view.moment.phase, 'turn-done');
 });

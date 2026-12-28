@@ -46,9 +46,11 @@ export const TURN_PHASES = Object.freeze({
  * @property {number} number - 0 before the first Turn. Only grows, even across Matches, so
  *   a late action never matches a newer Turn.
  * @property {string | null} phase - One of TURN_PHASES; null when no Match is in progress.
+ * @property {boolean} allPlay - Whether "Todos jogam" is being played: it goes through the same
+ *   phases again, inside the Turn of the Team that landed on its Space.
  * @property {string | null} teamId - The Team whose Turn it is; null like `phase`. Once
  *   the Turn is done, this and `performerId` already say who is next.
- * @property {string | null} performerId - The Player who acts in this Turn; null like `phase`.
+ * @property {string | null} performerId - The Player who acts now; null like `phase`.
  * @property {string | null} category - Id of the Category rolled; null before the roll
  *   and once the result is marked.
  * @property {string | null} card - Secret: only the Performer may see it. Null like `category`.
@@ -66,12 +68,13 @@ export const TURN_PHASES = Object.freeze({
  * A Turn already marked, with its Card no longer secret.
  *
  * @typedef {Object} TurnResult
- * @property {string} teamId
+ * @property {string | null} teamId - Who got it right or wrong; in "Todos jogam", the Team that
+ *   got it right first, or null when nobody did.
  * @property {string} category
  * @property {string} card
  * @property {boolean} correct
  * @property {number | null} movementRoll - Side of the movement die, from 1 to 6; null
- *   before the roll and when the Team got it wrong.
+ *   before the roll and when nobody got it right.
  * @property {import('./board.js').SpecialSpace | null} effect - The Special Space the Pawn
  *   stopped at with that roll, already applied; null when there was none.
  */
@@ -95,6 +98,7 @@ export const TURN_PHASES = Object.freeze({
  * @typedef {Object} Moment
  * @property {number} turn - The Turn number.
  * @property {string} phase - The Turn phase in progress; otherwise the Match phase.
+ * @property {boolean} allPlay - Whether it is in "Todos jogam", which repeats phases of the Turn.
  */
 
 /** @param {number} number @returns {Turn} What `turn` holds while no Match is in progress. */
@@ -102,6 +106,7 @@ export function createIdleTurn(number) {
   return {
     number,
     phase: null,
+    allPlay: false,
     teamId: null,
     performerId: null,
     category: null,
@@ -125,5 +130,6 @@ export function createInitialState() {
 
 /** @param {GameState} state @returns {Moment} */
 export function currentMoment(state) {
-  return { turn: state.turn.number, phase: state.turn.phase ?? state.match.phase };
+  const { number, phase, allPlay } = state.turn;
+  return { turn: number, phase: phase ?? state.match.phase, allPlay };
 }

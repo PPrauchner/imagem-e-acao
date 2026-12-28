@@ -6,12 +6,12 @@ import { test } from 'node:test';
 
 import { hasFinished, movePawn } from '../src/game/board.js';
 import { applyAction } from '../src/game/game.js';
-import { createInitialState } from '../src/game/state.js';
+import { createInitialState, currentMoment } from '../src/game/state.js';
 import { TURN_DURATIONS } from '../src/game/turn-actions.js';
 import { fakeDeck } from './support/fake-deck.js';
 
 const CONTEXT = { random: () => 0, now: 0, deck: fakeDeck, turnDurations: TURN_DURATIONS };
-const PREPARATION = { turn: 0, phase: 'preparation' };
+const PREPARATION = { turn: 0, phase: 'preparation', allPlay: false };
 
 /** @param {string} name @param {string} token */
 function joinAction(name, token) {
@@ -155,6 +155,7 @@ test('starting the Match draws the order of the Teams and gives the first one th
     assert.deepEqual(turn, {
       number: 1,
       phase: 'awaiting-category-roll',
+      allPlay: false,
       teamId: teams[0].id,
       performerId: teams[0].playerIds[0],
       category: null,
@@ -207,7 +208,7 @@ test('once the Match starts, Teams are not drawn and it does not start again', (
   const repeated = applyAction(state, hostAction('start-match'), CONTEXT);
   assert.equal(repeated.reason, 'stale');
 
-  const now = { turn: 1, phase: 'awaiting-category-roll' };
+  const now = { turn: 1, phase: 'awaiting-category-roll', allPlay: false };
   for (const type of ['draw-teams', 'start-match']) {
     assert.equal(applyAction(state, hostAction(type, now), CONTEXT).reason, 'invalid');
   }
@@ -232,12 +233,13 @@ function startedMatch() {
  *
  * @param {import('../src/game/state.js').GameState} state
  * @param {string} type
- * @param {{playerId?: string, turn?: number, phase?: string}} [changes]
+ * @param {{playerId?: string, turn?: number, phase?: string, allPlay?: boolean,
+ *   teamId?: string}} [changes]
  * @param {object} [context]
  */
 function perform(state, type, { playerId = state.turn.performerId, ...moment } = {}, context) {
-  const { number: turn, phase } = state.turn;
-  const action = { type, actor: { kind: 'player', playerId }, turn, phase, ...moment };
+  const actor = { kind: 'player', playerId };
+  const action = { type, actor, ...currentMoment(state), ...moment };
   return applyAction(state, action, { ...CONTEXT, ...context });
 }
 
@@ -297,8 +299,8 @@ test('the end of the time comes from the clock, not from a phone', () => {
 
 /** @param {import('../src/game/state.js').GameState} state - With the time running. */
 function endTime(state) {
-  const { number: turn, phase } = state.turn;
-  return applyAction(state, { type: 'end-time', actor: { kind: 'clock' }, turn, phase }, CONTEXT);
+  const action = { type: 'end-time', actor: { kind: 'clock' }, ...currentMoment(state) };
+  return applyAction(state, action, CONTEXT);
 }
 
 /** @param {import('../src/game/state.js').GameState} [state] - Waiting for a category roll. */
@@ -357,6 +359,7 @@ test('the movement roll moves the Pawn from the start and passes the turn', () =
   assert.deepEqual(state.turn, {
     number: 1,
     phase: 'turn-done',
+    allPlay: false,
     teamId: second.id,
     performerId: second.playerIds[0],
     category: null,
@@ -489,6 +492,7 @@ test('reaching or passing the finish ends the Match at once, and the Team wins',
     assert.deepEqual(state.turn, {
       number: 1,
       phase: null,
+      allPlay: false,
       teamId: null,
       performerId: null,
       category: null,
@@ -555,4 +559,183 @@ test('reaching or passing the finish by "avance 2" counts as finishing', () => {
     assert.equal(team.position, 20);
     assert.equal(hasFinished(team), true);
   }
+});
+
+/**
+ * Two Teams, the first one just landed on this "todos jogam" Space.
+ *
+ * @param {number} [space]
+ */
+function landedOnAllPlay(space = 6) {
+  return rollMovement(aboutToMoveFrom(space - 1), 1).state;
+}
+
+test('landing on "todos jogam" starts the challenge at once, with the next Performer', () => {
+  for (const space of [6, 14]) {
+    const before = aboutToMoveFrom(space - 1);
+    const [{ id, playerIds: [first, second] }] = before.teams;
+    const { state } = rollMovement(before, 1);
+
+    assert.equal(state.teams[0].position, space);
+    assert.deepEqual(state.lastResult.effect, { type: 'all-play', space });
+    assert.equal(state.turn.number, before.turn.number);
+    assert.equal(state.turn.phase, 'awaiting-category-roll');
+    assert.equal(state.turn.teamId, id);
+    assert.equal(state.turn.performerId, second);
+    assert.deepEqual(state.teams[0].playerIds, [second, first]);
+  }
+});
+
+/** Marks which Team was the first to get it right in "Todos jogam". */
+function markFirst(state, teamId, moment) {
+  return perform(state, 'mark-correct', { ...moment, teamId });
+}
+
+test('the challenge has a category die and time of its own, played by its Performer', () => {
+  const landed = landedOnAllPlay();
+  const [previousPerformerId] = landed.teams[0].playerIds.slice(-1);
+  const tooLate = perform(landed, 'roll-category', { playerId: previousPerformerId });
+  assert.match(tooLate.message, /Só quem atua/);
+
+  const dealt = dealtTurn(4, landed);
+  assert.equal(dealt.turn.category, 'hard');
+  assert.equal(dealt.turn.number, landed.turn.number);
+  assert.deepEqual(dealt.lastResult, landed.lastResult);
+
+  const { state: running } = perform(dealt, 'start-time', {}, { now: 5_000 });
+  assert.equal(running.turn.endsAt, 95_000);
+  assert.equal(running.lastResult, null);
+});
+
+test('in the challenge, the Performer says which Team got it right first, even their own', () => {
+  const running = runningTurn(landedOnAllPlay());
+  for (const { id } of running.teams) {
+    const { accepted, state } = markFirst(running, id);
+    assert.equal(accepted, true);
+    assert.equal(state.turn.phase, 'awaiting-movement-roll');
+    assert.equal(state.lastResult.teamId, id);
+    assert.equal(state.lastResult.correct, true);
+  }
+  for (const teamId of [undefined, null, 't9']) {
+    const refused = markFirst(running, teamId);
+    assert.equal(refused.reason, 'invalid');
+    assert.match(refused.message, /qual Equipe/);
+  }
+});
+
+test('outside the challenge, a Team sent along changes nothing', () => {
+  const running = runningTurn();
+  const { state } = markFirst(running, running.teams[1].id);
+  assert.equal(state.lastResult.teamId, running.turn.teamId);
+});
+
+test('only the Team that got it right rolls and advances in the challenge', () => {
+  const running = runningTurn(landedOnAllPlay());
+  const [landed, winner] = running.teams;
+  const { state: correct } = markFirst(running, winner.id);
+
+  for (const playerId of landed.playerIds) {
+    assert.match(rollMovement(correct, 1, playerId).message, /Só a Equipe que acertou/);
+  }
+  for (const playerId of winner.playerIds) {
+    const { state } = rollMovement(correct, 1, playerId);
+    assert.deepEqual(state.teams.map(({ position }) => position), [6, 6]);
+  }
+});
+
+/**
+ * Plays the challenge opened by the first Team, won by the second.
+ *
+ * @param {{position: number, side: number}} winner - Where it was and what it rolls.
+ */
+function playChallenge({ position, side }) {
+  const running = runningTurn(landedOnAllPlay());
+  const [landed, winner] = running.teams;
+  const placed = { ...running, teams: [landed, { ...winner, position }] };
+  const { state: correct } = markFirst(placed, winner.id);
+  return { running, state: rollMovement(correct, side, winner.playerIds[0]).state };
+}
+
+test('"avance 2", "volte 2" and the finish count for the Team that wins the challenge', () => {
+  const landings = [[10, 14, 'advance-2', 12], [7, 6, 'go-back-2', 8]];
+  for (const [position, arrival, type, space] of landings) {
+    const { state } = playChallenge({ position, side: space - position });
+    assert.equal(state.teams[1].position, arrival);
+    assert.deepEqual(state.lastResult.effect, { type, space });
+    assert.equal(state.turn.phase, 'turn-done');
+  }
+
+  const { running, state } = playChallenge({ position: 18, side: 2 });
+  assert.deepEqual(state.match, { phase: 'finished', winnerId: running.teams[1].id });
+});
+
+test('the advance of the challenge does not open another one', () => {
+  const { state } = playChallenge({ position: 12, side: 2 });
+  assert.equal(state.teams[1].position, 14);
+  assert.equal(state.turn.phase, 'turn-done');
+  assert.equal(state.turn.allPlay, false);
+  // Nothing happened there, so there is nothing to announce.
+  assert.equal(state.lastResult.effect, null);
+});
+
+test('"todos jogam" is not opened by where another effect takes the Pawn', () => {
+  for (const from of [3, 7, 11]) {
+    const { state } = rollMovement(aboutToMoveFrom(from), 1);
+    assert.ok([6, 14].includes(state.teams[0].position));
+    assert.equal(state.turn.phase, 'turn-done');
+  }
+});
+
+test('when nobody gets the challenge right, nobody advances', () => {
+  const running = runningTurn(landedOnAllPlay());
+  const { state } = perform(endTime(running).state, 'mark-wrong');
+  assert.equal(state.lastResult.correct, false);
+  assert.equal(state.lastResult.teamId, null);
+  assert.equal(state.lastResult.card, running.turn.card);
+  assert.deepEqual(state.teams.map(({ position }) => position), [6, 5]);
+  assert.equal(state.turn.phase, 'turn-done');
+});
+
+test('after the challenge, the order goes on from the Team that landed, whose Performer was spent', () => {
+  const start = applyAction(stateWithTeams(7), hostAction('start-match'), CONTEXT).state;
+  const { state: correct } = perform(runningTurn(start), 'mark-correct');
+  const [first, second, third] = correct.teams;
+  const { state: landed } = rollMovement(
+    { ...correct, teams: [{ ...first, position: 5 }, second, third] },
+    1,
+  );
+
+  const running = runningTurn(landed);
+  const { state: won } = markFirst(running, third.id);
+  const outcomes = [
+    rollMovement(won, 1, third.playerIds[0]).state,
+    perform(endTime(running).state, 'mark-wrong').state,
+  ];
+  for (const { turn, teams } of outcomes) {
+    assert.equal(turn.allPlay, false);
+    assert.equal(turn.teamId, second.id);
+    assert.equal(turn.performerId, second.playerIds[0]);
+    // The next one of the Team is whoever has not acted yet, or who did it first.
+    const [performer, challenger, ...others] = first.playerIds;
+    assert.deepEqual(teams[0].playerIds, [...others, performer, challenger]);
+    assert.deepEqual(teams[2].playerIds, third.playerIds);
+  }
+});
+
+test('an action drawn before the challenge does not count in it, though the phase comes back', () => {
+  const beforeIt = { allPlay: false };
+  const landed = landedOnAllPlay();
+  assert.equal(perform(landed, 'roll-category', beforeIt).reason, 'stale');
+
+  const running = runningTurn(landed);
+  const { teamId } = running.turn;
+  const timeUp = endTime(running).state;
+  const { state: correct } = markFirst(running, teamId);
+  assert.equal(markFirst(running, teamId, beforeIt).reason, 'stale');
+  assert.equal(markFirst(timeUp, teamId, { ...beforeIt, phase: 'time-running' }).reason, 'stale');
+  assert.equal(perform(timeUp, 'mark-wrong', beforeIt).reason, 'stale');
+  assert.equal(perform(correct, 'roll-movement', beforeIt).reason, 'stale');
+
+  // The tap that left as the time ran out still counts within the challenge.
+  assert.equal(markFirst(timeUp, teamId, { phase: 'time-running' }).accepted, true);
 });

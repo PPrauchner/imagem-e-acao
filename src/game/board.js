@@ -1,12 +1,15 @@
 /** @file The Board: a track of Spaces from the start, at position 0, to the finish. */
 
-/** How many Spaces each effect moves the Pawn. */
-const EFFECT_MOVES = Object.freeze({ 'advance-2': 2, 'go-back-2': -2 });
+/**
+ * How many Spaces each effect moves the Pawn. "Todos jogam" (`all-play`) leaves it there: what
+ * it opens is up to the rules of the Turn.
+ */
+const EFFECT_MOVES = Object.freeze({ 'advance-2': 2, 'go-back-2': -2, 'all-play': 0 });
 
 /** @typedef {keyof typeof EFFECT_MOVES} EffectType */
 
 /**
- * A Space with an effect on the Pawn that stops there (Casa especial).
+ * A Space with an effect on the Team whose Pawn stops there (Casa especial).
  *
  * @typedef {Object} SpecialSpace
  * @property {EffectType} type
@@ -24,8 +27,10 @@ export const BOARD = Object.freeze({
   size: 20,
   specialSpaces: Object.freeze([
     { type: 'advance-2', space: 4 },
+    { type: 'all-play', space: 6 },
     { type: 'go-back-2', space: 8 },
     { type: 'advance-2', space: 12 },
+    { type: 'all-play', space: 14 },
     { type: 'go-back-2', space: 17 },
   ]),
 });

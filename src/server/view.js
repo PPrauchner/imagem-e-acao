@@ -42,7 +42,7 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
 
 /**
  * @typedef {Object} ResultView
- * @property {string} teamId
+ * @property {string | null} teamId - Null when it was "Todos jogam" and nobody got it right.
  * @property {Category} category
  * @property {string} card
  * @property {boolean} correct

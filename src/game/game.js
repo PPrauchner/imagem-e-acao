@@ -22,16 +22,18 @@ import { turnActions } from './turn-actions.js';
  */
 
 /**
- * An action. `turn` and `phase` are the Moment the button was drawn at; each type adds its
- * own fields. Types so far:
+ * An action. `turn`, `phase` and `allPlay` are the Moment the button was drawn at; each type
+ * adds its own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
  * - `draw-teams` and `start-match` (host).
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
- *   Performer.
+ *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
+ *   `mark-wrong` says that nobody did.
  * - `roll-movement` (player): from anyone in the Team that got it right.
  * - `end-time` (clock): sent when `turn.endsAt` is reached.
  *
- * @typedef {{type: string, actor: Actor, turn: number, phase: string}} Action
+ * @typedef {{type: string, actor: Actor, turn: number, phase: string,
+ *   allPlay: boolean}} Action
  */
 
 /**
@@ -103,7 +105,7 @@ export function applyAction(state, action, context) {
   const moment = currentMoment(state);
   const isInPhase =
     action.phase === moment.phase || rule.acceptsLate?.(action.phase, moment.phase);
-  if (action.turn !== moment.turn || !isInPhase) {
+  if (action.turn !== moment.turn || action.allPlay !== moment.allPlay || !isInPhase) {
     return { accepted: false, reason: 'stale', state };
   }
 

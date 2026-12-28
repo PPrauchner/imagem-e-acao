@@ -84,16 +84,19 @@ function endTime(state) {
 }
 
 /**
- * The Turn goes on until the Team rolls the movement die.
+ * The Turn goes on until the Team that got it right rolls the movement die. In "Todos jogam"
+ * the action says which Team was the first one.
  *
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If it is not the Performer with the time running or up.
+ * @throws {Refusal} If it is not the Performer with the time running or up, or if the Team is
+ *   missing in "Todos jogam".
  */
 function markCorrect(state, action) {
   requirePerformer(state, action, [TURN_PHASES.TIME_RUNNING, TURN_PHASES.AWAITING_RESULT]);
-  const marked = revealCard(state, true);
+  const { allPlay, teamId } = state.turn;
+  const marked = revealCard(state, allPlay ? findTeamId(state, action.teamId) : teamId);
   return { ...marked, turn: { ...marked.turn, phase: TURN_PHASES.AWAITING_MOVEMENT_ROLL } };
 }
 
@@ -105,12 +108,28 @@ function markCorrect(state, action) {
  */
 function markWrong(state, action) {
   requirePerformer(state, action, [TURN_PHASES.AWAITING_RESULT]);
-  return finishTurn(revealCard(state, false));
+  return finishTurn(revealCard(state, null));
 }
 
-/** Marks the result, after which the Card is no longer secret. */
-function revealCard(state, correct) {
-  const { teamId, category, card } = state.turn;
+/** Checks what the phone sent. */
+function findTeamId({ teams }, sentId) {
+  const team = teams.find(({ id }) => id === sentId);
+  if (!team) throw new Refusal('Diga qual Equipe acertou primeiro.');
+  return team.id;
+}
+
+/**
+ * Marks the result, after which the Card is no longer secret.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {string | null} correctTeamId - Null when nobody got it right.
+ * @returns {import('./state.js').GameState}
+ */
+function revealCard(state, correctTeamId) {
+  const { allPlay, category, card } = state.turn;
+  const correct = correctTeamId !== null;
+  // In "Todos jogam" nobody got it wrong: every Team was guessing.
+  const teamId = correct || allPlay ? correctTeamId : state.turn.teamId;
   return {
     ...state,
     turn: { ...state.turn, category: null, card: null, endsAt: null },
@@ -119,8 +138,8 @@ function revealCard(state, correct) {
 }
 
 /**
- * Moves the Pawn, with the effect of the Space it stops at, and ends the Match at once if it
- * reaches the finish. The first roll counts: by the next one, the phase is already another.
+ * Moves the Pawn of the Team that got it right, with the effect of the Space it stops at, and
+ * ends the Match at once if it reaches the finish. The first roll counts: by the next one, the phase is already another.
  *
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
@@ -129,28 +148,49 @@ function revealCard(state, correct) {
  * @throws {Refusal} If it is not time to roll or the Player is not in the Team that advances.
  */
 function rollMovement(state, action, { random }) {
-  const { teamId, phase } = state.turn;
+  const { phase, allPlay } = state.turn;
   if (phase !== TURN_PHASES.AWAITING_MOVEMENT_ROLL) {
     throw new Refusal('O Dado de movimento só é lançado depois de um acerto.');
   }
+  const { teamId } = state.lastResult;
   const mover = state.teams.find(({ id }) => id === teamId);
   if (!mover.playerIds.includes(action.actor.playerId)) {
     throw new Refusal('Só a Equipe que acertou lança o Dado de movimento.');
   }
 
   const movementRoll = rollDie(random);
-  const { team: moved, effect } = movePawn(mover, movementRoll);
-  return finishTurn({
+  const { team: moved, effect: landedOn } = movePawn(mover, movementRoll);
+  // In "Todos jogam", its own kind of Space does nothing: one challenge never opens another.
+  const effect = allPlay && landedOn?.type === 'all-play' ? null : landedOn;
+  const advanced = {
     ...state,
     teams: state.teams.map((team) => (team.id === teamId ? moved : team)),
     lastResult: { ...state.lastResult, movementRoll, effect },
-  });
+  };
+  return effect?.type === 'all-play' ? openAllPlay(advanced) : finishTurn(advanced);
+}
+
+/** Starts "Todos jogam" at once, with the next Performer of the Team that landed on it. */
+function openAllPlay(state) {
+  const { teamId } = state.turn;
+  const teams = rotatePerformer(state.teams, teamId);
+  const { playerIds } = teams.find(({ id }) => id === teamId);
+  return {
+    ...state,
+    teams,
+    turn: {
+      ...state.turn,
+      phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
+      allPlay: true,
+      performerId: playerIds[0],
+    },
+  };
 }
 
 /** Either the Match is over or it already shows who is next. */
 function finishTurn(state) {
   const { teamId, number } = state.turn;
-  const teams = state.teams.map((team) => (team.id === teamId ? rotatePerformer(team) : team));
+  const teams = rotatePerformer(state.teams, teamId);
   const winner = teams.find(hasFinished);
   if (winner) {
     return {
@@ -168,15 +208,20 @@ function finishTurn(state) {
     turn: {
       ...state.turn,
       phase: TURN_PHASES.TURN_DONE,
+      allPlay: false,
       teamId: next.id,
       performerId: next.playerIds[0],
     },
   };
 }
 
-function rotatePerformer(team) {
-  const [performerId, ...others] = team.playerIds;
-  return { ...team, playerIds: [...others, performerId] };
+/** Who acted goes to the end of the order of their Team. */
+function rotatePerformer(teams, teamId) {
+  return teams.map((team) => {
+    if (team.id !== teamId) return team;
+    const [performerId, ...others] = team.playerIds;
+    return { ...team, playerIds: [...others, performerId] };
+  });
 }
 
 /** An "Acertaram!" tapped as the time ran out: the guess was made in time. */

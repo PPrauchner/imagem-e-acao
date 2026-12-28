@@ -58,6 +58,7 @@ function startMatch(state, action, { random }) {
     turn: {
       number: state.turn.number + 1,
       phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
+      allPlay: false,
       teamId: teams[0].id,
       performerId: teams[0].playerIds[0],
       category: null,
