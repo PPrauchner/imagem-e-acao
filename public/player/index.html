@@ -19,6 +19,23 @@
         <p id="turn-performer" class="turn-banner__performer"></p>
       </section>
 
+      <section id="performer-panel" class="performer-panel" hidden>
+        <button id="wrong-button" class="big-button big-button--wrong" type="button">Errou</button>
+        <div class="performer-panel__status">
+          <h2 id="performer-category"></h2>
+          <p id="performer-clock" class="performer-panel__clock" role="timer" hidden></p>
+          <p id="time-up" class="performer-panel__clock" role="status" hidden>Tempo esgotado!</p>
+        </div>
+        <button id="roll-button" class="big-button performer-panel__stage" type="button">
+          Lançar o Dado de categoria
+        </button>
+        <button id="card" class="secret-card performer-panel__stage" type="button" hidden></button>
+        <p>Não fale, não faça sons e não aponte para objetos.</p>
+        <button id="start-button" class="big-button" type="button">Iniciar</button>
+        <button id="correct-button" class="big-button" type="button">Acertaram!</button>
+        <p id="performer-error" class="performer-panel__error" role="alert"></p>
+      </section>
+
       <!-- Both sections wait for the first view, which says whether this phone has joined. -->
       <form id="join-form" class="join-form" hidden>
         <label for="join-name">Seu nome</label>

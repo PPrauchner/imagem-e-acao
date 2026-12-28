@@ -4,9 +4,11 @@ import { drawTeams } from '/common/teams.js';
 import { drawTurnBanner } from '/common/turn-banner.js';
 import { drawArrivals } from './arrivals.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
+import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
   drawTurnBanner(view);
+  drawTurnStage(view);
   drawArrivals(view);
   drawTeams(view);
   drawHostControls(view);

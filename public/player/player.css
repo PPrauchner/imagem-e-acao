@@ -79,3 +79,74 @@
 .turn-banner {
   font-size: 1.25rem;
 }
+
+/* ==========================================================================
+   Performer: every row keeps its height, so that no button changes position,
+   and all of them fit a small phone without scrolling
+   ========================================================================== */
+.phone:has(.performer-panel:not([hidden])) {
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+}
+
+.phone:has(.performer-panel:not([hidden])) h1 {
+  display: none;
+}
+
+.performer-panel {
+  display: grid;
+  gap: var(--space-sm);
+  text-align: center;
+}
+
+.performer-panel__status {
+  display: grid;
+  align-content: center;
+  min-height: 5rem;
+}
+
+.performer-panel__clock {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.performer-panel__stage {
+  min-height: 7.5rem;
+}
+
+.performer-panel__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.secret-card {
+  padding: var(--space-md);
+  border: 0.25rem dashed var(--color-accent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  /* A held finger must neither scroll the page nor select the text. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.secret-card--open {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.big-button--wrong {
+  background: var(--color-error);
+  color: var(--color-surface);
+}
+
+.big-button--absent {
+  visibility: hidden;
+}

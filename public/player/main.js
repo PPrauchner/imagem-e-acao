@@ -5,16 +5,19 @@ import { drawTurnBanner } from '/common/turn-banner.js';
 import { loadToken, saveToken } from './identity.js';
 import { drawJoinForm, listenToJoinForm } from './join-form.js';
 import { drawLobby } from './lobby.js';
+import { drawPerformerPanel, listenToPerformerPanel } from './performer-panel.js';
 
 function draw(view) {
   drawJoinForm(view);
   drawTurnBanner(view);
+  drawPerformerPanel(view);
   drawLobby(view);
   drawTeams(view);
 }
 
 let disconnect = receiveViews(loadToken(), draw);
 
+listenToPerformerPanel();
 listenToJoinForm((token) => {
   saveToken(token);
   disconnect();

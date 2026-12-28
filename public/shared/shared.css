@@ -43,6 +43,37 @@
 }
 
 /* ==========================================================================
+   Turn in progress and the last Card
+   ========================================================================== */
+.turn-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4vw;
+  font-size: 3vw;
+}
+
+.turn-stage__clock {
+  font-size: 6vw;
+  font-weight: 800;
+}
+
+.last-result {
+  padding: 0.75em;
+  border: 0.25em solid var(--color-team);
+  border-radius: var(--radius);
+  font-size: 2.5vw;
+  text-align: center;
+}
+
+.last-result__card {
+  font-size: 2em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
    Host controls
    ========================================================================== */
 .host-controls {
