@@ -103,6 +103,20 @@ function draw() {
   drawRemoveButtons();
   drawTeamsAndTurn();
   drawTurn();
+  drawResultControls();
+}
+
+/**
+ * Lets the Anfitrião mark from the notebook: "Acertaram!" or end as wrong while the
+ * time runs, "Acertou" or "Errou" once it is up. "Errou" sits apart from "Acertaram!",
+ * so a late tap doesn't mark an error.
+ */
+function drawResultControls() {
+  const { phase } = view.stamp;
+  const timeUp = phase === 'awaitingResult';
+  document.getElementById('result-controls').hidden = view.match.phase !== 'playing' || (phase !== 'timerRunning' && !timeUp);
+  document.getElementById('host-mark-correct').textContent = timeUp ? 'Acertou' : 'Acertaram!';
+  document.getElementById('host-mark-wrong').textContent = timeUp ? 'Errou' : 'Encerrar como erro';
 }
 
 /** Shows the Categoria, the time and the Carta revealed after the result. */
