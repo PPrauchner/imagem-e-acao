@@ -102,3 +102,39 @@ test('only the notebook marks for the Anfitrião, and ends as wrong with the tim
   assert.equal(late.accepted, false, 'the first mark counts');
   screen.close();
 });
+
+test('after the swap, only the new Atuante gets the new Carta; the Anfitrião controls come only from the notebook', async (t) => {
+  const cards = Object.fromEntries(CATEGORIES.map((category) => [category, [`Segredo de ${category}`, `Outro de ${category}`]]));
+  const server = await startServer({ port: 0, random: () => 0, cards });
+  t.after(() => server.close());
+  const { screen, ids, view } = await startedMatch(server.url);
+  const first = view.turn.performerId;
+  const team = view.teams.find(({ id }) => id === view.turn.teamId);
+  const substitute = team.playerIds.find((id) => id !== first);
+  const replaced = await connect(server.url, first);
+  const newPerformer = await connect(server.url, substitute);
+  await replaced.next();
+  await newPerformer.next();
+  await send(server.url, { type: 'rollCategory', playerId: first, ...view.stamp });
+  const dealt = await screen.next();
+
+  for (const type of ['swapPerformer', 'skipTurn', 'markAbsent', 'markPresent']) {
+    const answer = await send(server.url, { type, playerId: substitute, ...dealt.stamp });
+    assert.equal(answer.accepted, false, `${type} from a phone`);
+  }
+  assert.equal((await sendAsHost(server.url, { type: 'swapPerformer', playerId: substitute, ...dealt.stamp })).accepted, true);
+  const forNew = await until(newPerformer, (seen) => seen.turn.performerId === substitute);
+  const forReplaced = await until(replaced, (seen) => seen.turn.performerId === substitute);
+  assert.equal(forNew.turn.card, 'Outro de Pessoa ou animal');
+  assert.ok(!JSON.stringify(forReplaced).includes('Outro'), 'the replaced Atuante no longer gets the Carta');
+
+  const swapped = await screen.next();
+  assert.equal((await sendAsHost(server.url, { type: 'markAbsent', playerId: ids.at(-1), ...swapped.stamp })).accepted, true);
+  const marked = await screen.next();
+  assert.equal(marked.players.find(({ id }) => id === ids.at(-1)).absent, true, 'the absence goes to the pages');
+  assert.equal((await sendAsHost(server.url, { type: 'skipTurn', ...marked.stamp })).accepted, true);
+  assert.equal((await screen.next()).stamp.phase, 'turnDone');
+  replaced.close();
+  newPerformer.close();
+  screen.close();
+});

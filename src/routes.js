@@ -10,7 +10,8 @@ import { qrSvg } from './qrcode.js';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 10_000;
 
-const HOST_ACTIONS = new Set(['end', 'restart', 'resume', 'remove', 'drawTeams', 'start', 'hostMarkCorrect', 'hostMarkWrong']);
+const HOST_ACTIONS = new Set(['end', 'restart', 'resume', 'remove', 'drawTeams', 'start', 'hostMarkCorrect', 'hostMarkWrong',
+  'swapPerformer', 'skipTurn', 'markAbsent', 'markPresent']);
 /** Actions only the server itself takes, never accepted from a page. */
 const SERVER_ACTIONS = new Set(['timeUp']);
 const NAMED_ACTIONS = new Set(['join', 'rename']);
