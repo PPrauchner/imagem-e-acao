@@ -274,6 +274,19 @@ function mark(state, correct) {
 }
 
 /**
+ * Brings a Partida saved by a server that stopped back to a state that can go
+ * on. With the time running, nobody knows how the mime went on meanwhile, so
+ * the Turno goes back to the Carta dealt: same Carta, full time, waiting for "Iniciar".
+ *
+ * @param {GameState} state - The saved state.
+ * @returns {GameState} The state to continue from.
+ */
+export function recoverAfterRestart(state) {
+  if (state.turn.phase !== 'timerRunning') return state;
+  return { ...state, turn: { ...state.turn, phase: 'cardDealt', endsAt: null } };
+}
+
+/**
  * Tells why the Partida can't start yet.
  *
  * @param {GameState} state - The state in setup.

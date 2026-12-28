@@ -6,7 +6,9 @@
 import { createServer } from 'node:http';
 import { networkInterfaces as systemInterfaces } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { createState, applyAction, isNameInUse, stampOf, TURN_DURATIONS } from './game.js';
+import {
+  createState, applyAction, isNameInUse, stampOf, recoverAfterRestart, TURN_DURATIONS,
+} from './game.js';
 import { viewFor } from './view.js';
 import { createEventHub } from './events.js';
 import { createRoutes } from './routes.js';
@@ -39,7 +41,8 @@ import { playerLinks } from './network.js';
  */
 
 /**
- * Starts the game server. Opening with a saved Partida, every action but the
+ * Starts the game server. A saved Partida whose time was running comes back to
+ * the Carta dealt, with full time. Opening with a saved Partida, every action but the
  * Anfitrião's "Continuar" (`resume`) and "Começar do zero" (`restart`) waits
  * for that choice; meanwhile the phones already see their saved places.
  *
@@ -51,7 +54,7 @@ export async function startServer({
   random = Math.random, cards = null, durations = TURN_DURATIONS, now = Date.now,
 } = {}) {
   const saved = saveFile ? loadSaved(saveFile) : { state: null, notice: null };
-  let current = saved.state ?? state;
+  let current = saved.state ? recoverAfterRestart(saved.state) : state;
   let resumeChoice = saved.state !== null;
   const { notice } = saved;
   const hub = createEventHub((playerId) => viewFor(current, playerId, { resumeChoice, notice, now: now() }));
