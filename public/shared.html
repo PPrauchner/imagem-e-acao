@@ -9,9 +9,21 @@
 <body class="shared">
   <main>
     <h1>Imagem &amp; Ação</h1>
+    <p id="notice" class="notice" hidden></p>
+    <section id="resume" hidden>
+      <p>Há uma Partida salva.</p>
+      <button type="button" data-action="resume">Continuar</button>
+      <button type="button" data-action="restart">Começar do zero</button>
+    </section>
+    <p id="finished" hidden>Partida encerrada.</p>
     <p>Entre pelo celular em <strong id="address"></strong></p>
     <h2>Quem já entrou</h2>
     <ul id="players"></ul>
+    <details id="host-panel" class="host-panel">
+      <summary>Controles do Anfitrião</summary>
+      <button type="button" data-action="end" data-confirm="Encerrar a Partida?">Encerrar partida</button>
+      <button type="button" data-action="restart" data-confirm="Apagar a Partida e começar do zero?">Começar do zero</button>
+    </details>
   </main>
   <script type="module" src="/static/shared.js"></script>
 </body>

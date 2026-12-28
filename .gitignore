@@ -1,1 +1,3 @@
 node_modules/
+# Partida gravada em disco, com o temporário e as cópias ilegíveis
+partida.json*

@@ -46,5 +46,9 @@ function draw() {
   form.hidden = Boolean(view.me);
   me.hidden = !view.me;
   me.textContent = view.me ? `Você é ${view.me.name}` : '';
+  const status = document.getElementById('status');
+  status.textContent = view.resumeChoice ? 'Aguardando o Anfitrião continuar a Partida.'
+    : view.match.phase === 'finished' ? 'Partida encerrada.' : '';
+  status.hidden = !status.textContent;
   drawPlayers(document.getElementById('players'), view.players);
 }
