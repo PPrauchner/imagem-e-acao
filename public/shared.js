@@ -10,6 +10,7 @@ import { chooseLink } from '/static/address-choice.js';
 import { drawTeams, whoseTurn } from '/static/teams-list.js';
 import { secondsLeft, timeRanOut } from '/static/countdown.js';
 import { createAlarm } from '/static/alarm.js';
+import { drawBoard, finalStandings } from '/static/board.js';
 
 const CHOSEN_LINK_KEY = 'chosenLink';
 
@@ -105,6 +106,30 @@ function draw() {
   drawTurn();
   drawResultControls();
   drawTurnControls();
+  drawBoardAndWinner();
+}
+
+/** Shows the Tabuleiro once the Partida started and, when an Equipe reached the chegada, the winner. */
+function drawBoardAndWinner() {
+  const board = document.getElementById('board');
+  board.hidden = view.match.phase === 'setup';
+  if (!board.hidden) drawBoard(board, view);
+  const waiting = document.getElementById('awaiting-movement');
+  const team = view.teams.find(({ id }) => id === view.turn?.teamId);
+  waiting.hidden = view.match.phase !== 'playing' || view.stamp.phase !== 'awaitingMovementRoll';
+  waiting.textContent = team ? `Equipe ${team.name}: lancem o Dado de movimento` : '';
+  waiting.style.borderColor = team?.color ?? '';
+  const winner = view.teams.find(({ id }) => id === view.match.winnerId);
+  document.getElementById('winner').hidden = !winner;
+  if (!winner) return;
+  const name = document.getElementById('winner-name');
+  name.textContent = `A Equipe ${winner.name} venceu!`;
+  name.style.borderColor = winner.color;
+  document.getElementById('standings').replaceChildren(...finalStandings(view).map((line) => {
+    const item = document.createElement('li');
+    item.textContent = line;
+    return item;
+  }));
 }
 
 /**
@@ -170,7 +195,8 @@ function drawTurn() {
   enableSound.hidden = alarm.enabled();
   const result = document.getElementById('last-result');
   result.hidden = !lastResult;
-  result.textContent = lastResult ? `A Carta era: ${lastResult.card} — ${lastResult.correct ? 'acertaram!' : 'erraram.'}` : '';
+  const roll = lastResult?.roll ? ` Dado de movimento: ${lastResult.roll}.` : '';
+  result.textContent = lastResult ? `A Carta era: ${lastResult.card} — ${lastResult.correct ? 'acertaram!' : 'erraram.'}${roll}` : '';
   drawTime();
 }
 

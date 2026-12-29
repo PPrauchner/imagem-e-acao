@@ -119,12 +119,18 @@ function draw() {
   if (wasHidden && !renameForm.hidden) renameForm.elements.name.value = view.me.name;
   const status = document.getElementById('status');
   status.textContent = view.resumeChoice ? 'Aguardando o Anfitrião continuar a Partida.'
-    : view.match.phase === 'finished' ? 'Partida encerrada.' : '';
+    : view.match.phase === 'finished' ? finishedText() : '';
   status.hidden = !status.textContent;
   drawPlayers(document.getElementById('players'), view.players);
   drawTeams(document.getElementById('teams'), view);
   drawMyTeamAndTurn();
   drawTurn();
+}
+
+/** @returns {string} How the Partida ended, with the winner when an Equipe reached the chegada. */
+function finishedText() {
+  const winner = view.teams.find(({ id }) => id === view.match.winnerId);
+  return winner ? `Partida encerrada: a Equipe ${winner.name} venceu!` : 'Partida encerrada.';
 }
 
 /** Shows the Turno: the Atuante's buttons and Carta, the Categoria and the time to everybody. */
@@ -151,6 +157,7 @@ function drawTurn() {
   markCorrect.textContent = phase === 'awaitingResult' ? 'Acertou' : 'Acertaram!';
   show('mark-wrong', acting && phase === 'awaitingResult');
   show('time-up', acting && phase === 'awaitingResult');
+  show('roll-movement', view.me?.teamId === turn.teamId && phase === 'awaitingMovementRoll');
   drawTime();
 }
 
