@@ -89,7 +89,9 @@ export const TURN_PHASES = Object.freeze({
  * How the game was right before the last result was marked, to mark it again with the right
  * value. The Cards used since then stay used, so they are not here.
  *
- * @typedef {Pick<GameState, 'match' | 'turn' | 'teams'>} Correction
+ * @typedef {Pick<GameState, 'match' | 'turn' | 'teams'> & {spentPerformerId?: string}} Correction
+ *   `spentPerformerId` is only there after a Player changed Teams since the marking: `teams` then
+ *   has who is in each Team now, and this Performer has already gone to the end of the order.
  */
 
 /**

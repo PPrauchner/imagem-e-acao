@@ -54,7 +54,7 @@ function skipTurn(state) {
   if (turn.phase === null) throw new Refusal('Só dá para pular a vez durante a Partida.');
   // The next Turn was only called: the phase will not change, so the number tells it was skipped.
   const number = turn.phase === TURN_PHASES.TURN_DONE ? turn.number + 1 : turn.number;
-  return finishTurn({ ...state, turn: { ...clearCard(turn), number }, correction: null });
+  return { ...finishTurn({ ...state, turn: { ...clearCard(turn), number } }), correction: null };
 }
 
 /** @type {Record<string, import('./game.js').ActionRule>} */

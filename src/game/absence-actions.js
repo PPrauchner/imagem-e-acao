@@ -36,8 +36,11 @@ function requirePlayer({ players }, playerId) {
 /**
  * Calls someone else when who was called can no longer play, as long as the category die was
  * not rolled. Later than that, it is up to the Host to change the Performer or skip the Turn.
+ *
+ * @param {import('./state.js').GameState} state - After someone became absent or changed Teams.
+ * @returns {import('./state.js').GameState}
  */
-function callAgain(state) {
+export function callAgain(state) {
   const { turn, teams } = state;
   if (![TURN_PHASES.AWAITING_CATEGORY_ROLL, TURN_PHASES.TURN_DONE].includes(turn.phase)) {
     return state;

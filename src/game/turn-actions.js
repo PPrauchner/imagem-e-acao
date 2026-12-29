@@ -280,7 +280,7 @@ export function moveWinner(state, movementRoll) {
  */
 function openAllPlay(state) {
   const { teamId } = state.turn;
-  const teams = rotatePerformer(state.teams, state.turn);
+  const teams = rotatePerformer(state);
   return {
     ...state,
     teams,
@@ -301,7 +301,7 @@ function openAllPlay(state) {
  */
 export function finishTurn(state) {
   const { teamId, number } = state.turn;
-  const teams = rotatePerformer(state.teams, state.turn);
+  const teams = rotatePerformer(state);
   const winner = teams.find((team) => hasFinished(team, state.boardSize));
   if (winner) {
     return {
@@ -327,9 +327,11 @@ export function finishTurn(state) {
 
 /**
  * Who acted goes to the end of the order of their Team. They may not be the first in it: those
- * ahead of them, absent or replaced, keep their place.
+ * ahead of them, absent or replaced, keep their place. Nothing changes when a correction
+ * started from an order in which they had already gone to the end.
  */
-function rotatePerformer(teams, { teamId, performerId }) {
+function rotatePerformer({ teams, turn: { teamId, performerId }, correction }) {
+  if (correction?.spentPerformerId === performerId) return teams;
   return teams.map((team) => {
     if (team.id !== teamId) return team;
     const others = team.playerIds.filter((id) => id !== performerId);

@@ -40,6 +40,8 @@ import { turnControlActions } from './turn-control-actions.js';
  * - `set-free-choice` (host): `enabled`, whether Players choose their Teams, before the Match
  *   starts.
  * - `choose-team` (player): their own `teamId`, with the free choice on, before the Match starts.
+ * - `move-player` (host): `playerId` to the Team `teamId`, before the Match starts or between
+ *   Turns.
  * - `draw-teams` and `start-match` (host).
  * - `start-rematch` (host): once the Match is over, back to the preparation.
  * - `end-match` (host): during the Match, which then has no winner.
