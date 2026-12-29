@@ -51,6 +51,17 @@
         <p id="time-up" class="turn-stage__clock" role="status" hidden>Tempo esgotado!</p>
       </section>
 
+      <section id="result-panel" class="result-panel" aria-label="Marcar o resultado" hidden>
+        <button id="host-correct-button" class="host-button" type="button"></button>
+        <div id="host-first-team" class="result-panel__teams" role="group"
+          aria-labelledby="host-first-team-label" hidden>
+          <p id="host-first-team-label">Quem acertou primeiro?</p>
+          <div id="host-first-team-buttons" class="result-panel__teams"></div>
+        </div>
+        <button id="host-wrong-button" class="host-button result-panel__wrong" type="button"></button>
+        <p id="result-error" class="host-controls__error" role="alert"></p>
+      </section>
+
       <section id="last-result" class="last-result" aria-live="polite" hidden>
         <p id="last-outcome"></p>
         <p id="last-category" class="last-result__category"></p>

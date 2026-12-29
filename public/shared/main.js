@@ -12,6 +12,7 @@ import { drawHostControls, listenToHostControls } from './host-controls.js';
 import { drawHostPanel, listenToHostPanel } from './host-panel.js';
 import { drawRematch, listenToRematch } from './rematch.js';
 import { drawRemoval } from './removal.js';
+import { drawResultPanel, listenToResultPanel } from './result-panel.js';
 import { drawResumeChoice, listenToResumeChoice } from './resume-choice.js';
 import { drawTurnStage } from './turn-stage.js';
 
@@ -23,6 +24,7 @@ function draw(view) {
   drawBoard(view);
   drawTurnBanner(view);
   drawTurnStage(view);
+  drawResultPanel(view);
   drawArrivals(view);
   drawTeams(view);
   drawHostPanel(view);
@@ -36,5 +38,6 @@ listenToResumeChoice();
 listenToHostPanel();
 listenToHostControls();
 listenToRematch();
+listenToResultPanel();
 listenToExitControls();
 receiveViews(null, draw);
