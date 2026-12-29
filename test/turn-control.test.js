@@ -189,6 +189,12 @@ test('the absence goes on in the rematch, which does not call who left', () => {
   assert.deepEqual(called(again), ['t2', 'p3']);
 });
 
+test('removing who was absent leaves no absence to undo', () => {
+  const absent = host(host(started(), 'mark-absent', { playerId: 'p4' }), 'end-match');
+  const removed = host(host(absent, 'start-rematch'), 'remove-player', { playerId: 'p4' });
+  assert.deepEqual(removed.absentPlayerIds, []);
+});
+
 const replace = (state, playerId) => host(state, 'swap-performer', { playerId });
 
 test('before the category roll, the Host only changes who acts', () => {

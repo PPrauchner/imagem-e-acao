@@ -126,6 +126,7 @@ function removePlayer(state, { playerId }) {
   return settleTeams({
     ...state,
     players: state.players.filter(({ id }) => id !== playerId),
+    absentPlayerIds: state.absentPlayerIds.filter((id) => id !== playerId),
     teams: state.teams.map((team) => ({
       ...team,
       playerIds: team.playerIds.filter((id) => id !== playerId),
