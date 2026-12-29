@@ -106,20 +106,31 @@ test('the end of the time is saved', async (t) => {
   assert.equal(saved(saveFile).turn.phase, 'awaiting-result');
 });
 
-test('a game closed with the time running does not get stuck after "Continuar"', async (t) => {
-  const saveFile = tempSaveFile(t);
-  const { server } = await playUntilTimeRuns(t, { saveFile });
-  await server.close();
-  const state = saved(saveFile);
-  state.turn.endsAt = Date.now() - 1;
-  writeFileSync(saveFile, JSON.stringify(state));
+for (const [when, endsIn] of [['running', 30_000], ['already up', -1]]) {
+  test(`after a fall with the time ${when}, "Continuar" deals the same Card again`, async (t) => {
+    const saveFile = tempSaveFile(t);
+    const { server, tokens, performerId, headers } = await playUntilTimeRuns(t, { saveFile });
+    const { card } = (await viewOf(t, server, tokens[performerId])).turn;
+    await server.close();
+    const state = saved(saveFile);
+    state.turn.endsAt = Date.now() + endsIn;
+    writeFileSync(saveFile, JSON.stringify(state));
 
-  const again = await start(t, { saveFile });
-  const sharedScreen = await connect(t, again);
-  const { moment } = await sharedScreen.next();
-  assert.equal((await again.actAsHost({ type: 'resume-match', ...moment })).status, 200);
-  while ((await sharedScreen.next()).moment.phase === 'time-running');
-});
+    const again = await start(t, { saveFile });
+    const phone = await connect(t, again, tokens[performerId]);
+    const { moment } = await phone.next();
+    assert.equal((await again.actAsHost({ type: 'resume-match', ...moment })).status, 200);
+    const resumed = await phone.next();
+    assert.deepEqual(resumed.moment, { turn: 1, phase: 'card-dealt', allPlay: false });
+    assert.deepEqual([resumed.turn.card, resumed.turn.remaining], [card, null]);
+    assert.equal(saved(saveFile).turn.phase, 'card-dealt');
+
+    // "Iniciar" gives the full time again, and not what was left.
+    await again.act({ type: 'start-time', ...resumed.moment }, { headers });
+    const { remaining } = (await phone.next()).turn;
+    assert.ok(remaining > 55_000, `${remaining} ms left`);
+  });
+}
 
 test('an unreadable file starts the game from scratch, with a notice until the Match', async (t) => {
   const saveFile = tempSaveFile(t);

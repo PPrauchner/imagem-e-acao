@@ -139,13 +139,15 @@ function startOver(state) {
 
 /**
  * The Host goes on with a saved game, which is already the state. The server only takes it
- * while that choice is open.
+ * while that choice is open. If the game fell with the time running, nobody knows how much of
+ * it was played, so the Performer gets the same Card again and the full time at "Iniciar".
  *
  * @param {import('./state.js').GameState} state
  * @returns {import('./state.js').GameState}
  */
 function resumeMatch(state) {
-  return state;
+  if (state.turn.phase !== TURN_PHASES.TIME_RUNNING) return state;
+  return { ...state, turn: { ...state.turn, phase: TURN_PHASES.CARD_DEALT, endsAt: null } };
 }
 
 /** @type {Record<string, import('./game.js').ActionRule>} */
