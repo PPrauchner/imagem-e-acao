@@ -95,8 +95,9 @@ export const BOARD_SPACES = 20;
  * The whole state of the Partida. Plain JSON, so it can be saved and restored.
  *
  * @typedef {Object} GameState
- * @property {{ phase: MatchPhase, winnerId?: string }} match - `winnerId` is the Equipe that
- *   reached the chegada, once the Partida ends that way.
+ * @property {{ phase: MatchPhase, physicalDice?: boolean, winnerId?: string }} match - `physicalDice`:
+ *   the rolls are made with a real die on the table and their face told in the game; off by
+ *   default. `winnerId` is the Equipe that reached the chegada, once the Partida ends that way.
  * @property {Turn} turn
  * @property {Player[]} players
  * @property {Team[]} teams - In playing order, drawn at the start.
@@ -129,9 +130,10 @@ export const BOARD_SPACES = 20;
  * - `{ type: 'end' }` — the Anfitrião ends the Partida, in any phase.
  * - `{ type: 'restart' }` — the Anfitrião starts from scratch: a new Partida in
  *   setup, with nobody registered.
+ * - `{ type: 'setPhysicalDice', enabled }` — the Anfitrião turns the Dado físico on or off, in setup.
  * - `{ type: 'drawTeams' }` — the Anfitrião draws the Equipes, in setup, as often as wanted.
  * - `{ type: 'start' }` — the Anfitrião starts the Partida, unless `startBlocker` tells why not.
- * - `{ type: 'rollCategory', playerId }` — the Atuante rolls the Dado de categoria and gets
+ * - `{ type: 'rollCategory', playerId, face? }` — the Atuante rolls the Dado de categoria and gets
  *   a Carta; after a done Turno, it opens the next one.
  * - `{ type: 'swapCard', playerId }` — the Atuante swaps the Carta for another of the same
  *   Categoria, before "Iniciar" and once per Turno; the one swapped counts as used.
@@ -140,7 +142,7 @@ export const BOARD_SPACES = 20;
  * - `{ type: 'markCorrect', playerId }` — "Acertaram!" while running, or "Acertou" once up.
  *   One drawn while running that arrives just after the time is up still counts.
  * - `{ type: 'markWrong', playerId }` — "Errou", once the time is up.
- * - `{ type: 'rollMovement', playerId }` — after a correct result, any Jogador of the Equipe
+ * - `{ type: 'rollMovement', playerId, face? }` — after a correct result, any Jogador of the Equipe
  *   that advances rolls the Dado de movimento; the first roll counts. Reaching the chegada
  *   ends the Partida at once.
  * - `{ type: 'hostMarkCorrect' }` — the Anfitrião marks "Acertaram!" / "Acertou" from the
@@ -155,11 +157,15 @@ export const BOARD_SPACES = 20;
  *   for another of the same Categoria, with full time, waiting for "Iniciar".
  * - `{ type: 'skipTurn' }` — the Anfitrião skips the Turno, in any phase: nothing is marked
  *   and the Atuante spends the vez. A Turno called but not opened yet is skipped too.
+ * With the Dado físico on, both rolls carry the `face` that came out on the table, an
+ * integer from 1 to 6; any other value, or none, has no effect. With it off, luck decides
+ * and a `face` is ignored.
  * Whoever marks first wins: the mark ends the Turno, so the other one arrives with a
  * stale stamp and has no effect.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
  *   | { type: 'remove' | 'markAbsent' | 'markPresent' | 'swapPerformer' | 'rollCategory' | 'rollMovement' | 'swapCard' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
+ *   | { type: 'setPhysicalDice', enabled: boolean }
  *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' | 'hostMarkCorrect' | 'hostMarkWrong'
  *   | 'skipTurn' })} Action
  */
@@ -179,7 +185,7 @@ const TEAM_COLORS = [
  */
 export function createState() {
   return {
-    match: { phase: 'setup' }, turn: { number: 0, phase: null }, players: [], teams: [], reclaimed: null,
+    match: { phase: 'setup', physicalDice: false }, turn: { number: 0, phase: null }, players: [], teams: [], reclaimed: null,
     lastResult: null, usedCards: {},
   };
 }
@@ -214,6 +220,7 @@ export function applyAction(state, action, context = {}) {
   if (action.type === 'end') return end(state);
   if (action.type === 'restart') return createState();
   if (action.type === 'drawTeams') return drawTeams(state, context);
+  if (action.type === 'setPhysicalDice') return setPhysicalDice(state, action.enabled);
   if (action.type === 'start') return start(state, context);
   if (action.type === 'timeUp') return timeUp(state);
   if (state.match.phase !== 'playing') return state;
@@ -223,9 +230,9 @@ export function applyAction(state, action, context = {}) {
   if (action.type === 'markPresent') return setAbsent(state, action.playerId, false);
   if (action.type === 'swapPerformer') return swapPerformer(state, action.playerId, context);
   if (action.type === 'skipTurn') return skipTurn(state);
-  if (action.type === 'rollMovement') return rollMovement(state, action.playerId, context);
+  if (action.type === 'rollMovement') return rollMovement(state, action, context);
   if (action.playerId !== state.turn.performerId) return state;
-  if (action.type === 'rollCategory') return rollCategory(state, context);
+  if (action.type === 'rollCategory') return rollCategory(state, action, context);
   if (action.type === 'swapCard') return swapCard(state, context);
   if (action.type === 'startTimer') return startTimer(state, context);
   if (action.type === 'markCorrect') return mark(state, true);
@@ -234,17 +241,33 @@ export function applyAction(state, action, context = {}) {
 }
 
 /**
+ * The face of a die: told by the phone with the Dado físico on, drawn by luck otherwise.
+ *
+ * @param {GameState} state - The current state.
+ * @param {{ face?: unknown }} action - The roll, with the face told, if any.
+ * @param {() => number} random - Luck.
+ * @returns {number | null} The face, 1 to 6; `null` when the face told is not one.
+ */
+function dieFace(state, { face }, random) {
+  if (!state.match.physicalDice) return Math.floor(random() * 6) + 1;
+  return Number.isInteger(face) && face >= 1 && face <= 6 ? face : null;
+}
+
+/**
  * Rolls the Dado de categoria (face 1 to 6, in `CATEGORIES` order) and deals
  * the Atuante a Carta of it. After a done Turno, opens the next one.
  *
  * @param {GameState} state - The current state.
+ * @param {Action} action - The roll, with the face told when the Dado físico is on.
  * @param {Context} context - Luck, the Baralho and the durations.
  * @returns {GameState} The new state.
  */
-function rollCategory(state, { random, cards, durations = TURN_DURATIONS }) {
+function rollCategory(state, action, { random, cards, durations = TURN_DURATIONS }) {
   const { turn } = state;
   if (!cards || !['awaitingCategoryRoll', 'turnDone'].includes(turn.phase)) return state;
-  const category = CATEGORIES[Math.floor(random() * CATEGORIES.length)];
+  const face = dieFace(state, action, random);
+  if (face === null) return state;
+  const category = CATEGORIES[face - 1];
   const { card, used } = drawCard(cards, state.usedCards ?? {}, category, random);
   return {
     ...state,
@@ -322,15 +345,17 @@ function mark(state, correct) {
  * once, without completing the round; otherwise the Turno is done.
  *
  * @param {GameState} state - The current state.
- * @param {string} playerId - Who rolls: any Jogador of the Equipe that advances.
+ * @param {Action} action - The roll: who rolls, any Jogador of the Equipe that advances, and
+ *   the face told when the Dado físico is on.
  * @param {Context} context - Luck.
  * @returns {GameState} The new state.
  */
-function rollMovement(state, playerId, { random }) {
+function rollMovement(state, action, { random }) {
   const { turn } = state;
   const team = state.teams.find(({ id }) => id === turn.teamId);
-  if (turn.phase !== 'awaitingMovementRoll' || !team.playerIds.includes(playerId)) return state;
-  const roll = Math.floor(random() * 6) + 1;
+  if (turn.phase !== 'awaitingMovementRoll' || !team.playerIds.includes(action.playerId)) return state;
+  const roll = dieFace(state, action, random);
+  if (roll === null) return state;
   const position = (team.position ?? 0) + roll;
   const moved = {
     ...state,
@@ -472,6 +497,18 @@ export function startBlocker(state) {
   if (state.players.some((player) => player.teamId === null)) return 'Há Jogador em "Sem Equipe": sorteie de novo.';
   if (state.teams.some((team) => team.playerIds.length < 2)) return 'Há Equipe com um só Jogador: sorteie de novo.';
   return null;
+}
+
+/**
+ * Turns the Dado físico on or off, in setup only.
+ *
+ * @param {GameState} state - The current state.
+ * @param {unknown} enabled - Whether the rolls are made with a real die.
+ * @returns {GameState} The new state.
+ */
+function setPhysicalDice(state, enabled) {
+  if (state.match.phase !== 'setup' || typeof enabled !== 'boolean' || Boolean(state.match.physicalDice) === enabled) return state;
+  return { ...state, match: { ...state.match, physicalDice: enabled } };
 }
 
 /**
