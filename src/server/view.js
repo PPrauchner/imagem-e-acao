@@ -22,6 +22,7 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  *   back with "Sou eu"; the number grows at each one.
  * @property {import('../game/state.js').Team[]} teams - In playing order once the Match
  *   starts.
+ * @property {string[]} absentPlayerIds - Who the Host marked as absent.
  * @property {string | null} startObstacle - What is missing for the Match to start, as text;
  *   null when it can start or already has.
  * @property {TurnView | null} turn - Whose turn it is; null when no Match is in progress.
@@ -79,6 +80,7 @@ export function buildView(state, playerId, now, { resumeChoice, notice }) {
     players,
     lastClaim: state.lastClaim && { number: state.lastClaim.number, name: state.lastClaim.name },
     teams: state.teams.map(viewTeam),
+    absentPlayerIds: state.absentPlayerIds,
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,
     turn: state.turn.phase && viewTurn(state.turn, playerId, now),
     lastResult: state.lastResult && viewResult(state.lastResult),

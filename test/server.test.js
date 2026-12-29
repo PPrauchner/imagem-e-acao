@@ -64,6 +64,7 @@ test('each connection first receives the complete state', async (t) => {
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
     lastClaim: null,
     teams: [],
+    absentPlayerIds: [],
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
     turn: null,
     lastResult: null,
@@ -315,6 +316,47 @@ test('a swapped Card and the new one reach the Performer only, who is told the s
     assert.equal(view.lastResult.card, own.card);
     assert.doesNotMatch(JSON.stringify(view), /secret-.*-1/);
   }
+});
+
+test('after the Host changes the Performer, only the new one receives the Card', async (t) => {
+  const { server, sharedScreen, performer, others, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  for (const client of [performer, ...others]) await client.next();
+  const { moment, turn, teams } = await sharedScreen.next();
+  const { playerIds } = teams.find(({ id }) => id === turn.teamId);
+  const playerId = playerIds.find((id) => id !== turn.performerId);
+  const swap = { type: 'swap-performer', ...moment, playerId };
+
+  const headers = { 'x-player-token': tokens[playerId] };
+  assert.equal((await server.act(swap, { headers })).status, 403);
+  const received = [await server.actAsHost(swap)];
+  assert.equal(received[0].status, 200);
+  const views = [];
+  for (const client of [sharedScreen, performer, ...others]) views.push(await client.next());
+  for (const view of views) assert.equal(view.turn.performerId, playerId);
+  const own = views.find(({ me }) => me?.id === playerId);
+  assert.match(own.turn.card, /^secret-.*-2$/);
+  received.push(...views.filter((view) => view !== own));
+  assert.doesNotMatch(JSON.stringify(received), /secret-/);
+});
+
+test('every screen receives who is absent, and only the Host marks it or skips the Turn', async (t) => {
+  const { server, sharedScreen, others, tokens } = await startMatch(t);
+  const moment = { turn: 1, phase: 'awaiting-category-roll', allPlay: false };
+  const headers = { 'x-player-token': tokens.p1 };
+  for (const type of ['mark-absent', 'mark-present', 'skip-turn']) {
+    assert.equal((await server.act({ type, ...moment, playerId: 'p2' }, { headers })).status, 403);
+  }
+
+  for (const [type, expected] of [['mark-absent', ['p2']], ['mark-present', []]]) {
+    const answer = await server.actAsHost({ type, ...moment, playerId: 'p2' });
+    assert.equal(answer.status, 200);
+    for (const client of [sharedScreen, ...others]) {
+      assert.deepEqual((await client.next()).absentPlayerIds, expected);
+    }
+  }
+  assert.equal((await server.actAsHost({ type: 'skip-turn', ...moment })).status, 200);
+  assert.equal((await sharedScreen.next()).moment.phase, 'turn-done');
 });
 
 test('the server decides the end of the time, and the screens receive what is left', async (t) => {
