@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/common/teams.css">
     <link rel="stylesheet" href="/common/categories.css">
     <link rel="stylesheet" href="/player/player.css">
+    <link rel="stylesheet" href="/player/side-picker.css">
     <script type="module" src="/player/main.js"></script>
   </head>
   <body>
@@ -37,6 +38,20 @@
           Lançar o Dado de movimento
         </button>
         <p id="movement-error" class="movement-panel__error" role="alert"></p>
+      </section>
+
+      <section id="side-picker" class="side-picker" hidden>
+        <p id="side-question"></p>
+        <div class="side-picker__sides" role="group" aria-labelledby="side-question">
+          <button class="side-picker__side" type="button" data-side="1">1</button>
+          <button class="side-picker__side" type="button" data-side="2">2</button>
+          <button class="side-picker__side" type="button" data-side="3">3</button>
+          <button class="side-picker__side" type="button" data-side="4">4</button>
+          <button class="side-picker__side" type="button" data-side="5">5</button>
+          <button class="side-picker__side" type="button" data-side="6">6</button>
+        </div>
+        <button id="side-confirm" class="big-button" type="button"></button>
+        <p id="side-error" class="side-picker__error" role="alert"></p>
       </section>
 
       <section id="performer-panel" class="performer-panel" hidden>

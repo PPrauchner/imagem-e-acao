@@ -27,8 +27,11 @@ export function drawPerformerPanel(view) {
   const { turn, me } = view;
   const isPerformer = turn !== null && turn.performerId === me?.id;
   moment = view.moment;
-  panel.hidden = !isPerformer || moment.phase === 'awaiting-movement-roll';
   secret = isPerformer ? turn.card : null;
+  // With the Dado físico, `side-picker.js` takes its place until there is a Card.
+  const isRollingPhysicalDie = view.physicalDice && secret === null;
+  panel.hidden =
+    !isPerformer || moment.phase === 'awaiting-movement-roll' || isRollingPhysicalDie;
   error.textContent = '';
 
   const { phase } = moment;

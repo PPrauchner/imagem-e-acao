@@ -9,6 +9,7 @@ import { drawLobby } from './lobby.js';
 import { drawMovementPanel, listenToMovementPanel } from './movement-panel.js';
 import { drawPerformerPanel, listenToPerformerPanel } from './performer-panel.js';
 import { drawRenameForm, listenToRenameForm } from './rename-form.js';
+import { drawSidePicker, listenToSidePicker } from './side-picker.js';
 
 let token = loadToken();
 
@@ -17,6 +18,7 @@ function draw(view) {
   drawVictory(view);
   drawTurnBanner(view);
   drawMovementPanel(view);
+  drawSidePicker(view);
   drawPerformerPanel(view);
   drawLobby(view);
   drawRenameForm(view);
@@ -26,6 +28,7 @@ function draw(view) {
 let disconnect = receiveViews(token, draw);
 
 listenToMovementPanel();
+listenToSidePicker();
 listenToPerformerPanel();
 listenToRenameForm();
 listenToJoinForm((issuedToken) => {

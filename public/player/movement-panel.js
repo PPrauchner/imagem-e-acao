@@ -15,6 +15,8 @@ export function drawMovementPanel(view) {
   const team = teams.find(({ id }) => id === lastResult?.teamId);
   panel.hidden =
     moment.phase !== 'awaiting-movement-roll' || me === null || !team.playerIds.includes(me.id);
+  // With the Dado físico, the number is told in `side-picker.js` instead.
+  button.hidden = view.physicalDice;
   error.textContent = '';
 }
 

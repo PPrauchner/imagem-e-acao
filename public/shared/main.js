@@ -10,6 +10,7 @@ import { drawCorrectionPanel } from './correction-panel.js';
 import { drawExitControls, listenToExitControls } from './exit-controls.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
 import { drawHostPanel, listenToHostPanel } from './host-panel.js';
+import { drawPhysicalDice, listenToPhysicalDice } from './physical-dice.js';
 import { drawRematch, listenToRematch } from './rematch.js';
 import { drawRemoval } from './removal.js';
 import { drawResultPanel, listenToResultPanel } from './result-panel.js';
@@ -32,6 +33,7 @@ function draw(view) {
   drawHostPanel(view);
   drawHostControls(view);
   drawRemoval(view);
+  drawPhysicalDice(view);
   drawCorrectionPanel(view);
   drawExitControls(view);
 }
@@ -39,6 +41,7 @@ function draw(view) {
 listenToResumeChoice();
 listenToHostPanel();
 listenToHostControls();
+listenToPhysicalDice();
 listenToRematch();
 listenToResultPanel();
 listenToExitControls();
