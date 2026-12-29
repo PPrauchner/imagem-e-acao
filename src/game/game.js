@@ -32,6 +32,8 @@ import { turnActions } from './turn-actions.js';
  * - `end-match` (host): during the Match, which then has no winner.
  * - `resume-match` (host): "Continuar", when the server opened with a saved game.
  * - `start-over` (host): at any moment, back to a game nobody has joined.
+ * - `swap-card` (player): only from the Performer, once, between `roll-category` and
+ *   `start-time`.
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
  *   `mark-wrong` says that nobody did.

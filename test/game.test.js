@@ -160,6 +160,7 @@ test('starting the Match draws the order of the Teams and gives the first one th
       performerId: teams[0].playerIds[0],
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     });
     const byId = (one, other) => one.id.localeCompare(other.id);
@@ -318,6 +319,46 @@ test('the time only starts at "Iniciar": 60 seconds, or 90 when it is Difícil',
   }
 });
 
+test('the Performer swaps the Card for another of the same Category, and both count as used', () => {
+  const { accepted, state } = perform(dealtTurn(4), 'swap-card');
+
+  assert.equal(accepted, true);
+  assert.equal(state.turn.phase, 'card-dealt');
+  assert.equal(state.turn.category, 'hard');
+  assert.equal(state.turn.card, 'secret-hard-2');
+  assert.deepEqual(state.usedCards, { hard: ['secret-hard-1', 'secret-hard-2'] });
+});
+
+test('the Card is swapped once, before "Iniciar" and only by the Performer', () => {
+  const dealt = dealtTurn();
+  const { state: swapped } = perform(dealt, 'swap-card');
+  const again = perform(swapped, 'swap-card');
+  assert.equal(again.reason, 'invalid');
+  assert.match(again.message, /já foi trocada/);
+
+  const { state: running } = perform(dealt, 'start-time');
+  assert.equal(perform(startedMatch(), 'swap-card').reason, 'invalid');
+  assert.equal(perform(running, 'swap-card').reason, 'invalid');
+  assert.equal(perform(running, 'swap-card', { phase: 'card-dealt' }).reason, 'stale');
+
+  for (const { id } of dealt.players.filter(({ id }) => id !== dealt.turn.performerId)) {
+    assert.match(perform(dealt, 'swap-card', { playerId: id }).message, /Só quem atua/);
+  }
+});
+
+test('each Turn has a swap of its own, and the result reveals only the Card played', () => {
+  const { state: swapped } = perform(dealtTurn(), 'swap-card');
+  const { state: running } = perform(swapped, 'start-time');
+  const { state: done } = perform(endTime(running).state, 'mark-wrong');
+  assert.equal(done.lastResult.card, 'secret-person-or-animal-2');
+
+  const next = dealtTurn(1, done);
+  assert.equal(next.turn.card, 'secret-person-or-animal-3');
+  const { accepted, state } = perform(next, 'swap-card');
+  assert.equal(accepted, true);
+  assert.equal(state.turn.card, 'secret-person-or-animal-4');
+});
+
 test('the end of the time comes from the clock, not from a phone', () => {
   const { state: running } = perform(dealtTurn(), 'start-time');
   assert.equal(perform(running, 'end-time').reason, 'forbidden');
@@ -372,6 +413,7 @@ test('"Acertaram!" stops the time, reveals the Card and gives the Team the movem
     phase: 'awaiting-movement-roll',
     category: null,
     card: null,
+    cardSwapped: false,
     endsAt: null,
   });
   assert.deepEqual(state.teams.map(({ position }) => position), [0, 0]);
@@ -394,6 +436,7 @@ test('the movement roll moves the Pawn from the start and passes the turn', () =
     performerId: second.playerIds[0],
     category: null,
     card: null,
+    cardSwapped: false,
     endsAt: null,
   });
 });
@@ -528,6 +571,7 @@ test('reaching or passing the finish ends the Match at once, and the Team wins',
       performerId: null,
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     });
   }
@@ -664,6 +708,18 @@ test('the challenge has a category die and time of its own, played by its Perfor
   const { state: running } = perform(dealt, 'start-time', {}, { now: 5_000 });
   assert.equal(running.turn.endsAt, 95_000);
   assert.equal(running.lastResult, null);
+});
+
+test('the challenge has a swap of its own, even if the Card of the Turn was swapped', () => {
+  const swapped = perform(dealtTurn(), 'swap-card').state;
+  const correct = perform(perform(swapped, 'start-time').state, 'mark-correct').state;
+  const landed = rollMovement(correct, 6).state;
+  assert.equal(landed.turn.allPlay, true);
+
+  const { accepted, state } = perform(dealtTurn(1, landed), 'swap-card');
+  assert.equal(accepted, true);
+  assert.equal(state.turn.allPlay, true);
+  assert.equal(perform(state, 'swap-card').reason, 'invalid');
 });
 
 test('in the challenge, the Performer says which Team got it right first, even their own', () => {
@@ -866,6 +922,21 @@ test('the correction is accepted until the next "Iniciar", and discards the Card
     assert.equal(outcome.reason, 'invalid');
     assert.match(outcome.message, /Não há resultado/);
   }
+});
+
+test('a correction gives the swap back to whoever plays after it', () => {
+  const firstSwapped = perform(dealtTurn(), 'swap-card').state;
+  const timeUp = endTime(perform(firstSwapped, 'start-time').state).state;
+  const wrong = perform(timeUp, 'mark-wrong').state;
+  const nextSwapped = perform(dealtTurn(1, wrong), 'swap-card').state;
+  const right = perform(timeUp, 'mark-correct').state;
+
+  // Neither the swap before the result nor the one of the discarded Card is left over.
+  const { state: corrected } = correctResult(nextSwapped, { correct: true });
+  assert.deepEqual(situationOf(corrected), situationOf(right));
+  assert.deepEqual(corrected.usedCards, nextSwapped.usedCards);
+  const next = dealtTurn(1, rollMovement(corrected, 3).state);
+  assert.equal(perform(next, 'swap-card').accepted, true);
 });
 
 test('a result that opened "todos jogam" is corrected until the "Iniciar" of the challenge', () => {

@@ -55,6 +55,24 @@ function rollCategory(state, action, { random, deck }) {
 }
 
 /**
+ * Swaps a Card the Performer cannot mime for another of the same Category. The one given back
+ * stays used and is never revealed.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {import('./game.js').Action} action
+ * @param {import('./game.js').Context} context
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If it is not the Performer with a Card in hand, or it was already swapped.
+ */
+function swapCard(state, action, { random, deck }) {
+  requirePerformer(state, action, [TURN_PHASES.CARD_DEALT]);
+  const { turn } = state;
+  if (turn.cardSwapped) throw new Refusal('A Carta já foi trocada nesta vez.');
+  const { card, usedCards } = deck.drawCard(turn.category, state.usedCards, random);
+  return { ...state, turn: { ...turn, card, cardSwapped: true }, usedCards };
+}
+
+/**
  * Starts the time. The previous result leaves the screen and can no longer be corrected.
  *
  * @param {import('./state.js').GameState} state
@@ -151,6 +169,7 @@ export function markResult(state, correctTeamId) {
       phase: TURN_PHASES.AWAITING_MOVEMENT_ROLL,
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     },
     lastResult: { teamId, category, card, correct, movementRoll: null, effect: null },
@@ -269,6 +288,7 @@ function wasTappedAsTimeRanOut(drawnPhase, currentPhase) {
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const turnActions = {
   'roll-category': { by: 'player', apply: rollCategory },
+  'swap-card': { by: 'player', apply: swapCard },
   'start-time': { by: 'player', apply: startTime },
   'end-time': { by: 'clock', apply: endTime },
   'mark-correct': { by: 'player', apply: markCorrect, acceptsLate: wasTappedAsTimeRanOut },

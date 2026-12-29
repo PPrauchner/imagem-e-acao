@@ -78,6 +78,7 @@ function startMatch(state, action, { random }) {
       performerId: teams[0].playerIds[0],
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     },
   };
