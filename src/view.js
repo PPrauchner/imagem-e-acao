@@ -22,6 +22,7 @@ import { stampOf, startBlocker, BOARD_SPACES } from './game.js';
  * @property {Player[]} players
  * @property {import('./game.js').Team[]} teams - With the Casa of each Peão (`position`).
  * @property {number} boardSpaces - Casas of the Tabuleiro; the chegada is this Casa.
+ * @property {boolean} physicalDice - The rolls are made with a real die and their face told.
  * @property {Player | null} me - The recipient Jogador; `null` for the shared screen
  *   or for an identifier the server doesn't know.
  * @property {boolean} resumeChoice - The server opened with a saved Partida and the
@@ -73,6 +74,7 @@ export function viewFor(state, playerId, { resumeChoice = false, notice = null, 
     players: state.players,
     teams: state.teams,
     boardSpaces: BOARD_SPACES,
+    physicalDice: Boolean(state.match.physicalDice),
     me: state.players.find((player) => player.id === playerId) ?? null,
     resumeChoice,
     notice,
