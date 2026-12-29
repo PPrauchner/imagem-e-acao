@@ -24,7 +24,7 @@ export function drawCorrectionPanel(view) {
   const { correction, lastResult, teams } = view;
   moment = view.moment;
   error.textContent = '';
-  panel.hidden = correction === null;
+  panel.hidden = view.resumeChoice || correction === null;
   // Replaced only when they change: a view that arrives during a tap must not undo it.
   const source = JSON.stringify([correction, lastResult, teams.map(({ id }) => id)]);
   if (source === drawnFrom) return;

@@ -14,6 +14,15 @@
   <body>
     <main class="screen">
       <h1>Imagem &amp; Ação</h1>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="resume-choice" class="resume-choice" hidden>
+        <h2>Há uma Partida salva</h2>
+        <button id="resume-button" class="host-button" type="button">Continuar</button>
+        <button id="discard-button" class="host-button" type="button">Começar do zero</button>
+        <p id="resume-error" class="host-controls__error" role="alert"></p>
+      </section>
+
       <section id="victory" class="victory" aria-live="polite" hidden>
         <h2 id="winner-name"></h2>
       </section>
@@ -91,6 +100,21 @@
           </div>
         </div>
         <p id="correction-error" class="host-controls__error" role="alert"></p>
+      </details>
+
+      <details id="exit" class="exit" hidden>
+        <summary>Encerrar ou começar do zero</summary>
+        <div class="exit__buttons">
+          <button id="end-button" class="host-button" type="button">Encerrar a Partida</button>
+          <button id="start-over-button" class="host-button" type="button">Começar do zero</button>
+        </div>
+        <div id="exit-confirmation" class="exit__buttons" role="group"
+          aria-labelledby="exit-question" hidden>
+          <p id="exit-question" role="status"></p>
+          <button id="exit-confirm" class="host-button" type="button"></button>
+          <button id="exit-cancel" class="host-button" type="button">Cancelar</button>
+        </div>
+        <p id="exit-error" class="host-controls__error" role="alert"></p>
       </details>
     </main>
     <p id="connection-warning" class="connection-warning" role="status" hidden>

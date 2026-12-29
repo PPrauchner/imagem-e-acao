@@ -6,11 +6,14 @@ import { drawVictory } from '/common/victory.js';
 import { drawArrivals } from './arrivals.js';
 import { drawBoard } from './board.js';
 import { drawCorrectionPanel } from './correction-panel.js';
+import { drawExitControls, listenToExitControls } from './exit-controls.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
 import { drawRematch, listenToRematch } from './rematch.js';
+import { drawResumeChoice, listenToResumeChoice } from './resume-choice.js';
 import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
+  drawResumeChoice(view);
   drawVictory(view);
   drawRematch(view);
   drawBoard(view);
@@ -20,8 +23,11 @@ function draw(view) {
   drawTeams(view);
   drawHostControls(view);
   drawCorrectionPanel(view);
+  drawExitControls(view);
 }
 
+listenToResumeChoice();
 listenToHostControls();
 listenToRematch();
+listenToExitControls();
 receiveViews(null, draw);

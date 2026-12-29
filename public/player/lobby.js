@@ -1,6 +1,10 @@
-/** @file Tells the Player their name and Team, and who has joined until there are Teams. */
+/**
+ * @file Tells the Player their name and Team, who has joined until there are Teams, and
+ * when the game waits for the Host.
+ */
 import { drawPlayerList } from '/common/player-list.js';
 
+const resumeWait = document.querySelector('#resume-wait');
 const lobby = document.querySelector('#lobby');
 const myName = document.querySelector('#my-name');
 const myTeam = document.querySelector('#my-team');
@@ -10,6 +14,7 @@ const playerList = document.querySelector('#player-list');
 
 /** @param {import('../../src/server/view.js').View} view */
 export function drawLobby(view) {
+  resumeWait.hidden = !view.resumeChoice;
   lobby.hidden = view.me === null;
   myName.textContent = view.me?.name ?? '';
   myTeam.textContent = describeMyTeam(view);
