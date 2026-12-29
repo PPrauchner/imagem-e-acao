@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { hasFinished, movePawn } from '../src/game/board.js';
 import { applyAction } from '../src/game/game.js';
-import { createInitialState, currentMoment } from '../src/game/state.js';
+import { createIdleTurn, createInitialState, currentMoment } from '../src/game/state.js';
 import { TURN_DURATIONS } from '../src/game/turn-actions.js';
 import { fakeDeck } from './support/fake-deck.js';
 
@@ -1052,4 +1052,47 @@ test('the rematch waits for the end of the Match, and only the Host begins it', 
   }
   const fromPhone = perform(finishedMatch(), 'start-rematch', { playerId: 'p1' });
   assert.equal(fromPhone.reason, 'forbidden');
+});
+
+/** The Host taps a button drawn now. */
+function actAsHostNow(state, type) {
+  return applyAction(state, hostAction(type, currentMoment(state)), CONTEXT);
+}
+
+test('the Host ends the Match at any moment, with no winner', () => {
+  const marked = perform(runningTurn(), 'mark-correct').state;
+  for (const playing of [startedMatch(), dealtTurn(), runningTurn(), marked, landedOnAllPlay()]) {
+    const { accepted, state } = actAsHostNow(playing, 'end-match');
+    assert.equal(accepted, true);
+    assert.deepEqual(state.match, { phase: 'finished', winnerId: null });
+    assert.deepEqual(state.turn, createIdleTurn(playing.turn.number));
+    assert.deepEqual(state.teams, playing.teams);
+    // It is over: neither the clock nor a correction may bring it back.
+    const late = { type: 'end-time', actor: { kind: 'clock' }, ...currentMoment(playing) };
+    assert.equal(applyAction(state, late, CONTEXT).reason, 'stale');
+    assert.match(correctResult(state, { correct: false }).message, /Não há resultado/);
+    assert.equal(askForRematch(state).accepted, true);
+  }
+});
+
+test('only a Match in progress is ended, and only by the Host', () => {
+  for (const state of [stateWithTeams(4), finishedMatch()]) {
+    const outcome = actAsHostNow(state, 'end-match');
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, /em andamento/);
+  }
+  assert.equal(perform(startedMatch(), 'end-match').reason, 'forbidden');
+});
+
+test('starting over forgets everything, at any moment, and old buttons no longer count', () => {
+  const joined = stateWithPlayers(4);
+  for (const before of [joined, startedMatch(), runningTurn(), landedOnAllPlay(), finishedMatch()]) {
+    const { accepted, state } = actAsHostNow(before, 'start-over');
+    assert.equal(accepted, true);
+    const number = before.turn.number + 1;
+    assert.deepEqual(state, { ...createInitialState(), turn: createIdleTurn(number) });
+    const late = hostAction('draw-teams', currentMoment(before));
+    assert.equal(applyAction(state, late, CONTEXT).reason, 'stale');
+  }
+  assert.equal(perform(startedMatch(), 'start-over').reason, 'forbidden');
 });

@@ -92,8 +92,8 @@ export const TURN_PHASES = Object.freeze({
 /**
  * @typedef {Object} GameState
  * @property {{phase: string, winnerId: string | null}} match - `phase` is one of
- *   MATCH_PHASES; `winnerId` is the Team that won, null
- *   until then, and still null when the Host ends the Match.
+ *   MATCH_PHASES; `winnerId` is the Team that won, null until then and after a
+ *   Match that the Host ended.
  * @property {number} boardSize - How many Spaces the Board has: 20, 30 or 40. Does not change
  *   once the Match starts.
  * @property {Turn} turn
