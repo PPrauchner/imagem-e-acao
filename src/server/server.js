@@ -23,6 +23,8 @@ const ROUTES = new Map([
  *   form Teams, but the category roll is refused.
  * @property {import('../game/turn-actions.js').TurnDurations} [turnDurations] - Shorter in
  *   tests.
+ * @property {string | null} [saveFile] - Where the game is saved after every accepted action,
+ *   and read from now. Without one, it is lost when the server stops.
  */
 
 /**
@@ -30,8 +32,13 @@ const ROUTES = new Map([
  * @returns {Promise<{port: number, close: () => Promise<void>}>}
  * @throws {Error} With code `EADDRINUSE` when the port is taken.
  */
-export async function startServer({ port, deck, turnDurations = TURN_DURATIONS }) {
-  const game = new LiveGame({ deck, turnDurations });
+export async function startServer({
+  port,
+  deck,
+  turnDurations = TURN_DURATIONS,
+  saveFile = null,
+}) {
+  const game = new LiveGame({ deck, turnDurations }, saveFile);
   const server = createServer((request, response) => {
     handleRequest(request, response, game).catch((error) => {
       console.error(error);

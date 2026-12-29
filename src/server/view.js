@@ -26,6 +26,9 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  *   null before the first one and since the time of a new Turn starts.
  * @property {{allPlay: boolean} | null} correction - Filled in while the Host can correct
  *   `lastResult`; `allPlay` says whether it was marked in "Todos jogam".
+ * @property {boolean} resumeChoice - Whether the server opened with a saved game and the Host
+ *   has yet to choose between "Continuar" and "Começar do zero".
+ * @property {string | null} notice - Warning for the Host about the saved file, as text.
  * @property {{id: string, name: string} | null} me - The recipient; null on the shared
  *   screen and on a phone that has not joined.
  */
@@ -57,9 +60,10 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @param {import('../game/state.js').GameState} state
  * @param {string | null} playerId - The recipient, or null for anyone who is not a Player.
  * @param {number} now - Current time in milliseconds.
+ * @param {Pick<View, 'resumeChoice' | 'notice'>} opening - How the server opened.
  * @returns {View}
  */
-export function buildView(state, playerId, now) {
+export function buildView(state, playerId, now, { resumeChoice, notice }) {
   const players = state.players.map(({ id, name }) => ({ id, name }));
   return {
     moment: currentMoment(state),
@@ -73,6 +77,8 @@ export function buildView(state, playerId, now) {
     turn: state.turn.phase && viewTurn(state.turn, playerId, now),
     lastResult: state.lastResult && viewResult(state.lastResult),
     correction: state.correction && { allPlay: state.correction.turn.allPlay },
+    resumeChoice,
+    notice,
     me: players.find(({ id }) => id === playerId) ?? null,
   };
 }

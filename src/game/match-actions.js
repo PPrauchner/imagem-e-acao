@@ -136,11 +136,23 @@ function startOver(state) {
   return { ...createInitialState(), turn: createIdleTurn(state.turn.number + 1) };
 }
 
+/**
+ * The Host goes on with a saved game, which is already the state. The server only takes it
+ * while that choice is open.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ */
+function resumeMatch(state) {
+  return state;
+}
+
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const matchActions = {
   'choose-board-size': { by: 'host', apply: chooseBoardSize },
   'start-match': { by: 'host', apply: startMatch },
   'start-rematch': { by: 'host', apply: startRematch },
   'end-match': { by: 'host', apply: endMatch },
+  'resume-match': { by: 'host', apply: resumeMatch },
   'start-over': { by: 'host', apply: startOver },
 };
