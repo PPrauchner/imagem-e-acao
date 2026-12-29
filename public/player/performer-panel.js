@@ -10,6 +10,7 @@ const clock = document.querySelector('#performer-clock');
 const timeUp = document.querySelector('#time-up');
 const rollButton = document.querySelector('#roll-button');
 const card = document.querySelector('#card');
+const swapButton = document.querySelector('#swap-button');
 const startButton = document.querySelector('#start-button');
 const correctButton = document.querySelector('#correct-button');
 const wrongButton = document.querySelector('#wrong-button');
@@ -43,6 +44,7 @@ export function drawPerformerPanel(view) {
   drawCard();
 
   // Kept in place while not in use: no button may take the position another one had.
+  setPresent(swapButton, isDealt && !turn.cardSwapped);
   setPresent(startButton, isDealt);
   setPresent(correctButton, isRunning || isTimeUp);
   setPresent(firstTeam, isRunning || isTimeUp);
@@ -75,6 +77,7 @@ function drawFirstTeamButtons(teams) {
 
 export function listenToPerformerPanel() {
   rollButton.addEventListener('click', () => send('roll-category'));
+  swapButton.addEventListener('click', () => send('swap-card'));
   startButton.addEventListener('click', () => send('start-time'));
   correctButton.addEventListener('click', () => send('mark-correct'));
   wrongButton.addEventListener('click', () => send('mark-wrong'));
