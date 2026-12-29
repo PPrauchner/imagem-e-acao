@@ -1037,6 +1037,95 @@ test('a correction that makes no sense, or from a phone, is refused', () => {
   assert.equal(perform(done, 'correct-result').reason, 'forbidden');
 });
 
+/**
+ * The Host marks the result from the notebook.
+ *
+ * @param {import('../src/game/state.js').GameState} state
+ * @param {'host-mark-correct' | 'host-mark-wrong'} type
+ * @param {{phase?: string, turn?: number, teamId?: string}} [changes]
+ */
+function markAsHost(state, type, changes) {
+  return applyAction(state, { ...hostAction(type, currentMoment(state)), ...changes }, CONTEXT);
+}
+
+test('the Host marks the result as the Performer would, with the time running or up', () => {
+  const running = runningTurn();
+  const timeUp = endTime(running).state;
+  for (const state of [running, timeUp]) {
+    const { state: marked } = markAsHost(state, 'host-mark-correct');
+    // The whole state, so that the correction also has what it needs.
+    assert.deepEqual(marked, perform(state, 'mark-correct').state);
+  }
+  assert.deepEqual(
+    markAsHost(timeUp, 'host-mark-wrong').state,
+    perform(timeUp, 'mark-wrong').state,
+  );
+});
+
+test('after a foul, the Host ends the Turn as wrong with the time still running', () => {
+  const running = runningTurn();
+  const { accepted, state } = markAsHost(running, 'host-mark-wrong');
+  assert.equal(accepted, true);
+  const { state: byPerformer } = perform(endTime(running).state, 'mark-wrong');
+  assert.deepEqual(situationOf(state), situationOf(byPerformer));
+});
+
+test('an "Acertaram!" of the Host that arrives right after the end of the time counts', () => {
+  const timeUp = endTime(runningTurn()).state;
+  const late = { phase: 'time-running' };
+  assert.equal(markAsHost(timeUp, 'host-mark-correct', late).state.lastResult.correct, true);
+  assert.equal(markAsHost(timeUp, 'host-mark-wrong', late).reason, 'stale');
+});
+
+test('when the Performer and the Host mark almost together, the first mark counts', () => {
+  for (const state of [runningTurn(), endTime(runningTurn()).state]) {
+    const drawn = currentMoment(state);
+    const { state: byPerformer } = perform(state, 'mark-correct');
+    for (const type of ['host-mark-correct', 'host-mark-wrong']) {
+      assert.equal(markAsHost(byPerformer, type, drawn).reason, 'stale');
+      const { state: byHost } = markAsHost(state, type);
+      const { performerId } = state.turn;
+      for (const late of ['mark-correct', 'mark-wrong']) {
+        assert.equal(perform(byHost, late, { ...drawn, playerId: performerId }).reason, 'stale');
+      }
+    }
+  }
+});
+
+test('in the challenge, the Host marks which Team got it right first, or that nobody did', () => {
+  const running = runningTurn(landedOnAllPlay());
+  for (const state of [running, endTime(running).state]) {
+    for (const { id } of state.teams) {
+      const { state: marked } = markAsHost(state, 'host-mark-correct', { teamId: id });
+      assert.deepEqual(marked, markFirst(state, id).state);
+    }
+    assert.match(markAsHost(state, 'host-mark-correct').message, /qual Equipe/);
+
+    const { lastResult, turn } = markAsHost(state, 'host-mark-wrong').state;
+    assert.equal(lastResult.correct, false);
+    assert.equal(lastResult.teamId, null);
+    assert.equal(turn.phase, 'turn-done');
+  }
+});
+
+test('a mark of the Host can be corrected', () => {
+  const { state: marked } = markAsHost(runningTurn(), 'host-mark-wrong');
+  const { state } = correctResult(marked, { correct: true });
+  assert.equal(state.lastResult.correct, true);
+  assert.equal(state.turn.phase, 'awaiting-movement-roll');
+});
+
+test('the Host has nothing to mark before "Iniciar" nor after the result, and no phone can', () => {
+  const running = runningTurn();
+  const marked = perform(running, 'mark-correct').state;
+  for (const type of ['host-mark-correct', 'host-mark-wrong']) {
+    for (const state of [startedMatch(), dealtTurn(), marked]) {
+      assert.equal(markAsHost(state, type).reason, 'invalid');
+    }
+    assert.equal(perform(running, type).reason, 'forbidden');
+  }
+});
+
 /** The Host asks for the rematch with a button drawn now. */
 function askForRematch(state) {
   return applyAction(state, hostAction('start-rematch', currentMoment(state)), CONTEXT);
