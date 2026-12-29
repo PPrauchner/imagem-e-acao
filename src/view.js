@@ -4,7 +4,7 @@
  * on the page.
  */
 
-import { stampOf, startBlocker } from './game.js';
+import { stampOf, startBlocker, BOARD_SPACES } from './game.js';
 
 /**
  * @typedef {import('./game.js').GameState} GameState
@@ -17,9 +17,11 @@ import { stampOf, startBlocker } from './game.js';
  *
  * @typedef {Object} View
  * @property {Stamp} stamp - Stamp every action drawn on this view must carry.
- * @property {{ phase: import('./game.js').MatchPhase }} match
+ * @property {{ phase: import('./game.js').MatchPhase, winnerId?: string }} match - `winnerId`: Equipe
+ *   that reached the chegada.
  * @property {Player[]} players
- * @property {import('./game.js').Team[]} teams
+ * @property {import('./game.js').Team[]} teams - With the Casa of each Peão (`position`).
+ * @property {number} boardSpaces - Casas of the Tabuleiro; the chegada is this Casa.
  * @property {Player | null} me - The recipient Jogador; `null` for the shared screen
  *   or for an identifier the server doesn't know.
  * @property {boolean} resumeChoice - The server opened with a saved Partida and the
@@ -70,6 +72,7 @@ export function viewFor(state, playerId, { resumeChoice = false, notice = null, 
     match: state.match,
     players: state.players,
     teams: state.teams,
+    boardSpaces: BOARD_SPACES,
     me: state.players.find((player) => player.id === playerId) ?? null,
     resumeChoice,
     notice,
