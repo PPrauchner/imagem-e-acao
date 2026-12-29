@@ -148,6 +148,29 @@
         <p id="correction-error" class="host-controls__error" role="alert"></p>
       </details>
 
+      <details id="turn-control" class="correction" hidden>
+        <summary>Alguém saiu?</summary>
+        <div class="correction__choices">
+          <div id="swap-performer" class="correction__group" role="group"
+            aria-labelledby="swap-performer-label">
+            <p id="swap-performer-label">Trocar quem atua por</p>
+            <div id="swap-performer-buttons" class="correction__buttons"></div>
+          </div>
+          <div class="correction__group" role="group" aria-labelledby="absence-label">
+            <p id="absence-label">Marcar ausência</p>
+            <div id="absence-buttons" class="correction__buttons"></div>
+          </div>
+          <button id="skip-button" class="host-button" type="button">Pular a vez</button>
+        </div>
+        <div id="skip-confirmation" class="exit__buttons" role="group"
+          aria-labelledby="skip-question" hidden>
+          <p id="skip-question" role="status"></p>
+          <button id="skip-confirm" class="host-button" type="button">Sim, pular</button>
+          <button id="skip-cancel" class="host-button" type="button">Cancelar</button>
+        </div>
+        <p id="turn-control-error" class="host-controls__error" role="alert"></p>
+      </details>
+
       <details id="exit" class="exit" hidden>
         <summary>Encerrar ou começar do zero</summary>
         <div class="exit__buttons">

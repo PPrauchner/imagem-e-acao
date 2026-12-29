@@ -16,6 +16,7 @@ import { drawRemoval } from './removal.js';
 import { drawResultPanel, listenToResultPanel } from './result-panel.js';
 import { drawResumeChoice, listenToResumeChoice } from './resume-choice.js';
 import { drawSound, listenToSound } from './sound.js';
+import { drawTurnControlPanel, listenToTurnControlPanel } from './turn-control-panel.js';
 import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
@@ -35,6 +36,7 @@ function draw(view) {
   drawRemoval(view);
   drawPhysicalDice(view);
   drawCorrectionPanel(view);
+  drawTurnControlPanel(view);
   drawExitControls(view);
 }
 
@@ -44,6 +46,7 @@ listenToHostControls();
 listenToPhysicalDice();
 listenToRematch();
 listenToResultPanel();
+listenToTurnControlPanel();
 listenToExitControls();
 listenToSound();
 receiveViews(null, draw);

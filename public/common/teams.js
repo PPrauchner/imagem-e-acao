@@ -14,7 +14,7 @@ const TITLES = {
 };
 
 /** @param {import('../../src/server/view.js').View} view */
-export function drawTeams({ matchPhase, boardSize, teams, players, turn, me }) {
+export function drawTeams({ matchPhase, boardSize, teams, players, absentPlayerIds, turn, me }) {
   section.hidden = teams.length === 0;
   title.textContent = TITLES[matchPhase];
 
@@ -24,7 +24,7 @@ export function drawTeams({ matchPhase, boardSize, teams, players, turn, me }) {
   teamList.replaceChildren(
     ...listed.map((team) => {
       const members = team.playerIds.map((id) => playersById.get(id));
-      const card = createTeamCard(team, members, me);
+      const card = createTeamCard(team, { players: members, absentPlayerIds, me });
       card.classList.toggle('team-card--playing', team.id === turn?.teamId);
       if (matchPhase !== 'preparation') card.append(createPosition(team, boardSize));
       return card;
@@ -34,7 +34,7 @@ export function drawTeams({ matchPhase, boardSize, teams, players, turn, me }) {
   const placed = new Set(teams.flatMap(({ playerIds }) => playerIds));
   const waiting = players.filter(({ id }) => !placed.has(id));
   teamless.hidden = waiting.length === 0;
-  drawPlayerList(teamlessList, { players: waiting, me });
+  drawPlayerList(teamlessList, { players: waiting, absentPlayerIds, me });
 }
 
 function createPosition({ position }, boardSize) {
@@ -46,7 +46,7 @@ function createPosition({ position }, boardSize) {
   return element;
 }
 
-function createTeamCard({ name, color, icon }, members, me) {
+function createTeamCard({ name, color, icon }, members) {
   const card = document.createElement('li');
   card.className = 'team-card';
   card.dataset.teamColor = color;
@@ -55,7 +55,7 @@ function createTeamCard({ name, color, icon }, members, me) {
   heading.textContent = `${icon} Equipe ${name}`;
   const memberList = document.createElement('ul');
   memberList.className = 'player-list';
-  drawPlayerList(memberList, { players: members, me });
+  drawPlayerList(memberList, members);
   card.append(heading, memberList);
   return card;
 }
