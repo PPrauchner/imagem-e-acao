@@ -31,9 +31,9 @@ function act(state, type) {
   return apply(state, { type, playerId: state.turn.performerId });
 }
 
-/** Plays the Turno through to "Acertaram!". */
+/** Plays the Turno through to "Acertaram!" and the Dado de movimento. */
 function playTurn(state) {
-  return act(act(act(state, 'rollCategory'), 'startTimer'), 'markCorrect');
+  return act(act(act(act(state, 'rollCategory'), 'startTimer'), 'markCorrect'), 'rollMovement');
 }
 
 const whoseTurn = (state) => [state.turn.teamId, state.turn.performerId];

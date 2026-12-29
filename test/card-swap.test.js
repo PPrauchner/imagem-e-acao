@@ -45,7 +45,7 @@ test('the swap exists only once per Turno, only before "Iniciar" and only for th
 });
 
 test('the next Turno has its own swap', () => {
-  const done = act(act(act(dealt(), 'swapCard'), 'startTimer'), 'markCorrect');
+  const done = act(act(act(act(dealt(), 'swapCard'), 'startTimer'), 'markCorrect'), 'rollMovement');
   const next = act(done, 'rollCategory', { random: objeto() });
   assert.equal(next.turn.phase, 'cardDealt');
   assert.equal(act(next, 'swapCard').turn.cardSwapped, true);

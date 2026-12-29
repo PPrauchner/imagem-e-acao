@@ -64,9 +64,9 @@ function running() {
   return act(act(started(), 'rollCategory', { random: dieShows(2) }), 'startTimer');
 }
 
-test('"Acertaram!" ends the count and passes the Turno, revealing the Card', () => {
+test('"Acertaram!" ends the count and waits for the Dado de movimento, revealing the Card', () => {
   const done = act(running(), 'markCorrect');
-  assert.equal(done.turn.phase, 'turnDone');
+  assert.equal(done.turn.phase, 'awaitingMovementRoll');
   assert.equal(done.turn.card, null);
   assert.deepEqual(done.lastResult, { teamId: 't1', category: 'Objeto', card: 'Objeto 1', correct: true });
 });
@@ -98,11 +98,11 @@ test('the Card stays revealed until the next "Iniciar"', () => {
 });
 
 test('the Turno passes to the next Equipe and the Atuante takes turns inside the Equipe', () => {
-  const first = act(running(), 'markCorrect');
+  const first = act(act(running(), 'markCorrect'), 'rollMovement', { random: () => 0 });
   assert.deepEqual([first.turn.teamId, first.turn.performerId], ['t2', 'p3'], 'the done Turno already shows the next');
   const rolled = act(first, 'rollCategory', { random: dieShows(1) });
   assert.equal(rolled.turn.number, first.turn.number + 1, 'the roll opens the next Turno');
-  const second = act(act(rolled, 'startTimer'), 'markCorrect');
+  const second = act(act(act(rolled, 'startTimer'), 'timeUp'), 'markWrong');
   assert.deepEqual([second.turn.teamId, second.turn.performerId], ['t1', 'p2'], 'p1 acted, so p2 is next');
 });
 

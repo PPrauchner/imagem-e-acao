@@ -34,6 +34,7 @@ import { CATEGORIES, drawCard } from './deck.js';
  * @property {string} name - Name of its color, for whoever can't tell colors apart.
  * @property {string} color - CSS color the pages paint it with.
  * @property {string[]} playerIds - In the order they take the Atuante role.
+ * @property {number} [position] - Casa of its Peão: 0 is the largada; set at the start.
  */
 
 /**
@@ -61,6 +62,7 @@ import { CATEGORIES, drawCard } from './deck.js';
  * @property {string} category
  * @property {string} card
  * @property {boolean} correct
+ * @property {number} [roll] - Face of the Dado de movimento, once rolled after a correct result.
  */
 
 /**
@@ -86,11 +88,15 @@ export const TURN_DURATIONS = Object.freeze({ standard: 60_000, hard: 90_000 });
 
 const HARD_CATEGORY = 'Difícil';
 
+/** Casas of the Tabuleiro: the Peão leaves position 0 and the chegada is this Casa. */
+export const BOARD_SPACES = 20;
+
 /**
  * The whole state of the Partida. Plain JSON, so it can be saved and restored.
  *
  * @typedef {Object} GameState
- * @property {{ phase: MatchPhase }} match
+ * @property {{ phase: MatchPhase, winnerId?: string }} match - `winnerId` is the Equipe that
+ *   reached the chegada, once the Partida ends that way.
  * @property {Turn} turn
  * @property {Player[]} players
  * @property {Team[]} teams - In playing order, drawn at the start.
@@ -134,6 +140,9 @@ const HARD_CATEGORY = 'Difícil';
  * - `{ type: 'markCorrect', playerId }` — "Acertaram!" while running, or "Acertou" once up.
  *   One drawn while running that arrives just after the time is up still counts.
  * - `{ type: 'markWrong', playerId }` — "Errou", once the time is up.
+ * - `{ type: 'rollMovement', playerId }` — after a correct result, any Jogador of the Equipe
+ *   that advances rolls the Dado de movimento; the first roll counts. Reaching the chegada
+ *   ends the Partida at once.
  * - `{ type: 'hostMarkCorrect' }` — the Anfitrião marks "Acertaram!" / "Acertou" from the
  *   notebook, under the same rules as the Atuante.
  * - `{ type: 'hostMarkWrong' }` — the Anfitrião marks "Errou"; also while the time runs,
@@ -150,7 +159,7 @@ const HARD_CATEGORY = 'Difícil';
  * stale stamp and has no effect.
  *
  * @typedef {Stamp & ({ type: 'join' | 'claim' | 'rename', playerId: string, name: string }
- *   | { type: 'remove' | 'markAbsent' | 'markPresent' | 'swapPerformer' | 'rollCategory' | 'swapCard' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
+ *   | { type: 'remove' | 'markAbsent' | 'markPresent' | 'swapPerformer' | 'rollCategory' | 'rollMovement' | 'swapCard' | 'startTimer' | 'markCorrect' | 'markWrong', playerId: string }
  *   | { type: 'end' | 'restart' | 'drawTeams' | 'start' | 'timeUp' | 'hostMarkCorrect' | 'hostMarkWrong'
  *   | 'skipTurn' })} Action
  */
@@ -214,6 +223,7 @@ export function applyAction(state, action, context = {}) {
   if (action.type === 'markPresent') return setAbsent(state, action.playerId, false);
   if (action.type === 'swapPerformer') return swapPerformer(state, action.playerId, context);
   if (action.type === 'skipTurn') return skipTurn(state);
+  if (action.type === 'rollMovement') return rollMovement(state, action.playerId, context);
   if (action.playerId !== state.turn.performerId) return state;
   if (action.type === 'rollCategory') return rollCategory(state, context);
   if (action.type === 'swapCard') return swapCard(state, context);
@@ -290,9 +300,9 @@ function timeUp(state) {
 }
 
 /**
- * Marks the result: the Carta is revealed, the Atuante goes to the end of the
- * Equipe's line and the Turno is done, already showing the next Equipe and Atuante.
- * In this slice both right and wrong pass the Turno.
+ * Marks the result and reveals the Carta. Right, the Equipe waits for its Dado de
+ * movimento; wrong, the Peão stays and the Turno is done, already showing the next
+ * Equipe and Atuante.
  *
  * @param {GameState} state - The current state.
  * @param {boolean} correct - Whether the Equipe got it right.
@@ -301,7 +311,34 @@ function timeUp(state) {
 function mark(state, correct) {
   const { turn } = state;
   if (turn.phase !== 'awaitingResult' && !(correct && turn.phase === 'timerRunning')) return state;
-  return passTurn({ ...state, lastResult: { teamId: turn.teamId, category: turn.category, card: turn.card, correct } });
+  const revealed = { ...state, lastResult: { teamId: turn.teamId, category: turn.category, card: turn.card, correct } };
+  if (!correct) return passTurn(revealed);
+  return { ...revealed, turn: { ...turn, phase: 'awaitingMovementRoll', card: null, endsAt: null } };
+}
+
+/**
+ * Rolls the Dado de movimento for the Equipe that got it right: its Peão
+ * advances the face shown. Reaching or passing the chegada ends the Partida at
+ * once, without completing the round; otherwise the Turno is done.
+ *
+ * @param {GameState} state - The current state.
+ * @param {string} playerId - Who rolls: any Jogador of the Equipe that advances.
+ * @param {Context} context - Luck.
+ * @returns {GameState} The new state.
+ */
+function rollMovement(state, playerId, { random }) {
+  const { turn } = state;
+  const team = state.teams.find(({ id }) => id === turn.teamId);
+  if (turn.phase !== 'awaitingMovementRoll' || !team.playerIds.includes(playerId)) return state;
+  const roll = Math.floor(random() * 6) + 1;
+  const position = (team.position ?? 0) + roll;
+  const moved = {
+    ...state,
+    teams: state.teams.map((other) => (other === team ? { ...other, position } : other)),
+    lastResult: { ...state.lastResult, roll },
+  };
+  if (position >= BOARD_SPACES) return { ...moved, match: { ...state.match, phase: 'finished', winnerId: team.id } };
+  return passTurn(moved);
 }
 
 /**
@@ -375,7 +412,7 @@ function swapPerformer(state, playerId, { random, cards }) {
   const { turn } = state;
   const team = state.teams.find(({ id }) => id === turn.teamId);
   const player = state.players.find(({ id }) => id === playerId);
-  if (turn.phase === 'awaitingResult' || playerId === turn.performerId || !team.playerIds.includes(playerId)
+  if (['awaitingResult', 'awaitingMovementRoll'].includes(turn.phase) || playerId === turn.performerId || !team.playerIds.includes(playerId)
     || !player || player.absent) return state;
   if (!['cardDealt', 'timerRunning'].includes(turn.phase)) return { ...state, turn: { ...turn, performerId: playerId } };
   const { card, used } = drawCard(cards, state.usedCards ?? {}, turn.category, random);
@@ -473,7 +510,7 @@ function drawTeams(state, { random }) {
  */
 function start(state, { random }) {
   if (state.match.phase !== 'setup' || startBlocker(state)) return state;
-  const teams = shuffled(state.teams, random);
+  const teams = shuffled(state.teams, random).map((team) => ({ ...team, position: 0 }));
   return {
     ...state,
     match: { ...state.match, phase: 'playing' },
