@@ -12,11 +12,15 @@ import { fakeDeck } from './fake-deck.js';
  */
 export async function start(t, options) {
   const server = await startServer({ port: 0, deck: fakeDeck, ...options });
-  t.after(() => server.close());
+  let closing;
+  const close = () => (closing ??= server.close());
+  t.after(close);
   const origin = `http://localhost:${server.port}`;
   return {
     port: server.port,
     origin,
+    /** Stops it before the end of the test, as closing the game does. */
+    close,
     /** Sends an action the way a phone does. */
     act: (action, options) => post(`${origin}/api/actions`, action, options),
     /** Sends an action the way the shared screen does, unless the options say otherwise. */

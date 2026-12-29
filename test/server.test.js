@@ -66,6 +66,8 @@ test('each connection first receives the complete state', async (t) => {
     turn: null,
     lastResult: null,
     correction: null,
+    resumeChoice: false,
+    notice: null,
     me: null,
   });
 });
