@@ -15,6 +15,7 @@ import { Refusal } from './refusal.js';
 import { currentMoment } from './state.js';
 import { teamActions } from './team-actions.js';
 import { turnActions } from './turn-actions.js';
+import { turnControlActions } from './turn-control-actions.js';
 
 /**
  * Who is acting. Decided by the server from the connection, never by the client.
@@ -53,6 +54,8 @@ import { turnActions } from './turn-actions.js';
  *   `movementRoll`, only to change a number already rolled.
  * - `mark-absent` and `mark-present` (host): `playerId`, whom the rotation no longer calls, or
  *   calls again.
+ * - `swap-performer` (host): `playerId`, someone else present in the Team, who acts from now
+ *   on. Until the time is up.
  * - `end-time` (clock): sent when `turn.endsAt` is reached.
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string,
@@ -116,6 +119,7 @@ const ACTIONS = new Map(Object.entries({
   ...turnActions,
   ...correctionActions,
   ...absenceActions,
+  ...turnControlActions,
 }));
 
 /**

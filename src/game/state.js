@@ -58,7 +58,8 @@ export const TURN_PHASES = Object.freeze({
  *   and once the result is marked.
  * @property {string | null} card - Secret: only the Performer may see it. Null like `category`.
  * @property {boolean} cardSwapped - Whether the Performer already swapped this Card, which can
- *   be done only once. False again once the result is marked, so "Todos jogam" has its own swap.
+ *   be done only once, even if the Host changes the Performer. False again once the
+ *   result is marked, so "Todos jogam" has its own swap.
  * @property {number | null} endsAt - When the time is up, in milliseconds; null unless running.
  */
 

@@ -188,3 +188,87 @@ test('the absence goes on in the rematch, which does not call who left', () => {
   assert.deepEqual(again.teams.map(({ id }) => id), ['t1', 't2', 't3']);
   assert.deepEqual(called(again), ['t2', 'p3']);
 });
+
+const replace = (state, playerId) => host(state, 'swap-performer', { playerId });
+
+test('before the category roll, the Host only changes who acts', () => {
+  const start = started();
+  const replaced = replace(start, 'p2');
+  assert.deepEqual(replaced, { ...start, turn: { ...start.turn, performerId: 'p2' } });
+
+  const next = replace(wrong(start), 'p4');
+  assert.equal(next.turn.phase, 'turn-done');
+  assert.deepEqual(called(next), ['t2', 'p4']);
+});
+
+test('the substitute spends their own turn, not that of who was replaced', () => {
+  const trio = started([['p1', 'p2', 'p3'], ['p4', 'p5']]);
+  let state = wrong(replace(trio, 'p2'));
+  assert.deepEqual(state.teams[0].playerIds, ['p1', 'p3', 'p2']);
+  state = wrong(state);
+  assert.deepEqual(called(state), ['t1', 'p1']);
+});
+
+test('a Card already seen is discarded for another of its Category, with the time full again', () => {
+  for (const before of [dealt(started()), running(started())]) {
+    const { turn, usedCards } = replace(before, 'p2');
+    assert.deepEqual(turn, {
+      ...before.turn,
+      phase: 'card-dealt',
+      performerId: 'p2',
+      card: 'secret-person-or-animal-2',
+      endsAt: null,
+    });
+    assert.deepEqual(usedCards['person-or-animal'], ['secret-person-or-animal-1', 'secret-person-or-animal-2']);
+  }
+
+  const replaced = replace(running(started()), 'p2');
+  const old = { kind: 'player', playerId: 'p1' };
+  assert.equal(attempt(replaced, old, { type: 'start-time' }).reason, 'invalid');
+  assert.equal(perform(replaced, 'start-time', {}, { now: 7_000 }).turn.endsAt, 67_000);
+});
+
+test('the Card is swapped once per Turn, whoever the Performer is', () => {
+  const unused = replace(dealt(started()), 'p2');
+  assert.equal(perform(unused, 'swap-card').turn.cardSwapped, true);
+
+  const used = replace(perform(dealt(started()), 'swap-card'), 'p2');
+  const actor = { kind: 'player', playerId: 'p2' };
+  assert.equal(attempt(used, actor, { type: 'swap-card' }).reason, 'invalid');
+});
+
+test('only someone else present in the Team takes the place, until the time is up', () => {
+  const start = host(started([['p1', 'p2', 'p3'], ['p4', 'p5']]), 'mark-absent', { playerId: 'p2' });
+  for (const playerId of ['p1', 'p2', 'p4', 'p9', undefined]) {
+    const { reason, message } = tryAsHost(start, 'swap-performer', { playerId });
+    assert.equal(reason, 'invalid');
+    assert.ok(message);
+  }
+  for (const state of [timeUp(start), correct(start), host(start, 'end-match')]) {
+    assert.equal(tryAsHost(state, 'swap-performer', { playerId: 'p3' }).reason, 'invalid');
+  }
+  const actor = { kind: 'player', playerId: 'p3' };
+  const fromPhone = attempt(start, actor, { type: 'swap-performer', playerId: 'p3' });
+  assert.equal(fromPhone.reason, 'forbidden');
+});
+
+test('the Performer of "Todos jogam" is changed too, and who was replaced keeps their turn', () => {
+  const landed = landedOnAllPlay(started([['p1', 'p2', 'p3'], ['p4', 'p5']]));
+  const replaced = replace(running(landed), 'p3');
+  assert.equal(replaced.turn.allPlay, true);
+  assert.equal(replaced.turn.phase, 'card-dealt');
+  const ended = apply(perform(replaced, 'start-time'), { kind: 'clock' }, { type: 'end-time' });
+  assert.deepEqual(perform(ended, 'mark-wrong').teams[0].playerIds, ['p2', 'p1', 'p3']);
+});
+
+test('correcting a Turn with a substitute spends the same turn, once', () => {
+  const marked = correct(replace(started(), 'p2'));
+  const corrected = host(marked, 'correct-result', { correct: false });
+  assert.deepEqual(corrected.teams[0].playerIds, ['p1', 'p2']);
+
+  // The change made in the next Turn goes away with it, and neither of its Players spent one.
+  const next = replace(dealt(corrected), 'p4');
+  const again = host(next, 'correct-result', { correct: true });
+  assert.deepEqual(again.teams.map(({ playerIds }) => playerIds), [['p1', 'p2'], ['p3', 'p4']]);
+  assert.deepEqual(called(perform(again, 'roll-movement')), ['t2', 'p3']);
+});
