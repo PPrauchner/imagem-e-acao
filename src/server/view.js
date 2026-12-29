@@ -15,6 +15,7 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {string} matchPhase - One of MATCH_PHASES.
  * @property {string | null} winnerId - The Team that won the Match; null until then.
  * @property {number} boardSize - How many Spaces the Board has; the last one is the finish.
+ * @property {boolean} freeChoice - Whether each Player chooses their Team, instead of the draw.
  * @property {boolean} physicalDice - Whether each roll takes the number of a die on the table.
  * @property {readonly import('../game/board.js').SpecialSpace[]} specialSpaces
  * @property {{id: string, name: string}[]} players
@@ -75,6 +76,7 @@ export function buildView(state, playerId, now, { resumeChoice, notice }) {
     matchPhase: state.match.phase,
     winnerId: state.match.winnerId,
     boardSize: state.boardSize,
+    freeChoice: state.freeChoice,
     physicalDice: state.physicalDice,
     specialSpaces: findBoard(state.boardSize).specialSpaces,
     players,

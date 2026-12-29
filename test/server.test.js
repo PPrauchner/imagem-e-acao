@@ -52,6 +52,7 @@ test('each connection first receives the complete state', async (t) => {
     matchPhase: 'preparation',
     winnerId: null,
     boardSize: 20,
+    freeChoice: false,
     physicalDice: false,
     specialSpaces: [
       { type: 'advance-2', space: 4 },
