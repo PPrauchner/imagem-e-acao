@@ -61,6 +61,18 @@
   line-height: 1.4;
 }
 
+.join-form__claim {
+  display: grid;
+  gap: var(--space-md);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.rename summary {
+  padding: var(--space-sm) 0;
+  cursor: pointer;
+}
+
 /* ==========================================================================
    Lobby
    ========================================================================== */

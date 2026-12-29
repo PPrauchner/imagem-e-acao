@@ -66,10 +66,20 @@
 
       <!-- Both sections wait for the first view, which says whether this phone has joined. -->
       <form id="join-form" class="join-form" hidden>
+        <p id="lost-place" class="join-form__error" role="status" hidden>
+          Seu cadastro não vale mais neste celular. Entre de novo.
+        </p>
         <label for="join-name">Seu nome</label>
         <input id="join-name" class="join-form__name" maxlength="20" autocomplete="off" required>
         <button id="join-button" class="big-button" type="submit">Entrar</button>
         <p id="join-error" class="join-form__error" role="alert"></p>
+        <div id="claim-offer" class="join-form__claim" hidden>
+          <p>
+            É você? Traga seu lugar para este celular; o anterior deixa de valer. Se não é,
+            escolha outro nome.
+          </p>
+          <button id="claim-button" class="big-button" type="button">Sou eu</button>
+        </div>
         <p class="join-form__tip">
           Antes de entrar, aumente o tempo de bloqueio da tela nos ajustes do celular
           (10 minutos ou mais). Assim ela não apaga no meio da Partida.
@@ -80,6 +90,16 @@
         <p class="lobby__welcome">Você entrou, <strong id="my-name"></strong>!</p>
         <p id="my-team"></p>
       </section>
+
+      <details id="rename" class="rename" hidden>
+        <summary>Corrigir meu nome</summary>
+        <form id="rename-form" class="join-form">
+          <label for="rename-name">Nome certo</label>
+          <input id="rename-name" class="join-form__name" maxlength="20" autocomplete="off" required>
+          <button class="big-button" type="submit">Salvar</button>
+          <p id="rename-error" class="join-form__error" role="alert"></p>
+        </form>
+      </details>
 
       <section id="arrivals" class="lobby">
         <h2>Quem já entrou (<span id="player-count">0</span>)</h2>
