@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/common/teams.css">
     <link rel="stylesheet" href="/common/categories.css">
     <link rel="stylesheet" href="/shared/shared.css">
+    <link rel="stylesheet" href="/shared/host-panel.css">
     <script type="module" src="/shared/main.js"></script>
   </head>
   <body>
@@ -73,6 +74,23 @@
         </div>
       </section>
 
+      <details id="host-panel" class="host-panel">
+        <summary>QR code e controles do Anfitrião</summary>
+        <div class="host-panel__content">
+          <div id="invitation" class="invitation" hidden>
+            <img id="qr-code" class="invitation__qr-code" alt="QR code para entrar no jogo">
+            <div class="invitation__text">
+              <p>No celular, no mesmo Wi-Fi, leia o QR code ou abra:</p>
+              <p id="player-link" class="invitation__link"></p>
+              <label id="address-field" hidden>
+                Se não abrir, troque o endereço:
+                <select id="address-choice"></select>
+              </label>
+            </div>
+          </div>
+          <p id="no-network" role="status" hidden>
+            Sem rede. Conecte o notebook ao Wi-Fi e abra este painel de novo.
+          </p>
       <section id="host-controls" class="host-controls" hidden>
         <div class="board-size" role="group" aria-labelledby="board-size-label">
           <p id="board-size-label">Tamanho do Tabuleiro</p>
@@ -85,6 +103,8 @@
         <p id="start-obstacle" role="status"></p>
         <p id="host-error" class="host-controls__error" role="alert"></p>
       </section>
+        </div>
+      </details>
 
       <details id="correction" class="correction" hidden>
         <summary>Corrigir o resultado</summary>

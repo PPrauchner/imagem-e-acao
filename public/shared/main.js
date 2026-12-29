@@ -8,6 +8,7 @@ import { drawBoard } from './board.js';
 import { drawCorrectionPanel } from './correction-panel.js';
 import { drawExitControls, listenToExitControls } from './exit-controls.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
+import { drawHostPanel, listenToHostPanel } from './host-panel.js';
 import { drawRematch, listenToRematch } from './rematch.js';
 import { drawResumeChoice, listenToResumeChoice } from './resume-choice.js';
 import { drawTurnStage } from './turn-stage.js';
@@ -21,12 +22,14 @@ function draw(view) {
   drawTurnStage(view);
   drawArrivals(view);
   drawTeams(view);
+  drawHostPanel(view);
   drawHostControls(view);
   drawCorrectionPanel(view);
   drawExitControls(view);
 }
 
 listenToResumeChoice();
+listenToHostPanel();
 listenToHostControls();
 listenToRematch();
 listenToExitControls();
