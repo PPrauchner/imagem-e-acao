@@ -3,6 +3,7 @@ import { findBoard } from './board.js';
 import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES, TURN_PHASES, createIdleTurn, createInitialState } from './state.js';
+import { settleTeams } from './team-actions.js';
 import { MIN_TEAM_SIZE, findNextCalled, listTeamless } from './teams.js';
 
 const MIN_TEAMS = 2;
@@ -25,11 +26,15 @@ export function findStartObstacle(state) {
   const teamless = listTeamless(state);
   if (teamless.length > 0) {
     const names = teamless.map(({ name }) => name).join(', ');
-    return `Sem Equipe: ${names}. Sorteie de novo para incluir todos.`;
+    return state.freeChoice
+      ? `Sem Equipe: ${names}. Falta escolher no celular.`
+      : `Sem Equipe: ${names}. Sorteie de novo ou mova para uma Equipe.`;
   }
   const small = state.teams.find(({ playerIds }) => playerIds.length < MIN_TEAM_SIZE);
   if (small) {
-    return `A Equipe ${small.name} precisa de mais Jogadores. Sorteie de novo.`;
+    return state.freeChoice
+      ? `A Equipe ${small.name} precisa de mais Jogadores. Alguém precisa trocar de Equipe.`
+      : `A Equipe ${small.name} precisa de mais Jogadores. Sorteie de novo ou mova alguém.`;
   }
   return null;
 }
@@ -84,7 +89,8 @@ function startMatch(state, action, { random }) {
 
 /**
  * Goes back to the preparation with the same Players, Teams and settings, all of which can
- * still change. The Cards already used stay used, and the order is drawn at the start.
+ * still change. The Cards already used stay used, and the order is drawn at the start. With the
+ * free choice, who arrived during the Match may bring one more Team.
  *
  * @param {import('./state.js').GameState} state
  * @returns {import('./state.js').GameState}
@@ -94,14 +100,14 @@ function startRematch(state) {
   if (state.match.phase !== MATCH_PHASES.FINISHED) {
     throw new Refusal('A revanche só começa depois do fim da Partida.');
   }
-  return {
+  return settleTeams({
     ...state,
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
     turn: createIdleTurn(state.turn.number),
     lastResult: null,
     correction: null,
     teams: state.teams.map((team) => ({ ...team, position: 0 })),
-  };
+  });
 }
 
 /**

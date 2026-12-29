@@ -1,6 +1,7 @@
 /** @file Rules about who is in the game. */
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES } from './state.js';
+import { settleTeams } from './team-actions.js';
 
 /** Fits the shared screen in large type. The join form repeats it as `maxlength`. */
 const MAX_NAME_LENGTH = 20;
@@ -55,11 +56,12 @@ function join(state, { name, token }) {
   const clean = cleanName(name);
   refuseNameInUse(clean, state.players);
   const player = { id: `p${state.nextPlayerNumber}`, name: clean, token };
-  return {
+  const joined = {
     ...state,
     players: [...state.players, player],
     nextPlayerNumber: state.nextPlayerNumber + 1,
   };
+  return state.match.phase === MATCH_PHASES.PREPARATION ? settleTeams(joined) : joined;
 }
 
 /**
@@ -106,7 +108,8 @@ function rename(state, { name, actor }) {
 
 /**
  * The Host removes a registration. Its phone is a guest again, and may join once more. A Team
- * goes on with who is left, even if too few to start, or goes away with its last Player.
+ * goes on with who is left, even if too few to start, or goes away with its last Player. With the
+ * free choice, there may be one Team less.
  *
  * @param {import('./state.js').GameState} state
  * @param {{playerId: unknown}} action
@@ -120,13 +123,14 @@ function removePlayer(state, { playerId }) {
   if (!state.players.some(({ id }) => id === playerId)) {
     throw new Refusal('Esse Jogador já não está no jogo.');
   }
-  return {
+  return settleTeams({
     ...state,
     players: state.players.filter(({ id }) => id !== playerId),
-    teams: state.teams
-      .map((team) => ({ ...team, playerIds: team.playerIds.filter((id) => id !== playerId) }))
-      .filter(({ playerIds }) => playerIds.length > 0),
-  };
+    teams: state.teams.map((team) => ({
+      ...team,
+      playerIds: team.playerIds.filter((id) => id !== playerId),
+    })),
+  });
 }
 
 /** @type {Record<string, import('./game.js').ActionRule>} */

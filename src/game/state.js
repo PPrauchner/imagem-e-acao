@@ -101,6 +101,8 @@ export const TURN_PHASES = Object.freeze({
  *   once the Match starts.
  * @property {boolean} physicalDice - Whether the dice are rolled on the table and their numbers
  *   told by the phones. Does not change once the Match starts.
+ * @property {boolean} freeChoice - Whether each Player chooses their Team, instead of the
+ *   draw. There is then one Team for every 2 Players, even if nobody is in it yet.
  * @property {Turn} turn
  * @property {TurnResult | null} lastResult - Shown until the time of the next Turn, or the
  *   rematch, starts.
@@ -148,6 +150,7 @@ export function createInitialState() {
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
     boardSize: DEFAULT_BOARD_SIZE,
     physicalDice: false,
+    freeChoice: false,
     turn: createIdleTurn(0),
     lastResult: null,
     correction: null,
