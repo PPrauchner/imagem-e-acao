@@ -147,6 +147,7 @@ test('the Host, who also plays, draws and starts, and every screen shows whose t
     performerId: started.teams[0].playerIds[0],
     category: null,
     card: null,
+    cardSwapped: false,
     remaining: null,
   });
   assert.deepEqual(await hostPhone.next(), { ...started, me: { id: 'p1', name: 'Anfitriã' } });
@@ -284,6 +285,33 @@ test('until the result is marked, the Card is sent to the Performer only', async
     assert.equal(lastResult.card, card);
     assert.equal(lastResult.correct, false);
     assert.equal(turn.card, null);
+  }
+});
+
+test('a swapped Card and the new one reach the Performer only, who is told the swap is gone', async (t) => {
+  const { sharedScreen, performer, others, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  for (const client of [sharedScreen, performer, ...others]) {
+    assert.equal((await client.next()).turn.cardSwapped, false);
+  }
+
+  const answer = await perform('swap-card', 'card-dealt');
+  assert.equal(answer.status, 200);
+  const own = (await performer.next()).turn;
+  assert.match(own.card, /^secret-.*-2$/);
+  assert.equal(own.cardSwapped, true);
+  const received = [answer];
+  for (const client of [sharedScreen, ...others]) received.push(await client.next());
+  assert.doesNotMatch(JSON.stringify(received), /secret-/);
+
+  assert.equal((await perform('swap-card', 'card-dealt')).status, 422);
+  await perform('start-time', 'card-dealt');
+  await perform('mark-correct', 'time-running');
+  for (const client of [sharedScreen, ...others]) {
+    await client.next();
+    const view = await client.next();
+    assert.equal(view.lastResult.card, own.card);
+    assert.doesNotMatch(JSON.stringify(view), /secret-.*-1/);
   }
 });
 

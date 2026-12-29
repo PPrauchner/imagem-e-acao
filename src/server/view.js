@@ -41,6 +41,7 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {string} performerId
  * @property {Category | null} category - Null before the roll.
  * @property {string | null} card - Only ever filled in for the Performer.
+ * @property {boolean} cardSwapped - Whether the Performer already used the swap of this Card.
  * @property {number | null} remaining - Milliseconds left when the view was sent; null
  *   unless the time is running.
  */
@@ -87,12 +88,13 @@ function viewTeam({ id, name, color, icon, playerIds, position }) {
   return { id, name, color, icon, playerIds, position };
 }
 
-function viewTurn({ teamId, performerId, category, card, endsAt }, playerId, now) {
+function viewTurn({ teamId, performerId, category, card, cardSwapped, endsAt }, playerId, now) {
   return {
     teamId,
     performerId,
     category: findCategory(category),
     card: playerId === performerId ? card : null,
+    cardSwapped,
     remaining: endsAt && Math.max(0, endsAt - now),
   };
 }
