@@ -9,15 +9,15 @@ const wait = document.querySelector('#player-move-wait');
 const error = document.querySelector('#player-move-error');
 
 let view = null;
-/** Who the Host picked in the list; null until they do. */
-let pickedId = null;
+/** Who the Host picked in the list; empty until they do, so that nobody is moved by default. */
+let pickedId = '';
 /** What the panel was drawn from. */
 let drawnFrom = null;
 
 // It is at the bottom of the window, so it opens out of sight.
 panel.addEventListener('toggle', () => {
   if (panel.open) panel.scrollIntoView({ block: 'nearest' });
-  else pickedId = null;
+  else pick('');
 });
 
 /** @param {import('../../src/server/view.js').View} received */
@@ -42,9 +42,14 @@ export function drawPlayerMove(received) {
 
 export function listenToPlayerMove() {
   choice.addEventListener('change', () => {
-    pickedId = choice.value;
-    drawTeamButtons();
+    pick(choice.value);
   });
+}
+
+function pick(playerId) {
+  pickedId = playerId;
+  choice.value = playerId;
+  drawTeamButtons();
 }
 
 /** Who has no Team comes first: they are the ones waiting for the Host. */
@@ -53,22 +58,23 @@ function drawChoice() {
     .map(({ id, name }) => ({ id, name, team: findTeamOf(id) }))
     .toSorted((one, other) => Boolean(one.team) - Boolean(other.team))
     .map(({ id, name, team }) => new Option(`${name} (${team?.name ?? 'sem Equipe'})`, id));
-  choice.replaceChildren(...options);
-  if (view.players.some(({ id }) => id === pickedId)) choice.value = pickedId;
+  choice.replaceChildren(new Option('Escolha', ''), ...options);
+  if (!view.players.some(({ id }) => id === pickedId)) pickedId = '';
+  choice.value = pickedId;
 }
 
 function drawTeamButtons() {
-  const current = findTeamOf(choice.value);
+  const current = findTeamOf(pickedId);
   teamButtons.replaceChildren(
     ...view.teams.map((team) => {
       const button = createTeamButton(team, () =>
         sendFromHost(
           view.moment,
-          { type: 'move-player', playerId: choice.value, teamId: team.id },
+          { type: 'move-player', playerId: pickedId, teamId: team.id },
           error,
         ),
       );
-      button.disabled = !wait.hidden || team === current;
+      button.disabled = !wait.hidden || pickedId === '' || team === current;
       return button;
     }),
   );
