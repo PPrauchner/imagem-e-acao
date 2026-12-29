@@ -29,6 +29,8 @@ import { turnActions } from './turn-actions.js';
  * - `choose-board-size` (host): `size`, 20, 30 or 40, before the Match starts.
  * - `draw-teams` and `start-match` (host).
  * - `start-rematch` (host): once the Match is over, back to the preparation.
+ * - `end-match` (host): during the Match, which then has no winner.
+ * - `start-over` (host): at any moment, back to a game nobody has joined.
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
  *   `mark-wrong` says that nobody did.

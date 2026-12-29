@@ -2,7 +2,7 @@
 import { findBoard } from './board.js';
 import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
-import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
+import { MATCH_PHASES, TURN_PHASES, createIdleTurn, createInitialState } from './state.js';
 import { listTeamless } from './teams.js';
 
 const MIN_TEAMS = 2;
@@ -105,9 +105,42 @@ function startRematch(state) {
   };
 }
 
+/**
+ * Ends the Match where it stands, with no winner. The last result stays on screen, but
+ * correcting it would bring the Match back, so it no longer can be.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If no Match is in progress.
+ */
+function endMatch(state) {
+  if (state.match.phase !== MATCH_PHASES.IN_PROGRESS) {
+    throw new Refusal('Só dá para encerrar uma Partida em andamento.');
+  }
+  return {
+    ...state,
+    match: { phase: MATCH_PHASES.FINISHED, winnerId: null },
+    turn: createIdleTurn(state.turn.number),
+    correction: null,
+  };
+}
+
+/**
+ * Forgets everything, Players and used Cards included. Only the Turn number goes on, so that
+ * buttons drawn before no longer count.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ */
+function startOver(state) {
+  return { ...createInitialState(), turn: createIdleTurn(state.turn.number + 1) };
+}
+
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const matchActions = {
   'choose-board-size': { by: 'host', apply: chooseBoardSize },
   'start-match': { by: 'host', apply: startMatch },
   'start-rematch': { by: 'host', apply: startRematch },
+  'end-match': { by: 'host', apply: endMatch },
+  'start-over': { by: 'host', apply: startOver },
 };
