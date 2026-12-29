@@ -159,7 +159,7 @@ O notebook do Anfitrião vira o servidor do jogo na rede Wi-Fi local. A tela com
 - A correção do Anfitrião restaura o estado anterior à marcação e aplica o valor certo: resultado, Equipe que acertou ou número do Dado de movimento. Vale até o próximo "Iniciar", inclusive o de um desafio. Uma Carta já entregue nesse intervalo é descartada. A última Carta e seu resultado ficam na tela até lá.
 - A vitória também pode ser corrigida, até o Anfitrião começar a revanche ou outra partida.
 - Trocar o Atuante vale até o fim do tempo. Se a Carta já foi vista, ela é descartada, sai outra da mesma Categoria e o tempo volta cheio, aguardando "Iniciar". O substituto gasta a própria vez. Com o tempo esgotado, o Anfitrião marca o resultado.
-- Pular o turno vale em qualquer fase, com confirmação: ninguém avança e a vez do Atuante é gasta. Em um desafio, pula só o desafio.
+- Pular o turno vale em qualquer fase, com confirmação: ninguém avança e a vez do Atuante é gasta. Em um desafio, pula só o desafio. Depois de pular, o resultado anterior não pode mais ser corrigido, porque a correção devolveria a vez pulada; a confirmação avisa.
 - Equipe com menos de 2 Jogadores presentes é pulada, mas ainda pode acertar em "todos jogam".
 
 ### Preparação e revanche
@@ -183,7 +183,7 @@ O notebook do Anfitrião vira o servidor do jogo na rede Wi-Fi local. A tela com
 
 - Tema genérico de jogo de tabuleiro colorido. Uma cor e um ícone por Categoria e uma cor por Equipe.
 - Página do Jogador pensada para celular em pé, com botões grandes. Tela compartilhada com tempo, Categoria e vez legíveis a 3 metros, mesmo com 40 Casas.
-- Controles do Anfitrião e QR code ficam em um painel recolhido, que não cobre o tempo nem a vez.
+- Controles do Anfitrião e QR code ficam em um painel recolhido, que não cobre o tempo nem a vez. A exceção são os botões de marcar o resultado, sempre visíveis durante o Turno, porque são usados com o tempo correndo.
 - "Errou" fica longe da posição de "Acertaram!", para um toque atrasado não marcar erro.
 - O alarme toca só na tela compartilhada, junto de um aviso visual. O botão "Ativar som" aparece na preparação e após recarregar a página, porque o navegador bloqueia som sem um clique.
 - Em rede local sem HTTPS, a página não consegue manter a tela do celular acesa. A entrada pede para aumentar o tempo de bloqueio.
