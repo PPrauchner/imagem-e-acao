@@ -1,5 +1,6 @@
 /** @file The Host's panel for when somebody leaves: Performer, skipped Turn and absences. */
 import { sendFromHost } from './host-action.js';
+import { createHostButton } from './host-button.js';
 
 /** Until the time is up, the Performer can still be changed. */
 const SWAP_PHASES = ['awaiting-category-roll', 'card-dealt', 'time-running', 'turn-done'];
@@ -93,13 +94,8 @@ function drawButtons(container, actions) {
   if (container.dataset.source === source) return;
   container.dataset.source = source;
   container.replaceChildren(
-    ...actions.map(({ label, ...action }) => {
-      const button = document.createElement('button');
-      button.className = 'host-button';
-      button.type = 'button';
-      button.textContent = label;
-      button.addEventListener('click', () => sendFromHost(view.moment, action, error));
-      return button;
-    }),
+    ...actions.map(({ label, ...action }) =>
+      createHostButton(label, () => sendFromHost(view.moment, action, error)),
+    ),
   );
 }
