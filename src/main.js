@@ -1,5 +1,4 @@
 /** @file `npm start`: opens the game on the local network and the shared screen. */
-import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 
 import { loadDeck } from './deck.js';
@@ -21,8 +20,9 @@ try {
   process.exit(1);
 }
 
+let server;
 try {
-  await startServer({ port: PORT, deck, saveFile: SAVE_FILE });
+  server = await startServer({ port: PORT, deck, saveFile: SAVE_FILE });
 } catch (error) {
   if (error.code !== 'EADDRINUSE') throw error;
   console.error(`A porta ${PORT} já está em uso. O jogo já está aberto em outra janela?`);
@@ -32,10 +32,6 @@ try {
 const sharedScreen = `http://localhost:${PORT}/tela`;
 console.log(`Tela compartilhada: ${sharedScreen}`);
 console.log('No celular, no mesmo Wi-Fi, abra:');
-for (const [network, addresses] of Object.entries(networkInterfaces())) {
-  for (const { family, internal, address } of addresses) {
-    if (family === 'IPv4' && !internal) console.log(`  http://${address}:${PORT}  (${network})`);
-  }
-}
+for (const { network, url } of server.links()) console.log(`  ${url}  (${network})`);
 console.log('Para fechar o jogo, aperte Ctrl+C.');
 openBrowser(sharedScreen);
