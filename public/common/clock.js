@@ -6,14 +6,15 @@ let timer;
 
 /**
  * Counts from the time received, never from the device's date, which may be wrong. Reaching
- * zero changes nothing by itself: the server says when the time is up.
+ * zero changes nothing by itself: the server says when the time is up. With a saved game not
+ * resumed yet, no time is running.
  *
  * @param {HTMLElement} element - The only clock of the page.
  * @param {import('../../src/server/view.js').View} view
  */
-export function drawClock(element, { turn }) {
+export function drawClock(element, { turn, resumeChoice }) {
   clearInterval(timer);
-  const remaining = turn?.remaining ?? null;
+  const remaining = resumeChoice ? null : (turn?.remaining ?? null);
   element.hidden = remaining === null;
   if (remaining === null) return;
 
