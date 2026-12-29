@@ -108,6 +108,8 @@ export const TURN_PHASES = Object.freeze({
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
  * @property {UsedCards} usedCards - Kept across Matches.
  * @property {number} nextPlayerNumber - Keeps Player ids unique after a removal.
+ * @property {{number: number, name: string} | null} lastClaim - The last "Sou eu", to tell
+ *   everyone; the number grows, so that a new one by the same Player is noticed.
  */
 
 /**
@@ -147,6 +149,7 @@ export function createInitialState() {
     teams: [],
     usedCards: {},
     nextPlayerNumber: 1,
+    lastClaim: null,
   };
 }
 

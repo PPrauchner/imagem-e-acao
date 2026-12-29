@@ -1,5 +1,6 @@
 /** @file Rules about who is in the game. */
 import { Refusal } from './refusal.js';
+import { MATCH_PHASES } from './state.js';
 
 /** Fits the shared screen in large type. The join form repeats it as `maxlength`. */
 const MAX_NAME_LENGTH = 20;
@@ -18,16 +19,42 @@ function cleanName(name) {
   return clean;
 }
 
+/** Two names are the same to people whatever the case, and phones may encode accents apart. */
+function nameKey(name) {
+  return name.normalize('NFC').toLocaleLowerCase('pt-BR');
+}
+
+/**
+ * @param {import('./state.js').Player[]} players
+ * @param {string} name - Already clean.
+ * @returns {import('./state.js').Player | undefined}
+ */
+function findByName(players, name) {
+  return players.find((player) => nameKey(player.name) === nameKey(name));
+}
+
+/**
+ * @param {string} name - Already clean.
+ * @param {import('./state.js').Player[]} players - Who else is in the game.
+ * @throws {Refusal} If one of them has it.
+ */
+function refuseNameInUse(name, players) {
+  const owner = findByName(players, name);
+  if (owner) throw new Refusal(`O nome ${owner.name} já está em uso.`, 'name-in-use');
+}
+
 /**
  * A guest becomes a Player.
  *
  * @param {import('./state.js').GameState} state
  * @param {{name: unknown, token: string}} action - The token is issued by the server.
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If the name is not valid.
+ * @throws {Refusal} If the name is not valid or is in use.
  */
 function join(state, { name, token }) {
-  const player = { id: `p${state.nextPlayerNumber}`, name: cleanName(name), token };
+  const clean = cleanName(name);
+  refuseNameInUse(clean, state.players);
+  const player = { id: `p${state.nextPlayerNumber}`, name: clean, token };
   return {
     ...state,
     players: [...state.players, player],
@@ -35,7 +62,77 @@ function join(state, { name, token }) {
   };
 }
 
+/**
+ * "Sou eu": the phone of a guest takes the place of the Player with that name. The Player
+ * keeps the id, so the Teams and the Turn go on, but the token of the previous phone is no
+ * longer anyone's. Friends trust each other: nothing proves who is asking.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {{name: unknown, token: string}} action - The token is issued by the server.
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If nobody has that name.
+ */
+function claim(state, { name, token }) {
+  const owner = findByName(state.players, cleanName(name));
+  if (!owner) throw new Refusal('Ninguém está usando esse nome. Toque em Entrar.');
+  return {
+    ...state,
+    players: state.players.map((player) => (player === owner ? { ...player, token } : player)),
+    lastClaim: { number: (state.lastClaim?.number ?? 0) + 1, name: owner.name },
+  };
+}
+
+/**
+ * A Player corrects their own name.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {{name: unknown, actor: {playerId: string}}} action
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the Match has started, or the name is not valid or is someone else's.
+ */
+function rename(state, { name, actor }) {
+  if (state.match.phase !== MATCH_PHASES.PREPARATION) {
+    throw new Refusal('O nome só pode ser corrigido antes do início.');
+  }
+  const clean = cleanName(name);
+  refuseNameInUse(clean, state.players.filter(({ id }) => id !== actor.playerId));
+  return {
+    ...state,
+    players: state.players.map((player) =>
+      player.id === actor.playerId ? { ...player, name: clean } : player,
+    ),
+  };
+}
+
+/**
+ * The Host removes a registration. Its phone is a guest again, and may join once more. A Team
+ * goes on with who is left, even if too few to start, or goes away with its last Player.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {{playerId: unknown}} action
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the Match has started or there is no such Player.
+ */
+function removePlayer(state, { playerId }) {
+  if (state.match.phase !== MATCH_PHASES.PREPARATION) {
+    throw new Refusal('Um cadastro só pode ser removido antes do início.');
+  }
+  if (!state.players.some(({ id }) => id === playerId)) {
+    throw new Refusal('Esse Jogador já não está no jogo.');
+  }
+  return {
+    ...state,
+    players: state.players.filter(({ id }) => id !== playerId),
+    teams: state.teams
+      .map((team) => ({ ...team, playerIds: team.playerIds.filter((id) => id !== playerId) }))
+      .filter(({ playerIds }) => playerIds.length > 0),
+  };
+}
+
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const playerActions = {
   join: { by: 'guest', apply: join },
+  claim: { by: 'guest', apply: claim },
+  rename: { by: 'player', apply: rename },
+  'remove-player': { by: 'host', apply: removePlayer },
 };

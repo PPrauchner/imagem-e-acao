@@ -26,6 +26,10 @@ import { turnActions } from './turn-actions.js';
  * An action. `turn`, `phase` and `allPlay` are the Moment the button was drawn at; each type
  * adds its own fields. Types so far:
  * - `join` (guest): `name`, plus the `token` issued by the server.
+ * - `claim` (guest): "Sou eu", to take the place of the Player with that `name` on another
+ *   phone. Also gets a `token` issued by the server.
+ * - `rename` (player): their own `name`, before the Match starts.
+ * - `remove-player` (host): the registration of `playerId`, before the Match starts.
  * - `choose-board-size` (host): `size`, 20, 30 or 40, before the Match starts.
  * - `draw-teams` and `start-match` (host).
  * - `start-rematch` (host): once the Match is over, back to the preparation.
@@ -89,8 +93,9 @@ import { turnActions } from './turn-actions.js';
  * @typedef {Object} Outcome
  * @property {boolean} accepted
  * @property {GameState} state - The new state; the same object when not accepted.
- * @property {'stale' | 'forbidden' | 'invalid'} [reason] - Why it was not accepted. Stale
- *   means the game had already moved on, so there is nothing to tell the person.
+ * @property {'stale' | 'forbidden' | 'invalid' | 'name-in-use'} [reason] - Why it was not
+ *   accepted. Stale means the game had already moved on, so there is nothing to tell the
+ *   person. With a name in use, the phone can offer "Sou eu".
  * @property {string} [message] - Text for the person, when a rule refused the action.
  */
 
@@ -125,6 +130,6 @@ export function applyAction(state, action, context) {
     return { accepted: true, state: rule.apply(state, action, context) };
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
-    return { accepted: false, reason: 'invalid', message: error.message, state };
+    return { accepted: false, reason: error.reason, message: error.message, state };
   }
 }

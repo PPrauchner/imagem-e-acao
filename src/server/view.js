@@ -17,6 +17,8 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @property {number} boardSize - How many Spaces the Board has; the last one is the finish.
  * @property {readonly import('../game/board.js').SpecialSpace[]} specialSpaces
  * @property {{id: string, name: string}[]} players
+ * @property {{number: number, name: string} | null} lastClaim - Who last took their place
+ *   back with "Sou eu"; the number grows at each one.
  * @property {import('../game/state.js').Team[]} teams - In playing order once the Match
  *   starts.
  * @property {string | null} startObstacle - What is missing for the Match to start, as text;
@@ -73,6 +75,7 @@ export function buildView(state, playerId, now, { resumeChoice, notice }) {
     boardSize: state.boardSize,
     specialSpaces: findBoard(state.boardSize).specialSpaces,
     players,
+    lastClaim: state.lastClaim && { number: state.lastClaim.number, name: state.lastClaim.name },
     teams: state.teams.map(viewTeam),
     startObstacle: state.match.phase === MATCH_PHASES.PREPARATION ? findStartObstacle(state) : null,
     turn: state.turn.phase && viewTurn(state.turn, playerId, now),
