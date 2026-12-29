@@ -14,14 +14,27 @@ import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
 /** @type {TurnDurations} */
 export const TURN_DURATIONS = Object.freeze({ standard: 60_000, hard: 90_000 });
 
+/** When there is a result to mark. */
+const MARKING_PHASES = [TURN_PHASES.TIME_RUNNING, TURN_PHASES.AWAITING_RESULT];
+
+/**
+ * @param {import('./state.js').GameState} state
+ * @param {string[]} phases - The TURN_PHASES the action makes sense in.
+ * @throws {Refusal} If the Turn is in another phase.
+ */
+function requirePhase({ turn }, phases) {
+  if (!phases.includes(turn.phase)) throw new Refusal('Isso não pode ser feito agora.');
+}
+
 /**
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
  * @param {string[]} phases - The TURN_PHASES the action makes sense in.
  * @throws {Refusal} If someone else is acting or the Turn is in another phase.
  */
-function requirePerformer({ turn }, { actor }, phases) {
-  if (!phases.includes(turn.phase)) throw new Refusal('Isso não pode ser feito agora.');
+function requirePerformer(state, { actor }, phases) {
+  const { turn } = state;
+  requirePhase(state, phases);
   if (actor.playerId !== turn.performerId) {
     throw new Refusal('Só quem atua nesta vez pode fazer isso.');
   }
@@ -113,9 +126,8 @@ function endTime(state) {
  *   missing in "Todos jogam".
  */
 function markCorrect(state, action) {
-  requirePerformer(state, action, [TURN_PHASES.TIME_RUNNING, TURN_PHASES.AWAITING_RESULT]);
-  const { allPlay, teamId } = state.turn;
-  return markFirstTime(state, allPlay ? findTeamId(state, action.teamId) : teamId);
+  requirePerformer(state, action, MARKING_PHASES);
+  return markFirstTime(state, findCorrectTeamId(state, action));
 }
 
 /**
@@ -127,6 +139,38 @@ function markCorrect(state, action) {
 function markWrong(state, action) {
   requirePerformer(state, action, [TURN_PHASES.AWAITING_RESULT]);
   return markFirstTime(state, null);
+}
+
+/**
+ * The same mark as the Performer's, from the notebook. Whichever comes first counts: it
+ * changes the phase, so the other one arrives stale.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {import('./game.js').Action} action
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the time has not started, or if the Team is missing in "Todos jogam".
+ */
+function markCorrectAsHost(state, action) {
+  requirePhase(state, MARKING_PHASES);
+  return markFirstTime(state, findCorrectTeamId(state, action));
+}
+
+/**
+ * Unlike the Performer, the Host may also do it with the time running, after a foul.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the time has not started.
+ */
+function markWrongAsHost(state) {
+  requirePhase(state, MARKING_PHASES);
+  return markFirstTime(state, null);
+}
+
+/** Only in "Todos jogam" does the action say which Team it was. */
+function findCorrectTeamId(state, action) {
+  const { allPlay, teamId } = state.turn;
+  return allPlay ? findTeamId(state, action.teamId) : teamId;
 }
 
 /** Marks the result and keeps what a correction needs to mark it again. */
@@ -293,5 +337,11 @@ export const turnActions = {
   'end-time': { by: 'clock', apply: endTime },
   'mark-correct': { by: 'player', apply: markCorrect, acceptsLate: wasTappedAsTimeRanOut },
   'mark-wrong': { by: 'player', apply: markWrong },
+  'host-mark-correct': {
+    by: 'host',
+    apply: markCorrectAsHost,
+    acceptsLate: wasTappedAsTimeRanOut,
+  },
+  'host-mark-wrong': { by: 'host', apply: markWrongAsHost },
   'roll-movement': { by: 'player', apply: rollMovement },
 };

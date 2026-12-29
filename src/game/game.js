@@ -41,6 +41,8 @@ import { turnActions } from './turn-actions.js';
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
  *   `mark-wrong` says that nobody did.
+ * - `host-mark-correct` and `host-mark-wrong` (host): the same marks, from the notebook, except
+ *   that the wrong one is also accepted with the time running.
  * - `roll-movement` (player): from anyone in the Team that got it right.
  * - `correct-result` (host): marks the last result again, until the next `start-time`. Takes
  *   what should have been marked: `correct`; `teamId`, in "Todos jogam", when it is; and
