@@ -1,5 +1,6 @@
 /** @file The Host's panel to correct the last result. */
 import { sendFromHost } from './host-action.js';
+import { createHostButton, createTeamButton } from './host-button.js';
 
 const DIE_SIDES = [1, 2, 3, 4, 5, 6];
 
@@ -38,10 +39,9 @@ export function drawCorrectionPanel(view) {
   outcomeLabel.textContent = correction.allPlay ? 'Quem acertou primeiro?' : 'A Equipe acertou?';
   outcomes.replaceChildren(
     ...(correction.allPlay
-      ? teams.map(({ id, name, color, icon }) => {
-          const isMarked = id === teamId;
-          const button = createButton(`${icon} ${name}`, isMarked, { correct: true, teamId: id });
-          button.dataset.teamColor = color;
+      ? teams.map((team) => {
+          const button = createTeamButton(team, () => send({ correct: true, teamId: team.id }));
+          button.disabled = team.id === teamId;
           return button;
         })
       : [createButton('Acertou', correct, { correct: true })]),
@@ -57,13 +57,11 @@ export function drawCorrectionPanel(view) {
 
 /** What is marked now is shown too, but there is nothing to correct in it. */
 function createButton(label, isMarked, right) {
-  const button = document.createElement('button');
-  button.className = 'host-button';
-  button.type = 'button';
-  button.textContent = label;
+  const button = createHostButton(label, () => send(right));
   button.disabled = isMarked;
-  button.addEventListener('click', () =>
-    sendFromHost(moment, { type: 'correct-result', ...right }, error),
-  );
   return button;
+}
+
+function send(right) {
+  sendFromHost(moment, { type: 'correct-result', ...right }, error);
 }
