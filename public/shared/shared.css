@@ -240,23 +240,67 @@
 .turn-stage {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: 1vw 4vw;
+  gap: 1vw 2vw;
   font-size: 2.5vw;
   line-height: 1.15;
   text-align: center;
 }
 
+.turn-stage [data-category] {
+  font-size: 3.6vw;
+}
+
+/* With the time on screen there is no last result, so the longest Category fits beside it. */
+.screen:has(.board:not([hidden])) > .turn-stage:has(.turn-stage__clock:not([hidden])) {
+  flex-basis: 50vw;
+}
+
 .turn-stage__clock {
-  font-size: 6vw;
+  font-size: 9vw;
   font-weight: 800;
+  line-height: 1;
 }
 
 /* In one line: words take more room than the seconds they replace. */
 #time-up {
+  padding: 0.1em 0.3em;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-text);
   font-size: 4.5vw;
   white-space: nowrap;
+  animation: time-up 0.5s steps(2, jump-none) 6 alternate;
+}
+
+/* Once per second, which is slow enough not to be harmful, and then it stays still. */
+@keyframes time-up {
+  to {
+    background: var(--color-surface);
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #time-up {
+    animation: none;
+  }
+}
+
+/* Over a corner, so that turning the sound on moves nothing that people are following. */
+.sound-button {
+  position: fixed;
+  z-index: 2;
+  top: 2vw;
+  right: 2vw;
+  font-size: 1.8vw;
+}
+
+/* The Board takes the top. */
+.screen:has(.board:not([hidden])) > .sound-button {
+  top: auto;
+  bottom: 1vw;
 }
 
 .last-result {
