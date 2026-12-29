@@ -22,6 +22,7 @@
       <ol id="standings" class="standings"></ol>
     </section>
     <p id="reclaimed" class="notice" hidden></p>
+    <p id="physical-dice-on" hidden>Dado físico: lance o dado na mesa e informe o número no celular.</p>
     <p id="whose-turn" class="whose-turn" hidden></p>
     <section id="turn" class="turn" hidden>
       <p id="category" class="category"></p>
@@ -45,6 +46,7 @@
       </label>
       <section id="setup-controls">
         <button type="button" data-action="drawTeams">Sortear Equipes</button>
+        <label class="switch"><input type="checkbox" id="physical-dice"> Dado físico (dado de verdade na mesa)</label>
         <button type="button" data-action="start" id="start">Iniciar partida</button>
         <p id="start-blocker"></p>
       </section>

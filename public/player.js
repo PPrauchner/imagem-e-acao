@@ -21,6 +21,11 @@ let connectedAs = null;
 let lost = false;
 /** Name refused as in use, offered to claim with "Sou eu". */
 let takenName = null;
+/** The roll whose Dado físico face is being chosen, e.g. `rollMovement`; `null` when none. */
+let pickingFor = null;
+/** Face chosen in the picker, sent only on "Confirmar". */
+let chosenFace = null;
+const DICE_ACTIONS = { rollCategory: 'roll', rollMovement: 'roll-movement' };
 
 const connection = keepConnected({
   document,
@@ -60,7 +65,33 @@ document.getElementById('claim').addEventListener('click', async () => {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-turn-action]');
-  if (button && view?.me) sendAction({ type: button.dataset.turnAction, playerId: view.me.id });
+  if (!button || !view?.me) return;
+  const type = button.dataset.turnAction;
+  // With the Dado físico, the roll button opens the choice of the face that came out on the table.
+  if (view.physicalDice && DICE_ACTIONS[type]) {
+    pickingFor = type;
+    chosenFace = null;
+    drawTurn();
+    return;
+  }
+  sendAction({ type, playerId: view.me.id });
+});
+
+document.getElementById('dice-picker').addEventListener('click', (event) => {
+  const face = event.target.closest('button[data-face]');
+  if (!face) return;
+  chosenFace = Number(face.dataset.face);
+  drawTurn();
+});
+document.getElementById('confirm-face').addEventListener('click', () => {
+  if (!pickingFor || chosenFace === null) return;
+  sendAction({ type: pickingFor, playerId: view.me.id, face: chosenFace });
+  pickingFor = null;
+  drawTurn();
+});
+document.getElementById('cancel-face').addEventListener('click', () => {
+  pickingFor = null;
+  drawTurn();
 });
 
 // With the time running the Carta stays hidden; holding the finger shows it.
@@ -158,7 +189,28 @@ function drawTurn() {
   show('mark-wrong', acting && phase === 'awaitingResult');
   show('time-up', acting && phase === 'awaitingResult');
   show('roll-movement', view.me?.teamId === turn.teamId && phase === 'awaitingMovementRoll');
+  drawDicePicker();
   drawTime();
+}
+
+/**
+ * Shows the choice of the Dado físico face in place of the roll button, while that
+ * roll is still this Jogador's to make. The face counts only after "Confirmar".
+ */
+function drawDicePicker() {
+  const rollButton = pickingFor && document.getElementById(DICE_ACTIONS[pickingFor]);
+  if (!view.physicalDice || !rollButton || rollButton.hidden) pickingFor = null;
+  document.getElementById('dice-picker').hidden = !pickingFor;
+  if (!pickingFor) return;
+  rollButton.hidden = true;
+  const die = pickingFor === 'rollCategory' ? 'Dado de categoria' : 'Dado de movimento';
+  document.getElementById('dice-picker-title').textContent = `Que número saiu no ${die}?`;
+  for (const face of document.querySelectorAll('#dice-picker button[data-face]')) {
+    face.classList.toggle('chosen', Number(face.dataset.face) === chosenFace);
+  }
+  const confirmButton = document.getElementById('confirm-face');
+  confirmButton.disabled = chosenFace === null;
+  confirmButton.textContent = chosenFace === null ? 'Confirmar' : `Confirmar ${chosenFace}`;
 }
 
 /** Counts down from the time left received, by this page's own elapsed time. */

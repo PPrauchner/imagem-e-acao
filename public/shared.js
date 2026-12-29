@@ -61,6 +61,15 @@ document.addEventListener('click', (event) => {
   });
 });
 
+document.getElementById('physical-dice').addEventListener('change', (event) => {
+  if (!view) return;
+  fetch('/actions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'setPhysicalDice', enabled: event.target.checked, ...view.stamp }),
+  });
+});
+
 setInterval(() => {
   if (view) drawTime();
 }, 250);
@@ -214,6 +223,8 @@ function drawTeamsAndTurn() {
   drawTeams(document.getElementById('teams'), view);
   document.getElementById('setup-controls').hidden = view.match.phase !== 'setup';
   document.getElementById('start').disabled = Boolean(view.startBlocker);
+  document.getElementById('physical-dice').checked = view.physicalDice;
+  document.getElementById('physical-dice-on').hidden = !view.physicalDice || view.match.phase === 'finished';
   document.getElementById('start-blocker').textContent = view.startBlocker ?? '';
   const turn = whoseTurn(view);
   const line = document.getElementById('whose-turn');
