@@ -14,6 +14,7 @@ import { drawRematch, listenToRematch } from './rematch.js';
 import { drawRemoval } from './removal.js';
 import { drawResultPanel, listenToResultPanel } from './result-panel.js';
 import { drawResumeChoice, listenToResumeChoice } from './resume-choice.js';
+import { drawSound, listenToSound } from './sound.js';
 import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
@@ -25,6 +26,7 @@ function draw(view) {
   drawTurnBanner(view);
   drawTurnStage(view);
   drawResultPanel(view);
+  drawSound(view);
   drawArrivals(view);
   drawTeams(view);
   drawHostPanel(view);
@@ -40,4 +42,5 @@ listenToHostControls();
 listenToRematch();
 listenToResultPanel();
 listenToExitControls();
+listenToSound();
 receiveViews(null, draw);
