@@ -2,6 +2,7 @@
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 
+import { loadDeck } from './deck.js';
 import { openBrowser } from './open-browser.js';
 import { startServer } from './server/server.js';
 
@@ -11,13 +12,14 @@ const PORT = 4747;
 /** At the root of the project, out of version control. */
 const SAVE_FILE = join(import.meta.dirname, '..', 'partida.json');
 
-/**
- * Where the Baralho of issue #11 plugs in: an object with the `drawCard` described by `Deck`
- * in `src/game/game.js`, already loaded from `cartas.md`. Until then there are no Cards.
- *
- * @type {import('./game/game.js').Deck | null}
- */
-const deck = null;
+/** @type {import('./game/game.js').Deck} */
+let deck;
+try {
+  deck = loadDeck(new URL('../cartas.md', import.meta.url));
+} catch (error) {
+  console.error(`O jogo não pode abrir. ${error.message}`);
+  process.exit(1);
+}
 
 try {
   await startServer({ port: PORT, deck, saveFile: SAVE_FILE });
@@ -34,10 +36,6 @@ for (const [network, addresses] of Object.entries(networkInterfaces())) {
   for (const { family, internal, address } of addresses) {
     if (family === 'IPv4' && !internal) console.log(`  http://${address}:${PORT}  (${network})`);
   }
-}
-if (deck === null) {
-  console.warn('ATENÇÃO: o Baralho ainda não está ligado ao jogo, então não há Cartas.');
-  console.warn('Dá para entrar e sortear Equipes, mas o Dado de categoria será recusado.');
 }
 console.log('Para fechar o jogo, aperte Ctrl+C.');
 openBrowser(sharedScreen);
