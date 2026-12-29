@@ -465,6 +465,30 @@ test('in "Todos jogam" the Card goes to its Performer only, and any Team may win
   assert.equal(view.moment.phase, 'turn-done');
 });
 
+test('the Host marks the result from the notebook only, and the late Performer is ignored', async (t) => {
+  const { server, sharedScreen, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+  await sharedScreen.next();
+  const { moment } = await sharedScreen.next();
+
+  const mark = { type: 'host-mark-wrong', ...moment };
+  for (const token of Object.values(tokens)) {
+    const forged = { ...mark, actor: { kind: 'host' } };
+    const answer = await server.act(forged, { headers: { 'x-player-token': token } });
+    assert.equal(answer.status, 403);
+  }
+  const outside = { headers: { origin: 'http://example.com' } };
+  assert.equal((await server.actAsHost(mark, outside)).status, 403);
+
+  assert.equal((await server.actAsHost(mark)).status, 200);
+  const marked = await sharedScreen.next();
+  assert.equal(marked.moment.phase, 'turn-done');
+  assert.equal(marked.lastResult.correct, false);
+  assert.deepEqual(marked.correction, { allPlay: false });
+  assert.equal((await perform('mark-correct', 'time-running')).status, 409);
+});
+
 test('the Host corrects the result from the notebook, and no phone can do it', async (t) => {
   const { server, sharedScreen, performer, tokens, perform } = await startMatch(t);
   await perform('roll-category', 'awaiting-category-roll');
