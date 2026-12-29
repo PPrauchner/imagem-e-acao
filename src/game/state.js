@@ -98,6 +98,8 @@ export const TURN_PHASES = Object.freeze({
  *   Match that the Host ended.
  * @property {number} boardSize - How many Spaces the Board has: 20, 30 or 40. Does not change
  *   once the Match starts.
+ * @property {boolean} physicalDice - Whether the dice are rolled on the table and their numbers
+ *   told by the phones. Does not change once the Match starts.
  * @property {Turn} turn
  * @property {TurnResult | null} lastResult - Shown until the time of the next Turn, or the
  *   rematch, starts.
@@ -142,6 +144,7 @@ export function createInitialState() {
   return {
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
     boardSize: DEFAULT_BOARD_SIZE,
+    physicalDice: false,
     turn: createIdleTurn(0),
     lastResult: null,
     correction: null,

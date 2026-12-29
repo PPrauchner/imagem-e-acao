@@ -8,6 +8,7 @@
  */
 import { correctionActions } from './correction-actions.js';
 import { matchActions } from './match-actions.js';
+import { physicalDiceActions } from './physical-dice.js';
 import { playerActions } from './player-actions.js';
 import { Refusal } from './refusal.js';
 import { currentMoment } from './state.js';
@@ -31,6 +32,8 @@ import { turnActions } from './turn-actions.js';
  * - `rename` (player): their own `name`, before the Match starts.
  * - `remove-player` (host): the registration of `playerId`, before the Match starts.
  * - `choose-board-size` (host): `size`, 20, 30 or 40, before the Match starts.
+ * - `set-physical-dice` (host): `enabled`, before the Match starts. While it is on,
+ *   `roll-category` and `roll-movement` take the `side` that came out, from 1 to 6.
  * - `draw-teams` and `start-match` (host).
  * - `start-rematch` (host): once the Match is over, back to the preparation.
  * - `end-match` (host): during the Match, which then has no winner.
@@ -106,6 +109,7 @@ const ACTIONS = new Map(Object.entries({
   ...playerActions,
   ...teamActions,
   ...matchActions,
+  ...physicalDiceActions,
   ...turnActions,
   ...correctionActions,
 }));

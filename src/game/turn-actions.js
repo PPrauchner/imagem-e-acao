@@ -1,7 +1,7 @@
 /** @file Rules of the Turn. */
 import { findBoard, hasFinished, movePawn } from './board.js';
 import { CATEGORIES } from './categories.js';
-import { rollDie } from './luck.js';
+import { findRolledSide } from './physical-dice.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
 
@@ -48,7 +48,8 @@ function requirePerformer(state, { actor }, phases) {
  * @param {import('./game.js').Action} action
  * @param {import('./game.js').Context} context
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If it is not the Performer's time to roll, or there is no Deck.
+ * @throws {Refusal} If it is not the Performer's time to roll, there is no Deck, or the number
+ *   of the Dado físico is missing.
  */
 function rollCategory(state, action, { random, deck }) {
   requirePerformer(state, action, [TURN_PHASES.AWAITING_CATEGORY_ROLL, TURN_PHASES.TURN_DONE]);
@@ -56,7 +57,7 @@ function rollCategory(state, action, { random, deck }) {
     throw new Refusal('O Baralho ainda não está ligado ao jogo, então não há Cartas.');
   }
 
-  const category = CATEGORIES[rollDie(random) - 1].id;
+  const category = CATEGORIES[findRolledSide(state, action, random) - 1].id;
   const { turn } = state;
   const number = turn.phase === TURN_PHASES.TURN_DONE ? turn.number + 1 : turn.number;
   const { card, usedCards } = deck.drawCard(category, state.usedCards, random);
@@ -228,7 +229,8 @@ export function markResult(state, correctTeamId) {
  * @param {import('./game.js').Action} action
  * @param {import('./game.js').Context} context
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If it is not time to roll or the Player is not in the Team that advances.
+ * @throws {Refusal} If it is not time to roll, the Player is not in the Team that advances, or
+ *   the number of the Dado físico is missing.
  */
 function rollMovement(state, action, { random }) {
   if (state.turn.phase !== TURN_PHASES.AWAITING_MOVEMENT_ROLL) {
@@ -240,7 +242,7 @@ function rollMovement(state, action, { random }) {
     throw new Refusal('Só a Equipe que acertou lança o Dado de movimento.');
   }
 
-  return moveWinner(state, rollDie(random));
+  return moveWinner(state, findRolledSide(state, action, random));
 }
 
 /**
