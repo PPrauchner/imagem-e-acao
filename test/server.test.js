@@ -61,6 +61,7 @@ test('each connection first receives the complete state', async (t) => {
       { type: 'go-back-2', space: 17 },
     ],
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
+    lastClaim: null,
     teams: [],
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
     turn: null,
