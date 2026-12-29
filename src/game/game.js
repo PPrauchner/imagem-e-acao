@@ -56,6 +56,7 @@ import { turnControlActions } from './turn-control-actions.js';
  *   calls again.
  * - `swap-performer` (host): `playerId`, someone else present in the Team, who acts from now
  *   on. Until the time is up.
+ * - `skip-turn` (host): in any phase of the Turn.
  * - `end-time` (clock): sent when `turn.endsAt` is reached.
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string,

@@ -2,6 +2,7 @@
 import { Refusal } from './refusal.js';
 import { TURN_PHASES } from './state.js';
 import { listPresent } from './teams.js';
+import { clearCard, finishTurn } from './turn-actions.js';
 
 /** Phases in which the Performer has not seen a Card yet. */
 const BEFORE_CARD = [TURN_PHASES.AWAITING_CATEGORY_ROLL, TURN_PHASES.TURN_DONE];
@@ -39,7 +40,25 @@ function swapPerformer(state, { playerId }, { random, deck }) {
   };
 }
 
+/**
+ * Passes the turn as it stands: no result is marked, nobody advances and the Performer spends
+ * the turn. In "Todos jogam", only the challenge is lost. The result before it can no longer
+ * be corrected, because going back to it would give the skipped turn back.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If no Match is in progress.
+ */
+function skipTurn(state) {
+  const { turn } = state;
+  if (turn.phase === null) throw new Refusal('Só dá para pular a vez durante a Partida.');
+  // The next Turn was only called: the phase will not change, so the number tells it was skipped.
+  const number = turn.phase === TURN_PHASES.TURN_DONE ? turn.number + 1 : turn.number;
+  return finishTurn({ ...state, turn: { ...clearCard(turn), number }, correction: null });
+}
+
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const turnControlActions = {
   'swap-performer': { by: 'host', apply: swapPerformer },
+  'skip-turn': { by: 'host', apply: skipTurn },
 };

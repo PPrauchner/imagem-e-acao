@@ -272,3 +272,76 @@ test('correcting a Turn with a substitute spends the same turn, once', () => {
   assert.deepEqual(again.teams.map(({ playerIds }) => playerIds), [['p1', 'p2'], ['p3', 'p4']]);
   assert.deepEqual(called(perform(again, 'roll-movement')), ['t2', 'p3']);
 });
+
+const skip = (state) => host(state, 'skip-turn');
+
+test('the Host skips the Turn in any phase: nobody advances and the Performer spends the turn', () => {
+  const start = started();
+  const states = [start, dealt(start), running(start), timeUp(start), correct(start)];
+  for (const before of states) {
+    const { turn, teams, match, lastResult } = skip(before);
+    assert.deepEqual(turn, {
+      number: before.turn.number,
+      phase: 'turn-done',
+      allPlay: false,
+      teamId: 't2',
+      performerId: 'p3',
+      category: null,
+      card: null,
+      cardSwapped: false,
+      endsAt: null,
+    });
+    assert.deepEqual(teams[0].playerIds, ['p2', 'p1']);
+    assert.deepEqual(teams.map(({ position }) => position), [0, 0]);
+    assert.equal(match.phase, 'in-progress');
+    assert.equal(lastResult, before.lastResult, 'skipping marks no result');
+  }
+  assert.equal(dealt(skip(perform(dealt(start), 'swap-card'))).turn.cardSwapped, false);
+});
+
+test('a Turn that was only called is skipped once, however many taps arrive', () => {
+  const done = wrong(started());
+  const skipped = skip(done);
+  assert.deepEqual(called(skipped), ['t1', 'p2']);
+  const again = { ...currentMoment(done), type: 'skip-turn', actor: { kind: 'host' } };
+  assert.equal(applyAction(skipped, again, CONTEXT).reason, 'stale');
+  assert.deepEqual(called(wrong(skipped)), ['t2', 'p4'], 'who was skipped spent the turn');
+});
+
+test('skipping goes past who is absent, and spends the turn of a substitute', () => {
+  const absent = host(started(TRIOS), 'mark-absent', { playerId: 'p3' });
+  const skipped = skip(replace(skip(absent), 'p5'));
+  assert.deepEqual(called(skipped), ['t3', 'p6']);
+  assert.deepEqual(skipped.teams[1].playerIds, ['p3', 'p4', 'p5']);
+});
+
+test('skipping during "Todos jogam" skips only the challenge', () => {
+  const landed = landedOnAllPlay(started([['p1', 'p2', 'p3'], ['p4', 'p5']]));
+  const marked = perform(running(landed), 'mark-correct', { teamId: 't2' });
+  for (const before of [landed, dealt(landed), running(landed), timeUp(landed), marked]) {
+    const skipped = skip(before);
+    assert.equal(skipped.turn.phase, 'turn-done');
+    assert.equal(skipped.turn.allPlay, false);
+    assert.deepEqual(called(skipped), ['t2', 'p4']);
+    assert.deepEqual(skipped.teams.map(({ position }) => position), [6, 0], 'the advance stays');
+    assert.deepEqual(skipped.teams[0].playerIds, ['p3', 'p1', 'p2']);
+  }
+});
+
+test('a skip closes the correction, which would give the turn skipped back', () => {
+  const done = wrong(started());
+  for (const before of [done, dealt(done), correct(started()), landedOnAllPlay()]) {
+    assert.notEqual(before.correction, null);
+    const refused = tryAsHost(skip(before), 'correct-result', { correct: false });
+    assert.equal(refused.reason, 'invalid');
+  }
+});
+
+test('only the Host skips, and only with a Match in progress', () => {
+  const start = started();
+  const actor = { kind: 'player', playerId: 'p1' };
+  assert.equal(attempt(start, actor, { type: 'skip-turn' }).reason, 'forbidden');
+  for (const state of [createInitialState(), host(start, 'end-match')]) {
+    assert.equal(tryAsHost(state, 'skip-turn').reason, 'invalid');
+  }
+});

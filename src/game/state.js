@@ -106,7 +106,7 @@ export const TURN_PHASES = Object.freeze({
  *   rematch, starts.
  * @property {Correction | null} correction - Null when there is no result to correct: like
  *   `lastResult`, it goes away when the time of the next Turn or challenge, or the
- *   rematch, starts.
+ *   rematch, starts. A skipped Turn also ends it.
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
  * @property {string[]} absentPlayerIds - Who the Host marked as absent (ausente). Kept across

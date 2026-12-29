@@ -211,16 +211,17 @@ export function markResult(state, correctTeamId) {
   const marked = {
     ...state,
     turn: {
-      ...state.turn,
+      ...clearCard(state.turn),
       phase: TURN_PHASES.AWAITING_MOVEMENT_ROLL,
-      category: null,
-      card: null,
-      cardSwapped: false,
-      endsAt: null,
     },
     lastResult: { teamId, category, card, correct, movementRoll: null, effect: null },
   };
   return correct ? marked : finishTurn(marked);
+}
+
+/** @param {import('./state.js').Turn} turn @returns {import('./state.js').Turn} Without a Card. */
+export function clearCard(turn) {
+  return { ...turn, category: null, card: null, cardSwapped: false, endsAt: null };
 }
 
 /**
@@ -292,8 +293,13 @@ function openAllPlay(state) {
   };
 }
 
-/** Either the Match is over or it already shows who is next. */
-function finishTurn(state) {
+/**
+ * Either the Match is over or it already shows who is next.
+ *
+ * @param {import('./state.js').GameState} state - With no Card in the Turn.
+ * @returns {import('./state.js').GameState}
+ */
+export function finishTurn(state) {
   const { teamId, number } = state.turn;
   const teams = rotatePerformer(state.teams, state.turn);
   const winner = teams.find((team) => hasFinished(team, state.boardSize));
