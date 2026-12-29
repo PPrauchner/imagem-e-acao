@@ -23,11 +23,12 @@ export function drawLobby(view) {
   drawPlayerList(playerList, view);
 }
 
-function describeMyTeam({ teams, turn, me }) {
+function describeMyTeam({ teams, turn, freeChoice, me }) {
   if (me === null || teams.length === 0) return '';
   const team = teams.find(({ playerIds }) => playerIds.includes(me.id));
   if (team) return `Sua Equipe: ${team.name}`;
-  return turn
-    ? 'Você está sem Equipe. Por enquanto, só assiste.'
-    : 'Você ainda está sem Equipe. Aguarde o próximo sorteio.';
+  if (turn) return 'Você está sem Equipe. Só assiste até o Anfitrião incluir você em uma.';
+  return freeChoice
+    ? 'Você ainda está sem Equipe.'
+    : 'Você ainda está sem Equipe. Aguarde o Anfitrião.';
 }

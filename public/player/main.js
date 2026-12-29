@@ -9,6 +9,7 @@ import { drawLobby } from './lobby.js';
 import { drawMovementPanel, listenToMovementPanel } from './movement-panel.js';
 import { drawPerformerPanel, listenToPerformerPanel } from './performer-panel.js';
 import { drawRenameForm, listenToRenameForm } from './rename-form.js';
+import { drawTeamChoice } from './team-choice.js';
 import { drawSidePicker, listenToSidePicker } from './side-picker.js';
 
 let token = loadToken();
@@ -21,6 +22,7 @@ function draw(view) {
   drawSidePicker(view);
   drawPerformerPanel(view);
   drawLobby(view);
+  drawTeamChoice(view);
   drawRenameForm(view);
   drawTeams(view);
 }

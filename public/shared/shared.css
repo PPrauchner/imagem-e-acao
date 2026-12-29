@@ -495,6 +495,11 @@
   background: var(--color-team);
 }
 
+.correction select {
+  padding: 0.6em;
+  font: inherit;
+}
+
 /* ==========================================================================
    End the Match or start over: collapsed too, away from the usual buttons
    ========================================================================== */

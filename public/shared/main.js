@@ -8,9 +8,11 @@ import { drawBoard } from './board.js';
 import { drawClaimNotice } from './claim-notice.js';
 import { drawCorrectionPanel } from './correction-panel.js';
 import { drawExitControls, listenToExitControls } from './exit-controls.js';
+import { drawFreeChoice, listenToFreeChoice } from './free-choice.js';
 import { drawHostControls, listenToHostControls } from './host-controls.js';
 import { drawHostPanel, listenToHostPanel } from './host-panel.js';
 import { drawPhysicalDice, listenToPhysicalDice } from './physical-dice.js';
+import { drawPlayerMove, listenToPlayerMove } from './player-move.js';
 import { drawRematch, listenToRematch } from './rematch.js';
 import { drawRemoval } from './removal.js';
 import { drawResultPanel, listenToResultPanel } from './result-panel.js';
@@ -35,8 +37,10 @@ function draw(view) {
   drawHostControls(view);
   drawRemoval(view);
   drawPhysicalDice(view);
+  drawFreeChoice(view);
   drawCorrectionPanel(view);
   drawTurnControlPanel(view);
+  drawPlayerMove(view);
   drawExitControls(view);
 }
 
@@ -44,9 +48,11 @@ listenToResumeChoice();
 listenToHostPanel();
 listenToHostControls();
 listenToPhysicalDice();
+listenToFreeChoice();
 listenToRematch();
 listenToResultPanel();
 listenToTurnControlPanel();
+listenToPlayerMove();
 listenToExitControls();
 listenToSound();
 receiveViews(null, draw);

@@ -61,14 +61,14 @@
   font: inherit;
 }
 
-/* Collapsed during the Match, it shares the last row with the correction of the result. */
+/* Collapsed during the Match, it shares its row with the other collapsed panels. */
 .screen:has(.board:not([hidden])) > .host-panel {
   flex-basis: 100%;
   margin-top: -0.5vw;
   font-size: 1.4vw;
 }
 
-.screen:has(.board:not([hidden])) > :is(.host-panel, .correction):not([open]) {
+.screen:has(.board:not([hidden])) > :is(.host-panel, .correction, .exit):not([open]) {
   flex-basis: 40%;
 }
 

@@ -230,3 +230,8 @@
   font: inherit;
   font-weight: 700;
 }
+
+/* A border besides the color, for who cannot tell colors apart. */
+.first-team__button[aria-pressed="true"] {
+  outline: 0.25rem solid var(--color-surface);
+}

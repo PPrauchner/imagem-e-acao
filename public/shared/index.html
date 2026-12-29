@@ -118,6 +118,11 @@
           <button class="host-button" type="button" data-physical-dice="off">No celular</button>
           <button class="host-button" type="button" data-physical-dice="on">Dado físico</button>
         </div>
+        <div class="board-size" role="group" aria-labelledby="free-choice-label">
+          <p id="free-choice-label">Equipes</p>
+          <button class="host-button" type="button" data-free-choice="off">Por sorteio</button>
+          <button class="host-button" type="button" data-free-choice="on">Escolha livre</button>
+        </div>
         <button id="draw-button" class="host-button" type="button">Sortear Equipes</button>
         <button id="start-button" class="host-button" type="button">Iniciar Partida</button>
         <p id="start-obstacle" role="status"></p>
@@ -169,6 +174,22 @@
           <button id="skip-cancel" class="host-button" type="button">Cancelar</button>
         </div>
         <p id="turn-control-error" class="host-controls__error" role="alert"></p>
+      </details>
+
+      <details id="player-move" class="correction" hidden>
+        <summary>Mover ou incluir Jogador</summary>
+        <div class="correction__choices">
+          <label>
+            Jogador
+            <select id="player-move-choice"></select>
+          </label>
+          <div class="correction__group" role="group" aria-labelledby="player-move-label">
+            <p id="player-move-label">Vai para a Equipe</p>
+            <div id="player-move-teams" class="correction__buttons"></div>
+          </div>
+        </div>
+        <p id="player-move-wait" role="status" hidden>Espere o Turno acabar para mover alguém.</p>
+        <p id="player-move-error" class="host-controls__error" role="alert"></p>
       </details>
 
       <details id="exit" class="exit" hidden>
