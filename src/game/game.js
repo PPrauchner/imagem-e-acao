@@ -6,6 +6,7 @@
  * Rules live in one file per subject, each exporting a map from action type to
  * ActionRule. To add an action, write its rule there and merge the map into ACTIONS.
  */
+import { absenceActions } from './absence-actions.js';
 import { correctionActions } from './correction-actions.js';
 import { matchActions } from './match-actions.js';
 import { physicalDiceActions } from './physical-dice.js';
@@ -50,6 +51,8 @@ import { turnActions } from './turn-actions.js';
  * - `correct-result` (host): marks the last result again, until the next `start-time`. Takes
  *   what should have been marked: `correct`; `teamId`, in "Todos jogam", when it is; and
  *   `movementRoll`, only to change a number already rolled.
+ * - `mark-absent` and `mark-present` (host): `playerId`, whom the rotation no longer calls, or
+ *   calls again.
  * - `end-time` (clock): sent when `turn.endsAt` is reached.
  *
  * @typedef {{type: string, actor: Actor, turn: number, phase: string,
@@ -112,6 +115,7 @@ const ACTIONS = new Map(Object.entries({
   ...physicalDiceActions,
   ...turnActions,
   ...correctionActions,
+  ...absenceActions,
 }));
 
 /**

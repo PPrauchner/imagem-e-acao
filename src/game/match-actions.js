@@ -3,10 +3,9 @@ import { findBoard } from './board.js';
 import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES, TURN_PHASES, createIdleTurn, createInitialState } from './state.js';
-import { listTeamless } from './teams.js';
+import { MIN_TEAM_SIZE, findNextCalled, listTeamless } from './teams.js';
 
 const MIN_TEAMS = 2;
-const MIN_TEAM_SIZE = 2;
 
 /**
  * @param {import('./state.js').GameState} state - In preparation.
@@ -74,8 +73,7 @@ function startMatch(state, action, { random }) {
       number: state.turn.number + 1,
       phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
       allPlay: false,
-      teamId: teams[0].id,
-      performerId: teams[0].playerIds[0],
+      ...findNextCalled({ ...state, teams }, 0),
       category: null,
       card: null,
       cardSwapped: false,

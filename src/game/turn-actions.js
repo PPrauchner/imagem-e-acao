@@ -4,6 +4,7 @@ import { CATEGORIES } from './categories.js';
 import { findRolledSide } from './physical-dice.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
+import { findNextCalled, findPerformer } from './teams.js';
 
 /**
  * @typedef {Object} TurnDurations - In milliseconds.
@@ -272,11 +273,13 @@ export function moveWinner(state, movementRoll) {
   return effect?.type === 'all-play' ? openAllPlay(advanced) : finishTurn(advanced);
 }
 
-/** Starts "Todos jogam" at once, with the next Performer of the Team that landed on it. */
+/**
+ * Starts "Todos jogam" at once, with the next Performer of the Team that landed on it. One
+ * Player present is enough, since every Team can guess.
+ */
 function openAllPlay(state) {
   const { teamId } = state.turn;
-  const teams = rotatePerformer(state.teams, teamId);
-  const { playerIds } = teams.find(({ id }) => id === teamId);
+  const teams = rotatePerformer(state.teams, state.turn);
   return {
     ...state,
     teams,
@@ -284,7 +287,7 @@ function openAllPlay(state) {
       ...state.turn,
       phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
       allPlay: true,
-      performerId: playerIds[0],
+      performerId: findPerformer(state, teams.find(({ id }) => id === teamId)),
     },
   };
 }
@@ -292,7 +295,7 @@ function openAllPlay(state) {
 /** Either the Match is over or it already shows who is next. */
 function finishTurn(state) {
   const { teamId, number } = state.turn;
-  const teams = rotatePerformer(state.teams, teamId);
+  const teams = rotatePerformer(state.teams, state.turn);
   const winner = teams.find((team) => hasFinished(team, state.boardSize));
   if (winner) {
     return {
@@ -303,7 +306,7 @@ function finishTurn(state) {
     };
   }
 
-  const next = teams[(teams.findIndex(({ id }) => id === teamId) + 1) % teams.length];
+  const nextIndex = teams.findIndex(({ id }) => id === teamId) + 1;
   return {
     ...state,
     teams,
@@ -311,17 +314,19 @@ function finishTurn(state) {
       ...state.turn,
       phase: TURN_PHASES.TURN_DONE,
       allPlay: false,
-      teamId: next.id,
-      performerId: next.playerIds[0],
+      ...findNextCalled({ ...state, teams }, nextIndex),
     },
   };
 }
 
-/** Who acted goes to the end of the order of their Team. */
-function rotatePerformer(teams, teamId) {
+/**
+ * Who acted goes to the end of the order of their Team. They may not be the first in it: those
+ * ahead of them, absent or replaced, keep their place.
+ */
+function rotatePerformer(teams, { teamId, performerId }) {
   return teams.map((team) => {
     if (team.id !== teamId) return team;
-    const [performerId, ...others] = team.playerIds;
+    const others = team.playerIds.filter((id) => id !== performerId);
     return { ...team, playerIds: [...others, performerId] };
   });
 }

@@ -39,7 +39,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} color - Key the pages use to paint it.
  * @property {string} icon - Unique; marks its Pawn, where the name does not fit.
  * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
- *   to the end when the Turn is done.
+ *   to the end when the Turn is done. Who is absent keeps the place, but is not called.
  * @property {number} position - Of its Pawn on the Board: 0 is the start, `boardSize` the finish.
  */
 
@@ -108,6 +108,8 @@ export const TURN_PHASES = Object.freeze({
  *   rematch, starts.
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
+ * @property {string[]} absentPlayerIds - Who the Host marked as absent (ausente). Kept across
+ *   Matches, until the Host undoes it.
  * @property {UsedCards} usedCards - Kept across Matches.
  * @property {number} nextPlayerNumber - Keeps Player ids unique after a removal.
  * @property {{number: number, name: string} | null} lastClaim - The last "Sou eu", to tell
@@ -150,6 +152,7 @@ export function createInitialState() {
     correction: null,
     players: [],
     teams: [],
+    absentPlayerIds: [],
     usedCards: {},
     nextPlayerNumber: 1,
     lastClaim: null,
