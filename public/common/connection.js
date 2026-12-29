@@ -7,8 +7,9 @@ const SILENCE_LIMIT = 12_000;
 
 /**
  * Draws every view received. The browser reconnects by itself when it notices that the
- * stream dropped; when it does not, the silence gives it away and this reconnects. Either
- * way, the server then sends the complete state again.
+ * stream dropped; when it does not, the silence gives it away and this reconnects. It also
+ * reconnects as soon as the page is visible again, because a locked phone may be left with a
+ * dead stream. In every case, the server then sends the complete state again.
  *
  * @param {string | null} token - The Player's token, or null for who is not a Player.
  * @param {(view: View) => void} draw
@@ -24,8 +25,7 @@ export function receiveViews(token, draw) {
     clearTimeout(silence);
     silence = setTimeout(() => {
       warning.hidden = false;
-      events.close();
-      connect();
+      reconnect();
     }, SILENCE_LIMIT);
   };
   const connect = () => {
@@ -44,9 +44,18 @@ export function receiveViews(token, draw) {
     events.addEventListener('heartbeat', waitForNext);
     waitForNext();
   };
+  const reconnect = () => {
+    events.close();
+    connect();
+  };
+  const reconnectWhenVisible = () => {
+    if (document.visibilityState === 'visible') reconnect();
+  };
 
   connect();
+  document.addEventListener('visibilitychange', reconnectWhenVisible);
   return () => {
+    document.removeEventListener('visibilitychange', reconnectWhenVisible);
     clearTimeout(silence);
     events.close();
   };
