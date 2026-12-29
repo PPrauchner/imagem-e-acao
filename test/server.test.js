@@ -463,3 +463,47 @@ test('the Host corrects the result from the notebook, and no phone can do it', a
   // The same button tapped twice corrects once.
   assert.equal((await server.actAsHost(correction)).status, 409);
 });
+
+test('a phone that comes back is the same Player and receives what changed meanwhile', async (t) => {
+  const { server, sharedScreen, performer, tokens, perform } = await startMatch(t);
+  performer.close();
+  // The answer to the tap may be lost, but the tap counts.
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+  await server.act({ type: 'join', turn: 1, phase: 'time-running', allPlay: false, name: 'Eva' });
+  let shown;
+  do shown = await sharedScreen.next(); while (shown.players.length < 5);
+
+  const { performerId } = shown.turn;
+  const back = await (await connect(t, server, tokens[performerId])).next();
+  assert.deepEqual(back.me, shown.players.find(({ id }) => id === performerId));
+  assert.match(back.turn.card, /^secret-/);
+  // The time went on without the phone.
+  assert.ok(back.turn.remaining > 0 && back.turn.remaining <= shown.turn.remaining);
+  const { card, remaining } = shown.turn;
+  assert.deepEqual({ ...back, me: null, turn: { ...back.turn, card, remaining } }, shown);
+});
+
+test('actions repeated or late after coming back have no effect', async (t) => {
+  const { server, performer, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  const { turn } = await performer.next();
+  performer.close();
+
+  const token = tokens[turn.performerId];
+  const back = await connect(t, server, token);
+  const before = await back.next();
+
+  // The same tap again, one from another Turn and one from before "Todos jogam" ended.
+  assert.equal((await perform('roll-category', 'awaiting-category-roll')).status, 409);
+  const headers = { 'x-player-token': token };
+  for (const moment of [{ turn: 0 }, { allPlay: true }]) {
+    const late = { type: 'start-time', ...before.moment, ...moment };
+    assert.equal((await server.act(late, { headers })).status, 409);
+  }
+  // Nor does the phone join again.
+  const again = { type: 'join', ...before.moment, name: 'Ana' };
+  assert.equal((await server.act(again, { headers })).status, 403);
+
+  assert.deepEqual(await (await connect(t, server, token)).next(), before);
+});

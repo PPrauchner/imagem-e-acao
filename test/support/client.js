@@ -54,7 +54,8 @@ function post(url, body, { headers = {} } = {}) {
  * @param {import('node:test').TestContext} t
  * @param {{origin: string}} server
  * @param {string} [token] - The Player's token; without it, the stream is the shared screen's.
- * @returns {Promise<{next: () => Promise<object>}>} `next` waits for the next view.
+ * @returns {Promise<{next: () => Promise<object>, close: () => void}>} `next` waits for the
+ *   next view; `close` drops the connection, as a locked phone does.
  */
 export async function connect(t, { origin }, token) {
   const controller = new AbortController();
@@ -62,7 +63,10 @@ export async function connect(t, { origin }, token) {
   const query = token === undefined ? '' : `?token=${encodeURIComponent(token)}`;
   const response = await fetch(`${origin}/api/events${query}`, { signal: controller.signal });
   const views = readViews(response.body);
-  return { next: async () => (await views.next()).value };
+  return {
+    next: async () => (await views.next()).value,
+    close: () => controller.abort(),
+  };
 }
 
 async function* readViews(body) {
