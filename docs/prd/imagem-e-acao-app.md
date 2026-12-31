@@ -115,7 +115,7 @@ O notebook do Anfitrião vira o servidor do jogo na rede Wi-Fi local. A tela com
 - O servidor é a única fonte da verdade. As páginas enviam ações e desenham o estado recebido.
 - O servidor envia atualizações por Server-Sent Events e recebe ações por HTTP, o que dispensa biblioteca de tempo real.
 - Nada é carregado da internet: fontes, ícones, sons e o gerador de QR code são locais.
-- Node 24, sem dependências npm. O gerador de QR code é um arquivo copiado para o repositório, com sua licença. O comando único é `npm start`, sem `npm install`.
+- Node 24, sem dependências npm. O gerador de QR code é um arquivo do repositório, adaptado da biblioteca do Project Nayuki, com o crédito e a licença MIT no cabeçalho. O comando único é `npm start`, sem `npm install`.
 - Porta fixa. O navegador guarda a identidade por endereço, então mudar a porta desconectaria todos.
 - `npm start` abre a tela compartilhada em `http://localhost:PORTA`. O QR code usa o endereço do Wi-Fi e, havendo mais de um, o Anfitrião escolhe. A TV é espelho do notebook, por cabo ou transmissão.
 
