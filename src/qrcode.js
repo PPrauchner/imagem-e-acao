@@ -1,11 +1,15 @@
 /**
  * @file QR code generator: turns a short text (the link of the Player page) into a
  * QR code, in byte mode, error correction level M, versions 1 to 6 (up to 106
- * bytes), following ISO/IEC 18004. Written for this project so the game needs
- * nothing from the internet.
+ * bytes), following ISO/IEC 18004. Kept in the project so the game needs nothing
+ * from the internet.
+ *
+ * Adapted from the QR Code generator library by Project Nayuki (MIT License):
+ * https://www.nayuki.io/page/qr-code-generator-library
  *
  * SPDX-License-Identifier: MIT
  *
+ * Copyright (c) Project Nayuki
  * Copyright (c) 2026 the authors of imagem-e-acao
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
