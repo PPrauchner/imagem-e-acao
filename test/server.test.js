@@ -52,6 +52,8 @@ test('each connection first receives the complete state', async (t) => {
     matchPhase: 'preparation',
     winnerId: null,
     boardSize: 20,
+    freeChoice: false,
+    physicalDice: false,
     specialSpaces: [
       { type: 'advance-2', space: 4 },
       { type: 'all-play', space: 6 },
@@ -61,11 +63,15 @@ test('each connection first receives the complete state', async (t) => {
       { type: 'go-back-2', space: 17 },
     ],
     players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
+    lastClaim: null,
     teams: [],
+    absentPlayerIds: [],
     startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
     turn: null,
     lastResult: null,
     correction: null,
+    resumeChoice: false,
+    notice: null,
     me: null,
   });
 });
@@ -145,6 +151,7 @@ test('the Host, who also plays, draws and starts, and every screen shows whose t
     performerId: started.teams[0].playerIds[0],
     category: null,
     card: null,
+    cardSwapped: false,
     remaining: null,
   });
   assert.deepEqual(await hostPhone.next(), { ...started, me: { id: 'p1', name: 'Anfitriã' } });
@@ -283,6 +290,74 @@ test('until the result is marked, the Card is sent to the Performer only', async
     assert.equal(lastResult.correct, false);
     assert.equal(turn.card, null);
   }
+});
+
+test('a swapped Card and the new one reach the Performer only, who is told the swap is gone', async (t) => {
+  const { sharedScreen, performer, others, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  for (const client of [sharedScreen, performer, ...others]) {
+    assert.equal((await client.next()).turn.cardSwapped, false);
+  }
+
+  const answer = await perform('swap-card', 'card-dealt');
+  assert.equal(answer.status, 200);
+  const own = (await performer.next()).turn;
+  assert.match(own.card, /^secret-.*-2$/);
+  assert.equal(own.cardSwapped, true);
+  const received = [answer];
+  for (const client of [sharedScreen, ...others]) received.push(await client.next());
+  assert.doesNotMatch(JSON.stringify(received), /secret-/);
+
+  assert.equal((await perform('swap-card', 'card-dealt')).status, 422);
+  await perform('start-time', 'card-dealt');
+  await perform('mark-correct', 'time-running');
+  for (const client of [sharedScreen, ...others]) {
+    await client.next();
+    const view = await client.next();
+    assert.equal(view.lastResult.card, own.card);
+    assert.doesNotMatch(JSON.stringify(view), /secret-.*-1/);
+  }
+});
+
+test('after the Host changes the Performer, only the new one receives the Card', async (t) => {
+  const { server, sharedScreen, performer, others, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  for (const client of [performer, ...others]) await client.next();
+  const { moment, turn, teams } = await sharedScreen.next();
+  const { playerIds } = teams.find(({ id }) => id === turn.teamId);
+  const playerId = playerIds.find((id) => id !== turn.performerId);
+  const swap = { type: 'swap-performer', ...moment, playerId };
+
+  const headers = { 'x-player-token': tokens[playerId] };
+  assert.equal((await server.act(swap, { headers })).status, 403);
+  const received = [await server.actAsHost(swap)];
+  assert.equal(received[0].status, 200);
+  const views = [];
+  for (const client of [sharedScreen, performer, ...others]) views.push(await client.next());
+  for (const view of views) assert.equal(view.turn.performerId, playerId);
+  const own = views.find(({ me }) => me?.id === playerId);
+  assert.match(own.turn.card, /^secret-.*-2$/);
+  received.push(...views.filter((view) => view !== own));
+  assert.doesNotMatch(JSON.stringify(received), /secret-/);
+});
+
+test('every screen receives who is absent, and only the Host marks it or skips the Turn', async (t) => {
+  const { server, sharedScreen, others, tokens } = await startMatch(t);
+  const moment = { turn: 1, phase: 'awaiting-category-roll', allPlay: false };
+  const headers = { 'x-player-token': tokens.p1 };
+  for (const type of ['mark-absent', 'mark-present', 'skip-turn']) {
+    assert.equal((await server.act({ type, ...moment, playerId: 'p2' }, { headers })).status, 403);
+  }
+
+  for (const [type, expected] of [['mark-absent', ['p2']], ['mark-present', []]]) {
+    const answer = await server.actAsHost({ type, ...moment, playerId: 'p2' });
+    assert.equal(answer.status, 200);
+    for (const client of [sharedScreen, ...others]) {
+      assert.deepEqual((await client.next()).absentPlayerIds, expected);
+    }
+  }
+  assert.equal((await server.actAsHost({ type: 'skip-turn', ...moment })).status, 200);
+  assert.equal((await sharedScreen.next()).moment.phase, 'turn-done');
 });
 
 test('the server decides the end of the time, and the screens receive what is left', async (t) => {
@@ -434,6 +509,30 @@ test('in "Todos jogam" the Card goes to its Performer only, and any Team may win
   assert.equal(view.moment.phase, 'turn-done');
 });
 
+test('the Host marks the result from the notebook only, and the late Performer is ignored', async (t) => {
+  const { server, sharedScreen, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+  await sharedScreen.next();
+  const { moment } = await sharedScreen.next();
+
+  const mark = { type: 'host-mark-wrong', ...moment };
+  for (const token of Object.values(tokens)) {
+    const forged = { ...mark, actor: { kind: 'host' } };
+    const answer = await server.act(forged, { headers: { 'x-player-token': token } });
+    assert.equal(answer.status, 403);
+  }
+  const outside = { headers: { origin: 'http://example.com' } };
+  assert.equal((await server.actAsHost(mark, outside)).status, 403);
+
+  assert.equal((await server.actAsHost(mark)).status, 200);
+  const marked = await sharedScreen.next();
+  assert.equal(marked.moment.phase, 'turn-done');
+  assert.equal(marked.lastResult.correct, false);
+  assert.deepEqual(marked.correction, { allPlay: false });
+  assert.equal((await perform('mark-correct', 'time-running')).status, 409);
+});
+
 test('the Host corrects the result from the notebook, and no phone can do it', async (t) => {
   const { server, sharedScreen, performer, tokens, perform } = await startMatch(t);
   await perform('roll-category', 'awaiting-category-roll');
@@ -462,4 +561,48 @@ test('the Host corrects the result from the notebook, and no phone can do it', a
 
   // The same button tapped twice corrects once.
   assert.equal((await server.actAsHost(correction)).status, 409);
+});
+
+test('a phone that comes back is the same Player and receives what changed meanwhile', async (t) => {
+  const { server, sharedScreen, performer, tokens, perform } = await startMatch(t);
+  performer.close();
+  // The answer to the tap may be lost, but the tap counts.
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+  await server.act({ type: 'join', turn: 1, phase: 'time-running', allPlay: false, name: 'Eva' });
+  let shown;
+  do shown = await sharedScreen.next(); while (shown.players.length < 5);
+
+  const { performerId } = shown.turn;
+  const back = await (await connect(t, server, tokens[performerId])).next();
+  assert.deepEqual(back.me, shown.players.find(({ id }) => id === performerId));
+  assert.match(back.turn.card, /^secret-/);
+  // The time went on without the phone.
+  assert.ok(back.turn.remaining > 0 && back.turn.remaining <= shown.turn.remaining);
+  const { card, remaining } = shown.turn;
+  assert.deepEqual({ ...back, me: null, turn: { ...back.turn, card, remaining } }, shown);
+});
+
+test('actions repeated or late after coming back have no effect', async (t) => {
+  const { server, performer, tokens, perform } = await startMatch(t);
+  await perform('roll-category', 'awaiting-category-roll');
+  const { turn } = await performer.next();
+  performer.close();
+
+  const token = tokens[turn.performerId];
+  const back = await connect(t, server, token);
+  const before = await back.next();
+
+  // The same tap again, one from another Turn and one from before "Todos jogam" ended.
+  assert.equal((await perform('roll-category', 'awaiting-category-roll')).status, 409);
+  const headers = { 'x-player-token': token };
+  for (const moment of [{ turn: 0 }, { allPlay: true }]) {
+    const late = { type: 'start-time', ...before.moment, ...moment };
+    assert.equal((await server.act(late, { headers })).status, 409);
+  }
+  // Nor does the phone join again.
+  const again = { type: 'join', ...before.moment, name: 'Ana' };
+  assert.equal((await server.act(again, { headers })).status, 403);
+
+  assert.deepEqual(await (await connect(t, server, token)).next(), before);
 });

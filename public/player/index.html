@@ -9,11 +9,15 @@
     <link rel="stylesheet" href="/common/teams.css">
     <link rel="stylesheet" href="/common/categories.css">
     <link rel="stylesheet" href="/player/player.css">
+    <link rel="stylesheet" href="/player/side-picker.css">
     <script type="module" src="/player/main.js"></script>
   </head>
   <body>
     <main class="phone">
       <h1>Imagem &amp; Ação</h1>
+      <p id="resume-wait" class="resume-wait" role="status" hidden>
+        O jogo reabriu. Aguarde o Anfitrião escolher se continua a Partida.
+      </p>
 
       <section id="victory" class="victory" aria-live="polite" hidden>
         <h2 id="winner-name"></h2>
@@ -36,6 +40,20 @@
         <p id="movement-error" class="movement-panel__error" role="alert"></p>
       </section>
 
+      <section id="side-picker" class="side-picker" hidden>
+        <p id="side-question"></p>
+        <div class="side-picker__sides" role="group" aria-labelledby="side-question">
+          <button class="side-picker__side" type="button" data-side="1">1</button>
+          <button class="side-picker__side" type="button" data-side="2">2</button>
+          <button class="side-picker__side" type="button" data-side="3">3</button>
+          <button class="side-picker__side" type="button" data-side="4">4</button>
+          <button class="side-picker__side" type="button" data-side="5">5</button>
+          <button class="side-picker__side" type="button" data-side="6">6</button>
+        </div>
+        <button id="side-confirm" class="big-button" type="button"></button>
+        <p id="side-error" class="side-picker__error" role="alert"></p>
+      </section>
+
       <section id="performer-panel" class="performer-panel" hidden>
         <button id="wrong-button" class="big-button big-button--wrong" type="button">Errou</button>
         <div class="performer-panel__status">
@@ -48,7 +66,10 @@
         </button>
         <button id="card" class="secret-card performer-panel__stage" type="button" hidden></button>
         <p>Não fale, não faça sons e não aponte para objetos.</p>
-        <button id="start-button" class="big-button" type="button">Iniciar</button>
+        <div class="start-row">
+          <button id="swap-button" class="start-row__swap" type="button">Trocar a Carta</button>
+          <button id="start-button" class="big-button" type="button">Iniciar</button>
+        </div>
         <button id="correct-button" class="big-button" type="button">Acertaram!</button>
         <div id="first-team" class="first-team" hidden>
           <p id="first-team-label">Quem acertou primeiro?</p>
@@ -60,10 +81,20 @@
 
       <!-- Both sections wait for the first view, which says whether this phone has joined. -->
       <form id="join-form" class="join-form" hidden>
+        <p id="lost-place" class="join-form__error" role="status" hidden>
+          Seu cadastro não vale mais neste celular. Entre de novo.
+        </p>
         <label for="join-name">Seu nome</label>
         <input id="join-name" class="join-form__name" maxlength="20" autocomplete="off" required>
         <button id="join-button" class="big-button" type="submit">Entrar</button>
         <p id="join-error" class="join-form__error" role="alert"></p>
+        <div id="claim-offer" class="join-form__claim" hidden>
+          <p>
+            É você? Traga seu lugar para este celular; o anterior deixa de valer. Se não é,
+            escolha outro nome.
+          </p>
+          <button id="claim-button" class="big-button" type="button">Sou eu</button>
+        </div>
         <p class="join-form__tip">
           Antes de entrar, aumente o tempo de bloqueio da tela nos ajustes do celular
           (10 minutos ou mais). Assim ela não apaga no meio da Partida.
@@ -74,6 +105,23 @@
         <p class="lobby__welcome">Você entrou, <strong id="my-name"></strong>!</p>
         <p id="my-team"></p>
       </section>
+
+      <section id="team-choice" class="first-team" hidden>
+        <h2 id="team-choice-label">Escolha sua Equipe</h2>
+        <div id="team-choice-buttons" class="first-team__buttons" role="group"
+          aria-labelledby="team-choice-label"></div>
+        <p id="team-choice-error" class="performer-panel__error" role="alert"></p>
+      </section>
+
+      <details id="rename" class="rename" hidden>
+        <summary>Corrigir meu nome</summary>
+        <form id="rename-form" class="join-form">
+          <label for="rename-name">Nome certo</label>
+          <input id="rename-name" class="join-form__name" maxlength="20" autocomplete="off" required>
+          <button class="big-button" type="submit">Salvar</button>
+          <p id="rename-error" class="join-form__error" role="alert"></p>
+        </form>
+      </details>
 
       <section id="arrivals" class="lobby">
         <h2>Quem já entrou (<span id="player-count">0</span>)</h2>

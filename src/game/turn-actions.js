@@ -1,9 +1,10 @@
 /** @file Rules of the Turn. */
 import { findBoard, hasFinished, movePawn } from './board.js';
 import { CATEGORIES } from './categories.js';
-import { rollDie } from './luck.js';
+import { findRolledSide } from './physical-dice.js';
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
+import { findNextCalled, findPerformer } from './teams.js';
 
 /**
  * @typedef {Object} TurnDurations - In milliseconds.
@@ -14,14 +15,27 @@ import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
 /** @type {TurnDurations} */
 export const TURN_DURATIONS = Object.freeze({ standard: 60_000, hard: 90_000 });
 
+/** When there is a result to mark. */
+const MARKING_PHASES = [TURN_PHASES.TIME_RUNNING, TURN_PHASES.AWAITING_RESULT];
+
+/**
+ * @param {import('./state.js').GameState} state
+ * @param {string[]} phases - The TURN_PHASES the action makes sense in.
+ * @throws {Refusal} If the Turn is in another phase.
+ */
+function requirePhase({ turn }, phases) {
+  if (!phases.includes(turn.phase)) throw new Refusal('Isso não pode ser feito agora.');
+}
+
 /**
  * @param {import('./state.js').GameState} state
  * @param {import('./game.js').Action} action
  * @param {string[]} phases - The TURN_PHASES the action makes sense in.
  * @throws {Refusal} If someone else is acting or the Turn is in another phase.
  */
-function requirePerformer({ turn }, { actor }, phases) {
-  if (!phases.includes(turn.phase)) throw new Refusal('Isso não pode ser feito agora.');
+function requirePerformer(state, { actor }, phases) {
+  const { turn } = state;
+  requirePhase(state, phases);
   if (actor.playerId !== turn.performerId) {
     throw new Refusal('Só quem atua nesta vez pode fazer isso.');
   }
@@ -35,7 +49,8 @@ function requirePerformer({ turn }, { actor }, phases) {
  * @param {import('./game.js').Action} action
  * @param {import('./game.js').Context} context
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If it is not the Performer's time to roll, or there is no Deck.
+ * @throws {Refusal} If it is not the Performer's time to roll, there is no Deck, or the number
+ *   of the Dado físico is missing.
  */
 function rollCategory(state, action, { random, deck }) {
   requirePerformer(state, action, [TURN_PHASES.AWAITING_CATEGORY_ROLL, TURN_PHASES.TURN_DONE]);
@@ -43,7 +58,7 @@ function rollCategory(state, action, { random, deck }) {
     throw new Refusal('O Baralho ainda não está ligado ao jogo, então não há Cartas.');
   }
 
-  const category = CATEGORIES[rollDie(random) - 1].id;
+  const category = CATEGORIES[findRolledSide(state, action, random) - 1].id;
   const { turn } = state;
   const number = turn.phase === TURN_PHASES.TURN_DONE ? turn.number + 1 : turn.number;
   const { card, usedCards } = deck.drawCard(category, state.usedCards, random);
@@ -52,6 +67,24 @@ function rollCategory(state, action, { random, deck }) {
     turn: { ...turn, number, phase: TURN_PHASES.CARD_DEALT, category, card },
     usedCards,
   };
+}
+
+/**
+ * Swaps a Card the Performer cannot mime for another of the same Category. The one given back
+ * stays used and is never revealed.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {import('./game.js').Action} action
+ * @param {import('./game.js').Context} context
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If it is not the Performer with a Card in hand, or it was already swapped.
+ */
+function swapCard(state, action, { random, deck }) {
+  requirePerformer(state, action, [TURN_PHASES.CARD_DEALT]);
+  const { turn } = state;
+  if (turn.cardSwapped) throw new Refusal('A Carta já foi trocada nesta vez.');
+  const { card, usedCards } = deck.drawCard(turn.category, state.usedCards, random);
+  return { ...state, turn: { ...turn, card, cardSwapped: true }, usedCards };
 }
 
 /**
@@ -95,9 +128,8 @@ function endTime(state) {
  *   missing in "Todos jogam".
  */
 function markCorrect(state, action) {
-  requirePerformer(state, action, [TURN_PHASES.TIME_RUNNING, TURN_PHASES.AWAITING_RESULT]);
-  const { allPlay, teamId } = state.turn;
-  return markFirstTime(state, allPlay ? findTeamId(state, action.teamId) : teamId);
+  requirePerformer(state, action, MARKING_PHASES);
+  return markFirstTime(state, findCorrectTeamId(state, action));
 }
 
 /**
@@ -109,6 +141,38 @@ function markCorrect(state, action) {
 function markWrong(state, action) {
   requirePerformer(state, action, [TURN_PHASES.AWAITING_RESULT]);
   return markFirstTime(state, null);
+}
+
+/**
+ * The same mark as the Performer's, from the notebook. Whichever comes first counts: it
+ * changes the phase, so the other one arrives stale.
+ *
+ * @param {import('./state.js').GameState} state
+ * @param {import('./game.js').Action} action
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the time has not started, or if the Team is missing in "Todos jogam".
+ */
+function markCorrectAsHost(state, action) {
+  requirePhase(state, MARKING_PHASES);
+  return markFirstTime(state, findCorrectTeamId(state, action));
+}
+
+/**
+ * Unlike the Performer, the Host may also do it with the time running, after a foul.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If the time has not started.
+ */
+function markWrongAsHost(state) {
+  requirePhase(state, MARKING_PHASES);
+  return markFirstTime(state, null);
+}
+
+/** Only in "Todos jogam" does the action say which Team it was. */
+function findCorrectTeamId(state, action) {
+  const { allPlay, teamId } = state.turn;
+  return allPlay ? findTeamId(state, action.teamId) : teamId;
 }
 
 /** Marks the result and keeps what a correction needs to mark it again. */
@@ -147,15 +211,17 @@ export function markResult(state, correctTeamId) {
   const marked = {
     ...state,
     turn: {
-      ...state.turn,
+      ...clearCard(state.turn),
       phase: TURN_PHASES.AWAITING_MOVEMENT_ROLL,
-      category: null,
-      card: null,
-      endsAt: null,
     },
     lastResult: { teamId, category, card, correct, movementRoll: null, effect: null },
   };
   return correct ? marked : finishTurn(marked);
+}
+
+/** @param {import('./state.js').Turn} turn @returns {import('./state.js').Turn} Without a Card. */
+export function clearCard(turn) {
+  return { ...turn, category: null, card: null, cardSwapped: false, endsAt: null };
 }
 
 /**
@@ -165,7 +231,8 @@ export function markResult(state, correctTeamId) {
  * @param {import('./game.js').Action} action
  * @param {import('./game.js').Context} context
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If it is not time to roll or the Player is not in the Team that advances.
+ * @throws {Refusal} If it is not time to roll, the Player is not in the Team that advances, or
+ *   the number of the Dado físico is missing.
  */
 function rollMovement(state, action, { random }) {
   if (state.turn.phase !== TURN_PHASES.AWAITING_MOVEMENT_ROLL) {
@@ -177,7 +244,7 @@ function rollMovement(state, action, { random }) {
     throw new Refusal('Só a Equipe que acertou lança o Dado de movimento.');
   }
 
-  return moveWinner(state, rollDie(random));
+  return moveWinner(state, findRolledSide(state, action, random));
 }
 
 /**
@@ -207,11 +274,13 @@ export function moveWinner(state, movementRoll) {
   return effect?.type === 'all-play' ? openAllPlay(advanced) : finishTurn(advanced);
 }
 
-/** Starts "Todos jogam" at once, with the next Performer of the Team that landed on it. */
+/**
+ * Starts "Todos jogam" at once, with the next Performer of the Team that landed on it. One
+ * Player present is enough, since every Team can guess.
+ */
 function openAllPlay(state) {
   const { teamId } = state.turn;
-  const teams = rotatePerformer(state.teams, teamId);
-  const { playerIds } = teams.find(({ id }) => id === teamId);
+  const teams = rotatePerformer(state);
   return {
     ...state,
     teams,
@@ -219,15 +288,20 @@ function openAllPlay(state) {
       ...state.turn,
       phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
       allPlay: true,
-      performerId: playerIds[0],
+      performerId: findPerformer(state, teams.find(({ id }) => id === teamId)),
     },
   };
 }
 
-/** Either the Match is over or it already shows who is next. */
-function finishTurn(state) {
+/**
+ * Either the Match is over or it already shows who is next.
+ *
+ * @param {import('./state.js').GameState} state - With no Card in the Turn.
+ * @returns {import('./state.js').GameState}
+ */
+export function finishTurn(state) {
   const { teamId, number } = state.turn;
-  const teams = rotatePerformer(state.teams, teamId);
+  const teams = rotatePerformer(state);
   const winner = teams.find((team) => hasFinished(team, state.boardSize));
   if (winner) {
     return {
@@ -238,7 +312,7 @@ function finishTurn(state) {
     };
   }
 
-  const next = teams[(teams.findIndex(({ id }) => id === teamId) + 1) % teams.length];
+  const nextIndex = teams.findIndex(({ id }) => id === teamId) + 1;
   return {
     ...state,
     teams,
@@ -246,17 +320,21 @@ function finishTurn(state) {
       ...state.turn,
       phase: TURN_PHASES.TURN_DONE,
       allPlay: false,
-      teamId: next.id,
-      performerId: next.playerIds[0],
+      ...findNextCalled({ ...state, teams }, nextIndex),
     },
   };
 }
 
-/** Who acted goes to the end of the order of their Team. */
-function rotatePerformer(teams, teamId) {
+/**
+ * Who acted goes to the end of the order of their Team. They may not be the first in it: those
+ * ahead of them, absent or replaced, keep their place. Nothing changes when a correction
+ * started from an order in which they had already gone to the end.
+ */
+function rotatePerformer({ teams, turn: { teamId, performerId }, correction }) {
+  if (correction?.spentPerformerId === performerId) return teams;
   return teams.map((team) => {
     if (team.id !== teamId) return team;
-    const [performerId, ...others] = team.playerIds;
+    const others = team.playerIds.filter((id) => id !== performerId);
     return { ...team, playerIds: [...others, performerId] };
   });
 }
@@ -269,9 +347,16 @@ function wasTappedAsTimeRanOut(drawnPhase, currentPhase) {
 /** @type {Record<string, import('./game.js').ActionRule>} */
 export const turnActions = {
   'roll-category': { by: 'player', apply: rollCategory },
+  'swap-card': { by: 'player', apply: swapCard },
   'start-time': { by: 'player', apply: startTime },
   'end-time': { by: 'clock', apply: endTime },
   'mark-correct': { by: 'player', apply: markCorrect, acceptsLate: wasTappedAsTimeRanOut },
   'mark-wrong': { by: 'player', apply: markWrong },
+  'host-mark-correct': {
+    by: 'host',
+    apply: markCorrectAsHost,
+    acceptsLate: wasTappedAsTimeRanOut,
+  },
+  'host-mark-wrong': { by: 'host', apply: markWrongAsHost },
   'roll-movement': { by: 'player', apply: rollMovement },
 };

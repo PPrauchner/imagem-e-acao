@@ -61,6 +61,18 @@
   line-height: 1.4;
 }
 
+.join-form__claim {
+  display: grid;
+  gap: var(--space-md);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.rename summary {
+  padding: var(--space-sm) 0;
+  cursor: pointer;
+}
+
 /* ==========================================================================
    Lobby
    ========================================================================== */
@@ -71,6 +83,15 @@
 
 .lobby__welcome {
   font-size: 1.5rem;
+}
+
+.resume-wait {
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: center;
 }
 
 /* ==========================================================================
@@ -165,6 +186,22 @@
   color: var(--color-surface);
 }
 
+/* The swap shares the row of "Iniciar", which stays in place once it is gone. */
+.start-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-sm);
+}
+
+.start-row__swap {
+  border: 0.125rem solid var(--color-accent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+
 .absent {
   visibility: hidden;
 }
@@ -192,4 +229,9 @@
   color: var(--color-text);
   font: inherit;
   font-weight: 700;
+}
+
+/* A border besides the color, for who cannot tell colors apart. */
+.first-team__button[aria-pressed="true"] {
+  outline: 0.25rem solid var(--color-surface);
 }

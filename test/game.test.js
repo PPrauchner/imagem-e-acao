@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { hasFinished, movePawn } from '../src/game/board.js';
 import { applyAction } from '../src/game/game.js';
-import { createInitialState, currentMoment } from '../src/game/state.js';
+import { createIdleTurn, createInitialState, currentMoment } from '../src/game/state.js';
 import { TURN_DURATIONS } from '../src/game/turn-actions.js';
 import { fakeDeck } from './support/fake-deck.js';
 
@@ -160,6 +160,7 @@ test('starting the Match draws the order of the Teams and gives the first one th
       performerId: teams[0].playerIds[0],
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     });
     const byId = (one, other) => one.id.localeCompare(other.id);
@@ -318,6 +319,46 @@ test('the time only starts at "Iniciar": 60 seconds, or 90 when it is Difícil',
   }
 });
 
+test('the Performer swaps the Card for another of the same Category, and both count as used', () => {
+  const { accepted, state } = perform(dealtTurn(4), 'swap-card');
+
+  assert.equal(accepted, true);
+  assert.equal(state.turn.phase, 'card-dealt');
+  assert.equal(state.turn.category, 'hard');
+  assert.equal(state.turn.card, 'secret-hard-2');
+  assert.deepEqual(state.usedCards, { hard: ['secret-hard-1', 'secret-hard-2'] });
+});
+
+test('the Card is swapped once, before "Iniciar" and only by the Performer', () => {
+  const dealt = dealtTurn();
+  const { state: swapped } = perform(dealt, 'swap-card');
+  const again = perform(swapped, 'swap-card');
+  assert.equal(again.reason, 'invalid');
+  assert.match(again.message, /já foi trocada/);
+
+  const { state: running } = perform(dealt, 'start-time');
+  assert.equal(perform(startedMatch(), 'swap-card').reason, 'invalid');
+  assert.equal(perform(running, 'swap-card').reason, 'invalid');
+  assert.equal(perform(running, 'swap-card', { phase: 'card-dealt' }).reason, 'stale');
+
+  for (const { id } of dealt.players.filter(({ id }) => id !== dealt.turn.performerId)) {
+    assert.match(perform(dealt, 'swap-card', { playerId: id }).message, /Só quem atua/);
+  }
+});
+
+test('each Turn has a swap of its own, and the result reveals only the Card played', () => {
+  const { state: swapped } = perform(dealtTurn(), 'swap-card');
+  const { state: running } = perform(swapped, 'start-time');
+  const { state: done } = perform(endTime(running).state, 'mark-wrong');
+  assert.equal(done.lastResult.card, 'secret-person-or-animal-2');
+
+  const next = dealtTurn(1, done);
+  assert.equal(next.turn.card, 'secret-person-or-animal-3');
+  const { accepted, state } = perform(next, 'swap-card');
+  assert.equal(accepted, true);
+  assert.equal(state.turn.card, 'secret-person-or-animal-4');
+});
+
 test('the end of the time comes from the clock, not from a phone', () => {
   const { state: running } = perform(dealtTurn(), 'start-time');
   assert.equal(perform(running, 'end-time').reason, 'forbidden');
@@ -372,6 +413,7 @@ test('"Acertaram!" stops the time, reveals the Card and gives the Team the movem
     phase: 'awaiting-movement-roll',
     category: null,
     card: null,
+    cardSwapped: false,
     endsAt: null,
   });
   assert.deepEqual(state.teams.map(({ position }) => position), [0, 0]);
@@ -394,6 +436,7 @@ test('the movement roll moves the Pawn from the start and passes the turn', () =
     performerId: second.playerIds[0],
     category: null,
     card: null,
+    cardSwapped: false,
     endsAt: null,
   });
 });
@@ -528,6 +571,7 @@ test('reaching or passing the finish ends the Match at once, and the Team wins',
       performerId: null,
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     });
   }
@@ -664,6 +708,18 @@ test('the challenge has a category die and time of its own, played by its Perfor
   const { state: running } = perform(dealt, 'start-time', {}, { now: 5_000 });
   assert.equal(running.turn.endsAt, 95_000);
   assert.equal(running.lastResult, null);
+});
+
+test('the challenge has a swap of its own, even if the Card of the Turn was swapped', () => {
+  const swapped = perform(dealtTurn(), 'swap-card').state;
+  const correct = perform(perform(swapped, 'start-time').state, 'mark-correct').state;
+  const landed = rollMovement(correct, 6).state;
+  assert.equal(landed.turn.allPlay, true);
+
+  const { accepted, state } = perform(dealtTurn(1, landed), 'swap-card');
+  assert.equal(accepted, true);
+  assert.equal(state.turn.allPlay, true);
+  assert.equal(perform(state, 'swap-card').reason, 'invalid');
 });
 
 test('in the challenge, the Performer says which Team got it right first, even their own', () => {
@@ -868,6 +924,21 @@ test('the correction is accepted until the next "Iniciar", and discards the Card
   }
 });
 
+test('a correction gives the swap back to whoever plays after it', () => {
+  const firstSwapped = perform(dealtTurn(), 'swap-card').state;
+  const timeUp = endTime(perform(firstSwapped, 'start-time').state).state;
+  const wrong = perform(timeUp, 'mark-wrong').state;
+  const nextSwapped = perform(dealtTurn(1, wrong), 'swap-card').state;
+  const right = perform(timeUp, 'mark-correct').state;
+
+  // Neither the swap before the result nor the one of the discarded Card is left over.
+  const { state: corrected } = correctResult(nextSwapped, { correct: true });
+  assert.deepEqual(situationOf(corrected), situationOf(right));
+  assert.deepEqual(corrected.usedCards, nextSwapped.usedCards);
+  const next = dealtTurn(1, rollMovement(corrected, 3).state);
+  assert.equal(perform(next, 'swap-card').accepted, true);
+});
+
 test('a result that opened "todos jogam" is corrected until the "Iniciar" of the challenge', () => {
   const before = aboutToMoveFrom(5);
   const landed = rollMovement(before, 1).state;
@@ -966,6 +1037,95 @@ test('a correction that makes no sense, or from a phone, is refused', () => {
   assert.equal(perform(done, 'correct-result').reason, 'forbidden');
 });
 
+/**
+ * The Host marks the result from the notebook.
+ *
+ * @param {import('../src/game/state.js').GameState} state
+ * @param {'host-mark-correct' | 'host-mark-wrong'} type
+ * @param {{phase?: string, turn?: number, teamId?: string}} [changes]
+ */
+function markAsHost(state, type, changes) {
+  return applyAction(state, { ...hostAction(type, currentMoment(state)), ...changes }, CONTEXT);
+}
+
+test('the Host marks the result as the Performer would, with the time running or up', () => {
+  const running = runningTurn();
+  const timeUp = endTime(running).state;
+  for (const state of [running, timeUp]) {
+    const { state: marked } = markAsHost(state, 'host-mark-correct');
+    // The whole state, so that the correction also has what it needs.
+    assert.deepEqual(marked, perform(state, 'mark-correct').state);
+  }
+  assert.deepEqual(
+    markAsHost(timeUp, 'host-mark-wrong').state,
+    perform(timeUp, 'mark-wrong').state,
+  );
+});
+
+test('after a foul, the Host ends the Turn as wrong with the time still running', () => {
+  const running = runningTurn();
+  const { accepted, state } = markAsHost(running, 'host-mark-wrong');
+  assert.equal(accepted, true);
+  const { state: byPerformer } = perform(endTime(running).state, 'mark-wrong');
+  assert.deepEqual(situationOf(state), situationOf(byPerformer));
+});
+
+test('an "Acertaram!" of the Host that arrives right after the end of the time counts', () => {
+  const timeUp = endTime(runningTurn()).state;
+  const late = { phase: 'time-running' };
+  assert.equal(markAsHost(timeUp, 'host-mark-correct', late).state.lastResult.correct, true);
+  assert.equal(markAsHost(timeUp, 'host-mark-wrong', late).reason, 'stale');
+});
+
+test('when the Performer and the Host mark almost together, the first mark counts', () => {
+  for (const state of [runningTurn(), endTime(runningTurn()).state]) {
+    const drawn = currentMoment(state);
+    const { state: byPerformer } = perform(state, 'mark-correct');
+    for (const type of ['host-mark-correct', 'host-mark-wrong']) {
+      assert.equal(markAsHost(byPerformer, type, drawn).reason, 'stale');
+      const { state: byHost } = markAsHost(state, type);
+      const { performerId } = state.turn;
+      for (const late of ['mark-correct', 'mark-wrong']) {
+        assert.equal(perform(byHost, late, { ...drawn, playerId: performerId }).reason, 'stale');
+      }
+    }
+  }
+});
+
+test('in the challenge, the Host marks which Team got it right first, or that nobody did', () => {
+  const running = runningTurn(landedOnAllPlay());
+  for (const state of [running, endTime(running).state]) {
+    for (const { id } of state.teams) {
+      const { state: marked } = markAsHost(state, 'host-mark-correct', { teamId: id });
+      assert.deepEqual(marked, markFirst(state, id).state);
+    }
+    assert.match(markAsHost(state, 'host-mark-correct').message, /qual Equipe/);
+
+    const { lastResult, turn } = markAsHost(state, 'host-mark-wrong').state;
+    assert.equal(lastResult.correct, false);
+    assert.equal(lastResult.teamId, null);
+    assert.equal(turn.phase, 'turn-done');
+  }
+});
+
+test('a mark of the Host can be corrected', () => {
+  const { state: marked } = markAsHost(runningTurn(), 'host-mark-wrong');
+  const { state } = correctResult(marked, { correct: true });
+  assert.equal(state.lastResult.correct, true);
+  assert.equal(state.turn.phase, 'awaiting-movement-roll');
+});
+
+test('the Host has nothing to mark before "Iniciar" nor after the result, and no phone can', () => {
+  const running = runningTurn();
+  const marked = perform(running, 'mark-correct').state;
+  for (const type of ['host-mark-correct', 'host-mark-wrong']) {
+    for (const state of [startedMatch(), dealtTurn(), marked]) {
+      assert.equal(markAsHost(state, type).reason, 'invalid');
+    }
+    assert.equal(perform(running, type).reason, 'forbidden');
+  }
+});
+
 /** The Host asks for the rematch with a button drawn now. */
 function askForRematch(state) {
   return applyAction(state, hostAction('start-rematch', currentMoment(state)), CONTEXT);
@@ -1052,4 +1212,66 @@ test('the rematch waits for the end of the Match, and only the Host begins it', 
   }
   const fromPhone = perform(finishedMatch(), 'start-rematch', { playerId: 'p1' });
   assert.equal(fromPhone.reason, 'forbidden');
+});
+
+/** The Host taps a button drawn now. */
+function actAsHostNow(state, type) {
+  return applyAction(state, hostAction(type, currentMoment(state)), CONTEXT);
+}
+
+test('the Host ends the Match at any moment, with no winner', () => {
+  const marked = perform(runningTurn(), 'mark-correct').state;
+  for (const playing of [startedMatch(), dealtTurn(), runningTurn(), marked, landedOnAllPlay()]) {
+    const { accepted, state } = actAsHostNow(playing, 'end-match');
+    assert.equal(accepted, true);
+    assert.deepEqual(state.match, { phase: 'finished', winnerId: null });
+    assert.deepEqual(state.turn, createIdleTurn(playing.turn.number));
+    assert.deepEqual(state.teams, playing.teams);
+    // It is over: neither the clock nor a correction may bring it back.
+    const late = { type: 'end-time', actor: { kind: 'clock' }, ...currentMoment(playing) };
+    assert.equal(applyAction(state, late, CONTEXT).reason, 'stale');
+    assert.match(correctResult(state, { correct: false }).message, /Não há resultado/);
+    assert.equal(askForRematch(state).accepted, true);
+  }
+});
+
+test('only a Match in progress is ended, and only by the Host', () => {
+  for (const state of [stateWithTeams(4), finishedMatch()]) {
+    const outcome = actAsHostNow(state, 'end-match');
+    assert.equal(outcome.reason, 'invalid');
+    assert.match(outcome.message, /em andamento/);
+  }
+  assert.equal(perform(startedMatch(), 'end-match').reason, 'forbidden');
+});
+
+test('"Continuar" with the time running goes back to the Card dealt, also in "Todos jogam"', () => {
+  for (const dealt of [dealtTurn(), dealtTurn(4, landedOnAllPlay())]) {
+    const running = perform(dealt, 'start-time').state;
+    const { state } = actAsHostNow(running, 'resume-match');
+    assert.deepEqual(state.turn, dealt.turn);
+    assert.deepEqual(state.usedCards, dealt.usedCards);
+
+    const { endsAt } = perform(state, 'start-time', {}, { now: 500_000 }).state.turn;
+    assert.equal(endsAt, 500_000 + (dealt.turn.category === 'hard' ? 90_000 : 60_000));
+  }
+});
+
+test('"Continuar" in any other phase changes nothing', () => {
+  const timeUp = endTime(runningTurn()).state;
+  for (const before of [startedMatch(), dealtTurn(), timeUp, landedOnAllPlay(), finishedMatch()]) {
+    assert.deepEqual(actAsHostNow(before, 'resume-match').state, before);
+  }
+});
+
+test('starting over forgets everything, at any moment, and old buttons no longer count', () => {
+  const joined = stateWithPlayers(4);
+  for (const before of [joined, startedMatch(), runningTurn(), landedOnAllPlay(), finishedMatch()]) {
+    const { accepted, state } = actAsHostNow(before, 'start-over');
+    assert.equal(accepted, true);
+    const number = before.turn.number + 1;
+    assert.deepEqual(state, { ...createInitialState(), turn: createIdleTurn(number) });
+    const late = hostAction('draw-teams', currentMoment(before));
+    assert.equal(applyAction(state, late, CONTEXT).reason, 'stale');
+  }
+  assert.equal(perform(startedMatch(), 'start-over').reason, 'forbidden');
 });

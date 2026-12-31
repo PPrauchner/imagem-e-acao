@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Host panel: in the flow of the page, so that it never covers turn or time
+   ========================================================================== */
+.host-panel {
+  font-size: 1.6vw;
+}
+
+.host-panel > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* Side by side, so that the button that starts the Match stays on the window. */
+.host-panel__content {
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  padding-top: 0.8vw;
+}
+
+.host-panel__content > * {
+  flex: 1;
+}
+
+.host-panel .host-controls {
+  gap: 1vw;
+  font-size: 1.6vw;
+}
+
+.host-panel .board-size {
+  font-size: 1.3vw;
+}
+
+.invitation {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+}
+
+.invitation__qr-code {
+  flex: none;
+  width: 14vw;
+  height: 14vw;
+  border-radius: 0.5vw;
+}
+
+.invitation__text {
+  display: grid;
+  gap: 0.6em;
+}
+
+.invitation__link {
+  font-size: 2.2vw;
+  font-weight: 800;
+}
+
+.invitation select {
+  max-width: 100%;
+  padding: 0.3em;
+  font: inherit;
+}
+
+/* Collapsed during the Match, it shares its row with the other collapsed panels. */
+.screen:has(.board:not([hidden])) > .host-panel {
+  flex-basis: 100%;
+  margin-top: -0.5vw;
+  font-size: 1.4vw;
+}
+
+.screen:has(.board:not([hidden])) > :is(.host-panel, .correction, .exit):not([open]) {
+  flex-basis: 40%;
+}
+
+/* Four Teams in one row leave room for the open panel before the Match. */
+.screen .team-list {
+  grid-template-columns: repeat(auto-fit, minmax(10em, 1fr));
+}

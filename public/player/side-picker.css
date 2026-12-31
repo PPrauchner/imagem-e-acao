@@ -1,0 +1,45 @@
+/* ==========================================================================
+   Dado físico: "Confirmar" stays above where "Iniciar" shows up next, so that a
+   repeated tap on it does not start the time
+   ========================================================================== */
+.phone:has(.side-picker:not([hidden])) {
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+}
+
+.phone:has(.side-picker:not([hidden])) h1 {
+  display: none;
+}
+
+.side-picker {
+  display: grid;
+  gap: var(--space-sm);
+  text-align: center;
+}
+
+.side-picker__sides {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-sm);
+}
+
+.side-picker__side {
+  min-height: 3.5rem;
+  border: 0.25rem solid transparent;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.side-picker__side[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-accent);
+}
+
+.side-picker__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}

@@ -1,9 +1,10 @@
 /**
- * @file The game being played now: keeps the state and the time, and pushes views to who is
- * connected.
+ * @file The game being played now: keeps the state, saved on disk, and the time, and pushes
+ * views to who is connected.
  */
 import { applyAction } from '../game/game.js';
-import { createInitialState, currentMoment } from '../game/state.js';
+import { MATCH_PHASES, createInitialState, currentMoment } from '../game/state.js';
+import { loadSaved, saveState } from './storage.js';
 import { buildView } from './view.js';
 
 /** @typedef {(view: import('./view.js').View) => void} SendView */
@@ -20,9 +21,29 @@ export class LiveGame {
   /** @type {NodeJS.Timeout | undefined} */
   #turnTimer;
 
-  /** @param {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>} settings */
-  constructor(settings) {
+  /** @type {string | null} */
+  #saveFile;
+
+  /** Whether the Host has yet to choose what to do with the saved game. The time waits too. */
+  #resumeChoice = false;
+
+  /** @type {string | null} */
+  #notice = null;
+
+  /**
+   * @param {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>} settings
+   * @param {string | null} saveFile - Where the game is saved; null to only keep it in memory.
+   */
+  constructor(settings, saveFile) {
     this.#settings = settings;
+    this.#saveFile = saveFile;
+    if (saveFile === null) return;
+    const { state, notice } = loadSaved(saveFile);
+    this.#notice = notice;
+    if (state === null) return;
+    this.#state = state;
+    // Without anyone in it, there is nothing to continue.
+    this.#resumeChoice = state.players.length > 0;
   }
 
   /**
@@ -32,10 +53,16 @@ export class LiveGame {
    * @returns {import('../game/game.js').Outcome}
    */
   act(action) {
+    const refusal = this.#refuseByResumeChoice(action);
+    if (refusal) return refusal;
+
     const context = { ...this.#settings, random: Math.random, now: Date.now() };
     const outcome = applyAction(this.#state, action, context);
     if (outcome.accepted) {
       this.#state = outcome.state;
+      this.#resumeChoice = false;
+      if (this.#state.match.phase !== MATCH_PHASES.PREPARATION) this.#notice = null;
+      this.#save();
       this.#scheduleEndOfTime();
       for (const recipient of this.#recipients) this.#sendView(recipient);
     }
@@ -66,6 +93,32 @@ export class LiveGame {
     clearTimeout(this.#turnTimer);
   }
 
+  /**
+   * While the choice is open, only its two answers are taken; after it, "Continuar" is late.
+   *
+   * @param {import('../game/game.js').Action} action
+   * @returns {import('../game/game.js').Outcome | null} Null when the action may go on.
+   */
+  #refuseByResumeChoice({ type }) {
+    const refused = { accepted: false, state: this.#state };
+    if (!this.#resumeChoice) {
+      return type === 'resume-match' ? { ...refused, reason: 'stale' } : null;
+    }
+    if (type === 'resume-match' || type === 'start-over') return null;
+    const message = 'Aguarde o Anfitrião escolher se continua a Partida salva.';
+    return { ...refused, reason: 'invalid', message };
+  }
+
+  /** A disk that fails must not stop the Match: the next action tries again. */
+  #save() {
+    if (this.#saveFile === null) return;
+    try {
+      saveState(this.#saveFile, this.#state);
+    } catch (error) {
+      console.error('Não foi possível gravar a Partida:', error);
+    }
+  }
+
   #scheduleEndOfTime() {
     clearTimeout(this.#turnTimer);
     const { endsAt } = this.#state.turn;
@@ -76,6 +129,7 @@ export class LiveGame {
 
   // The token is resolved at each send: a Player may leave while the phone is connected.
   #sendView({ token, send }) {
-    send(buildView(this.#state, this.findPlayerId(token), Date.now()));
+    const opening = { resumeChoice: this.#resumeChoice, notice: this.#notice };
+    send(buildView(this.#state, this.findPlayerId(token), Date.now(), opening));
   }
 }

@@ -12,11 +12,15 @@ import { fakeDeck } from './fake-deck.js';
  */
 export async function start(t, options) {
   const server = await startServer({ port: 0, deck: fakeDeck, ...options });
-  t.after(() => server.close());
+  let closing;
+  const close = () => (closing ??= server.close());
+  t.after(close);
   const origin = `http://localhost:${server.port}`;
   return {
     port: server.port,
     origin,
+    /** Stops it before the end of the test, as closing the game does. */
+    close,
     /** Sends an action the way a phone does. */
     act: (action, options) => post(`${origin}/api/actions`, action, options),
     /** Sends an action the way the shared screen does, unless the options say otherwise. */
@@ -54,7 +58,8 @@ function post(url, body, { headers = {} } = {}) {
  * @param {import('node:test').TestContext} t
  * @param {{origin: string}} server
  * @param {string} [token] - The Player's token; without it, the stream is the shared screen's.
- * @returns {Promise<{next: () => Promise<object>}>} `next` waits for the next view.
+ * @returns {Promise<{next: () => Promise<object>, close: () => void}>} `next` waits for the
+ *   next view; `close` drops the connection, as a locked phone does.
  */
 export async function connect(t, { origin }, token) {
   const controller = new AbortController();
@@ -62,7 +67,10 @@ export async function connect(t, { origin }, token) {
   const query = token === undefined ? '' : `?token=${encodeURIComponent(token)}`;
   const response = await fetch(`${origin}/api/events${query}`, { signal: controller.signal });
   const views = readViews(response.body);
-  return { next: async () => (await views.next()).value };
+  return {
+    next: async () => (await views.next()).value,
+    close: () => controller.abort(),
+  };
 }
 
 async function* readViews(body) {

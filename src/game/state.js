@@ -39,7 +39,7 @@ export const TURN_PHASES = Object.freeze({
  * @property {string} color - Key the pages use to paint it.
  * @property {string} icon - Unique; marks its Pawn, where the name does not fit.
  * @property {string[]} playerIds - In the order they take the Performer role: who acts goes
- *   to the end when the Turn is done.
+ *   to the end when the Turn is done. Who is absent keeps the place, but is not called.
  * @property {number} position - Of its Pawn on the Board: 0 is the start, `boardSize` the finish.
  */
 
@@ -57,6 +57,9 @@ export const TURN_PHASES = Object.freeze({
  * @property {string | null} category - Id of the Category rolled; null before the roll
  *   and once the result is marked.
  * @property {string | null} card - Secret: only the Performer may see it. Null like `category`.
+ * @property {boolean} cardSwapped - Whether the Performer already swapped this Card, which can
+ *   be done only once, even if the Host changes the Performer. False again once the
+ *   result is marked, so "Todos jogam" has its own swap.
  * @property {number | null} endsAt - When the time is up, in milliseconds; null unless running.
  */
 
@@ -86,25 +89,36 @@ export const TURN_PHASES = Object.freeze({
  * How the game was right before the last result was marked, to mark it again with the right
  * value. The Cards used since then stay used, so they are not here.
  *
- * @typedef {Pick<GameState, 'match' | 'turn' | 'teams'>} Correction
+ * @typedef {Pick<GameState, 'match' | 'turn' | 'teams'> & {spentPerformerId?: string}} Correction
+ *   `spentPerformerId` is only there after a Player changed Teams since the marking: `teams` then
+ *   has who is in each Team now, and this Performer has already gone to the end of the order.
  */
 
 /**
  * @typedef {Object} GameState
  * @property {{phase: string, winnerId: string | null}} match - `phase` is one of
- *   MATCH_PHASES; `winnerId` is the Team that won, null until then.
+ *   MATCH_PHASES; `winnerId` is the Team that won, null until then and after a
+ *   Match that the Host ended.
  * @property {number} boardSize - How many Spaces the Board has: 20, 30 or 40. Does not change
  *   once the Match starts.
+ * @property {boolean} physicalDice - Whether the dice are rolled on the table and their numbers
+ *   told by the phones. Does not change once the Match starts.
+ * @property {boolean} freeChoice - Whether each Player chooses their Team, instead of the
+ *   draw. There is then one Team for every 2 Players, even if nobody is in it yet.
  * @property {Turn} turn
  * @property {TurnResult | null} lastResult - Shown until the time of the next Turn, or the
  *   rematch, starts.
  * @property {Correction | null} correction - Null when there is no result to correct: like
  *   `lastResult`, it goes away when the time of the next Turn or challenge, or the
- *   rematch, starts.
+ *   rematch, starts. A skipped Turn also ends it.
  * @property {Player[]} players - In order of arrival.
  * @property {Team[]} teams - In playing order. A Player in no Team only watches.
+ * @property {string[]} absentPlayerIds - Who the Host marked as absent (ausente). Kept across
+ *   Matches, until the Host undoes it.
  * @property {UsedCards} usedCards - Kept across Matches.
  * @property {number} nextPlayerNumber - Keeps Player ids unique after a removal.
+ * @property {{number: number, name: string} | null} lastClaim - The last "Sou eu", to tell
+ *   everyone; the number grows, so that a new one by the same Player is noticed.
  */
 
 /**
@@ -127,6 +141,7 @@ export function createIdleTurn(number) {
     performerId: null,
     category: null,
     card: null,
+    cardSwapped: false,
     endsAt: null,
   };
 }
@@ -136,13 +151,17 @@ export function createInitialState() {
   return {
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
     boardSize: DEFAULT_BOARD_SIZE,
+    physicalDice: false,
+    freeChoice: false,
     turn: createIdleTurn(0),
     lastResult: null,
     correction: null,
     players: [],
     teams: [],
+    absentPlayerIds: [],
     usedCards: {},
     nextPlayerNumber: 1,
+    lastClaim: null,
   };
 }
 

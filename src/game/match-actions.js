@@ -2,11 +2,11 @@
 import { findBoard } from './board.js';
 import { shuffle } from './luck.js';
 import { Refusal } from './refusal.js';
-import { MATCH_PHASES, TURN_PHASES, createIdleTurn } from './state.js';
-import { listTeamless } from './teams.js';
+import { MATCH_PHASES, TURN_PHASES, createIdleTurn, createInitialState } from './state.js';
+import { settleTeams } from './team-actions.js';
+import { MIN_TEAM_SIZE, findNextCalled, listTeamless } from './teams.js';
 
 const MIN_TEAMS = 2;
-const MIN_TEAM_SIZE = 2;
 
 /**
  * @param {import('./state.js').GameState} state - In preparation.
@@ -26,11 +26,15 @@ export function findStartObstacle(state) {
   const teamless = listTeamless(state);
   if (teamless.length > 0) {
     const names = teamless.map(({ name }) => name).join(', ');
-    return `Sem Equipe: ${names}. Sorteie de novo para incluir todos.`;
+    return state.freeChoice
+      ? `Sem Equipe: ${names}. Falta escolher no celular.`
+      : `Sem Equipe: ${names}. Sorteie de novo ou mova para uma Equipe.`;
   }
   const small = state.teams.find(({ playerIds }) => playerIds.length < MIN_TEAM_SIZE);
   if (small) {
-    return `A Equipe ${small.name} precisa de mais Jogadores. Sorteie de novo.`;
+    return state.freeChoice
+      ? `A Equipe ${small.name} precisa de mais Jogadores. Alguém precisa trocar de Equipe.`
+      : `A Equipe ${small.name} precisa de mais Jogadores. Sorteie de novo ou mova alguém.`;
   }
   return null;
 }
@@ -74,10 +78,10 @@ function startMatch(state, action, { random }) {
       number: state.turn.number + 1,
       phase: TURN_PHASES.AWAITING_CATEGORY_ROLL,
       allPlay: false,
-      teamId: teams[0].id,
-      performerId: teams[0].playerIds[0],
+      ...findNextCalled({ ...state, teams }, 0),
       category: null,
       card: null,
+      cardSwapped: false,
       endsAt: null,
     },
   };
@@ -85,7 +89,8 @@ function startMatch(state, action, { random }) {
 
 /**
  * Goes back to the preparation with the same Players, Teams and settings, all of which can
- * still change. The Cards already used stay used, and the order is drawn at the start.
+ * still change. The Cards already used stay used, and the order is drawn at the start. With the
+ * free choice, who arrived during the Match may bring one more Team.
  *
  * @param {import('./state.js').GameState} state
  * @returns {import('./state.js').GameState}
@@ -95,14 +100,58 @@ function startRematch(state) {
   if (state.match.phase !== MATCH_PHASES.FINISHED) {
     throw new Refusal('A revanche só começa depois do fim da Partida.');
   }
-  return {
+  return settleTeams({
     ...state,
     match: { phase: MATCH_PHASES.PREPARATION, winnerId: null },
     turn: createIdleTurn(state.turn.number),
     lastResult: null,
     correction: null,
     teams: state.teams.map((team) => ({ ...team, position: 0 })),
+  });
+}
+
+/**
+ * Ends the Match where it stands, with no winner. The last result stays on screen, but
+ * correcting it would bring the Match back, so it no longer can be.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ * @throws {Refusal} If no Match is in progress.
+ */
+function endMatch(state) {
+  if (state.match.phase !== MATCH_PHASES.IN_PROGRESS) {
+    throw new Refusal('Só dá para encerrar uma Partida em andamento.');
+  }
+  return {
+    ...state,
+    match: { phase: MATCH_PHASES.FINISHED, winnerId: null },
+    turn: createIdleTurn(state.turn.number),
+    correction: null,
   };
+}
+
+/**
+ * Forgets everything, Players and used Cards included. Only the Turn number goes on, so that
+ * buttons drawn before no longer count.
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ */
+function startOver(state) {
+  return { ...createInitialState(), turn: createIdleTurn(state.turn.number + 1) };
+}
+
+/**
+ * The Host goes on with a saved game, which is already the state. The server only takes it
+ * while that choice is open. If the game fell with the time running, nobody knows how much of
+ * it was played, so the Performer gets the same Card again and the full time at "Iniciar".
+ *
+ * @param {import('./state.js').GameState} state
+ * @returns {import('./state.js').GameState}
+ */
+function resumeMatch(state) {
+  if (state.turn.phase !== TURN_PHASES.TIME_RUNNING) return state;
+  return { ...state, turn: { ...state.turn, phase: TURN_PHASES.CARD_DEALT, endsAt: null } };
 }
 
 /** @type {Record<string, import('./game.js').ActionRule>} */
@@ -110,4 +159,7 @@ export const matchActions = {
   'choose-board-size': { by: 'host', apply: chooseBoardSize },
   'start-match': { by: 'host', apply: startMatch },
   'start-rematch': { by: 'host', apply: startRematch },
+  'end-match': { by: 'host', apply: endMatch },
+  'resume-match': { by: 'host', apply: resumeMatch },
+  'start-over': { by: 'host', apply: startOver },
 };

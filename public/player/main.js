@@ -8,22 +8,33 @@ import { drawJoinForm, listenToJoinForm } from './join-form.js';
 import { drawLobby } from './lobby.js';
 import { drawMovementPanel, listenToMovementPanel } from './movement-panel.js';
 import { drawPerformerPanel, listenToPerformerPanel } from './performer-panel.js';
+import { drawRenameForm, listenToRenameForm } from './rename-form.js';
+import { drawTeamChoice } from './team-choice.js';
+import { drawSidePicker, listenToSidePicker } from './side-picker.js';
+
+let token = loadToken();
 
 function draw(view) {
-  drawJoinForm(view);
+  drawJoinForm(view, token !== null);
   drawVictory(view);
   drawTurnBanner(view);
   drawMovementPanel(view);
+  drawSidePicker(view);
   drawPerformerPanel(view);
   drawLobby(view);
+  drawTeamChoice(view);
+  drawRenameForm(view);
   drawTeams(view);
 }
 
-let disconnect = receiveViews(loadToken(), draw);
+let disconnect = receiveViews(token, draw);
 
 listenToMovementPanel();
+listenToSidePicker();
 listenToPerformerPanel();
-listenToJoinForm((token) => {
+listenToRenameForm();
+listenToJoinForm((issuedToken) => {
+  token = issuedToken;
   saveToken(token);
   disconnect();
   disconnect = receiveViews(token, draw);

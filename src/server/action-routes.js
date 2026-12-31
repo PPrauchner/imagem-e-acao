@@ -7,11 +7,14 @@ import { readJsonObject, sendJson } from './http.js';
 /** Header where a phone proves which Player it is. */
 const TOKEN_HEADER = 'x-player-token';
 
-const STATUS_BY_REASON = { stale: 409, forbidden: 403, invalid: 422 };
+/** Actions that make this phone the one of a Player, so it gets a new token. */
+const TOKEN_ACTIONS = new Set(['join', 'claim']);
+
+const STATUS_BY_REASON = { stale: 409, forbidden: 403, invalid: 422, 'name-in-use': 422 };
 
 /**
  * `POST /api/actions`: actions sent by phones. Answers `{accepted, reason?, message?}`, plus
- * the `token` the phone must keep when it joins.
+ * the `token` the phone must keep when it joins or says "Sou eu".
  *
  * @param {import('node:http').IncomingMessage} request
  * @param {import('node:http').ServerResponse} response
@@ -23,7 +26,7 @@ export async function handlePlayerAction(request, response, game) {
 
   const playerId = game.findPlayerId(request.headers[TOKEN_HEADER] ?? null);
   const actor = playerId ? { kind: 'player', playerId } : { kind: 'guest' };
-  if (body.type !== 'join') return answer(response, game.act({ ...body, actor }));
+  if (!TOKEN_ACTIONS.has(body.type)) return answer(response, game.act({ ...body, actor }));
 
   const token = randomUUID();
   const outcome = game.act({ ...body, actor, token });

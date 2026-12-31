@@ -56,7 +56,7 @@
   display: none;
 }
 
-.screen:has(.board:not([hidden])) > :is(.board, .teams, .correction) {
+.screen:has(.board:not([hidden])) > :is(.board, .teams, .result-panel, .correction, .exit, .resume-choice) {
   flex-basis: 100%;
 }
 
@@ -240,23 +240,67 @@
 .turn-stage {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: 1vw 4vw;
+  gap: 1vw 2vw;
   font-size: 2.5vw;
   line-height: 1.15;
   text-align: center;
 }
 
+.turn-stage [data-category] {
+  font-size: 3.6vw;
+}
+
+/* With the time on screen there is no last result, so the longest Category fits beside it. */
+.screen:has(.board:not([hidden])) > .turn-stage:has(.turn-stage__clock:not([hidden])) {
+  flex-basis: 50vw;
+}
+
 .turn-stage__clock {
-  font-size: 6vw;
+  font-size: 9vw;
   font-weight: 800;
+  line-height: 1;
 }
 
 /* In one line: words take more room than the seconds they replace. */
 #time-up {
+  padding: 0.1em 0.3em;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-text);
   font-size: 4.5vw;
   white-space: nowrap;
+  animation: time-up 0.5s steps(2, jump-none) 6 alternate;
+}
+
+/* Once per second, which is slow enough not to be harmful, and then it stays still. */
+@keyframes time-up {
+  to {
+    background: var(--color-surface);
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #time-up {
+    animation: none;
+  }
+}
+
+/* Over a corner, so that turning the sound on moves nothing that people are following. */
+.sound-button {
+  position: fixed;
+  z-index: 2;
+  top: 2vw;
+  right: 2vw;
+  font-size: 1.8vw;
+}
+
+/* The Board takes the top. */
+.screen:has(.board:not([hidden])) > .sound-button {
+  top: auto;
+  bottom: 1vw;
 }
 
 .last-result {
@@ -280,6 +324,27 @@
 
 .last-result__effect {
   font-weight: 800;
+}
+
+/* ==========================================================================
+   Opening with a saved Match, or with a file that could not be read
+   ========================================================================== */
+.resume-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1vw 2vw;
+  font-size: 2vw;
+}
+
+.notice {
+  padding: 0.5em 0.8em;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.8vw;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================================================================
@@ -336,6 +401,64 @@
 }
 
 /* ==========================================================================
+   Removal of a registration: collapsed, so that nobody taps it by accident
+   ========================================================================== */
+.removal {
+  font-size: 1.4vw;
+}
+
+.removal summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.removal__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  padding-top: 0.6em;
+}
+
+/* ==========================================================================
+   "Sou eu": over everything, so that nothing moves on a screen that must fit
+   ========================================================================== */
+.claim-notice {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  padding: 0.5em;
+  background: var(--color-accent);
+  color: var(--color-text);
+  font-size: 2.2vw;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Marking the result from the notebook
+   ========================================================================== */
+.result-panel,
+.result-panel__teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.result-panel {
+  /* Keeps the Teams in the window. */
+  margin-block: -0.4vw;
+  font-size: 1.4vw;
+}
+
+/* Away from the right ones, so that a hurried tap does not mark an error. */
+.result-panel__wrong {
+  margin-left: 6em;
+  background: var(--color-surface);
+}
+
+/* ==========================================================================
    Correction of the last result: collapsed, below what everyone watches
    ========================================================================== */
 .correction {
@@ -368,6 +491,32 @@
   gap: 0.6em;
 }
 
-.correction .host-button[data-team-color] {
+.host-button[data-team-color] {
   background: var(--color-team);
+}
+
+.correction select {
+  padding: 0.6em;
+  font: inherit;
+}
+
+/* ==========================================================================
+   End the Match or start over: collapsed too, away from the usual buttons
+   ========================================================================== */
+.exit {
+  font-size: 1.4vw;
+}
+
+.exit summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.exit__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  padding-top: 0.6em;
 }
