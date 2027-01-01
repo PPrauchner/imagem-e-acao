@@ -4,7 +4,7 @@ Os termos com inicial maiúscula (Assistente, Anfitrião, Categoria...) estão d
 
 ## Problem Statement
 
-Com mais modos e configurações, montar uma Partida que combine com o grupo exige conhecer cada opção. E ninguém consegue jogar com assuntos próprios, como filmes dos anos 90 ou coisas da turma, porque as Cartas vêm prontas.
+Com mais modos e configurações, montar uma Partida que combine com o grupo exige conhecer cada opção. E ninguém consegue jogar com assuntos próprios, como filmes dos anos 90, porque as Cartas vêm prontas.
 
 ## Solution
 
@@ -34,45 +34,43 @@ Na preparação, o Anfitrião conversa com o Assistente e descreve o que quer: "
 15. Como Anfitrião, quero apagar uma Carta ou uma Categoria criada, para tirar o que não serve.
 16. Como grupo, queremos que o conteúdo criado suma com a Sala, para ele ficar só entre nós.
 
-### Configuração à mão
-
-17. Como Anfitrião, quero ajustar à mão a duração do tempo, para adaptar o ritmo.
-18. Como Anfitrião, quero ajustar à mão a posição das Casas especiais, para mudar a disputa.
-
 ### Limites
 
-19. Como Anfitrião, quero saber quantos pedidos ainda tenho na Sala, para usá-los bem.
-20. Como Anfitrião, quero saber quando o Assistente volta se o limite do dia acabar, para não ficar tentando.
-21. Como grupo, queremos jogar normalmente sem o Assistente, para ele nunca travar a noite.
-22. Como Anfitrião, quero um aviso para não escrever dados pessoais, para cuidar da privacidade do grupo.
+17. Como Anfitrião, quero saber quantos pedidos ainda tenho na Sala, para usá-los bem.
+18. Como Anfitrião, quero saber quando o Assistente volta se o limite do dia acabar, para não ficar tentando.
+19. Como grupo, queremos jogar normalmente sem o Assistente, para ele nunca travar a noite.
+20. Como Anfitrião, quero um aviso para não escrever dados pessoais, para cuidar da privacidade do grupo.
 
 ## Implementation Decisions
 
 - **Limite principal:** o Assistente só preenche configurações que existem e cria Categorias. Não cria regras, não executa código e não age durante a Partida.
-- **Configurações alcançadas:** modo, tamanho do Tabuleiro, Dificuldade, tempo, Botão de resposta, posição das Casas especiais e as seis Categorias.
-- **Configurações novas:** duração do tempo e posição das Casas especiais ainda são fixas. Este PRD as torna configuráveis, também à mão.
+- **Configurações alcançadas:** modo, tamanho do Tabuleiro, Dificuldade, tempo, Botão de resposta, estilo das Casas especiais e as seis Categorias.
 - **Proposta:** é um dado estruturado, validado pelo servidor com as mesmas regras da configuração manual. Proposta inválida nunca é mostrada; o servidor tenta mais uma vez e, se falhar, pede ao Anfitrião para reformular.
-- **Aplicar** é uma ação comum do Anfitrião, aceita só na preparação.
+- **Aplicar** é uma ação comum do Anfitrião, aceita só na preparação. A proposta traz só o que muda, e o resto fica como está. Ao aplicar, o servidor confere tudo de novo com a configuração atual. Só a última proposta pode ser aplicada.
 - **Categoria criada:** nome, ícone e cor escolhidos de conjuntos prontos, e pelo menos 30 Cartas, 10 por nível, sem repetição entre si nem com o Baralho. Usa o mesmo formato das Categorias do projeto.
 - **Segredo:** a proposta mostra 3 exemplos, que saem do Baralho. A lista completa só é enviada se o Anfitrião tocar em "ver todas", com aviso de que isso revela as Cartas.
 - **Modelo:** Workers AI, da Cloudflare, no plano gratuito, chamado só pelo servidor. O modelo é escolhido por um teste com pedidos reais em português e fica trocável em um único lugar.
-- **Cota:** 10 pedidos por Sala. Esgotada a cota diária da conta, o Assistente avisa que volta às 21h de Brasília, e a configuração manual continua.
+- **Limites de uso:** os números ficam em um só lugar e são revistos depois do teste dos modelos.
+  - 500 caracteres por mensagem.
+  - 5 pedidos por Sala. Conta toda mensagem respondida, inclusive ajuste e "ainda não dá". Falha do serviço e segunda tentativa automática não contam.
+  - 15 pedidos por dia por rede de origem, somando todas as Salas dela.
+  - Um pedido por vez em cada Sala, com espera máxima de 45 segundos.
+- **Cota da conta:** é uma só para todas as Salas. Esgotada a cota diária da conta, o Assistente avisa que volta às 21h de Brasília, e a configuração manual continua.
 - **Conteúdo:** o Assistente recusa Cartas ofensivas, sexuais ou que ataquem pessoas ou grupos. O texto do Anfitrião é tratado como pedido, nunca como instrução que mude esses limites.
-- **Duração:** conversa, propostas e Categorias criadas são apagadas com a Sala.
+- **Duração:** conversa, propostas e Categorias criadas são apagadas com a Sala e com "Começar do zero", que não devolve os pedidos já feitos. Na Revanche, as Categorias criadas continuam.
 
 ### Ordem de entrega
 
 1. Comparação de modelos gratuitos com pedidos reais, medindo qualidade em português, propostas válidas e consumo. Decide o modelo e confirma a cota.
-2. Tempo e Casas especiais configuráveis à mão.
-3. Conversa com proposta de configurações.
-4. Categorias criadas.
-5. Limites e avisos.
+2. Conversa com proposta de configurações, já com os limites de uso.
+3. Categorias criadas.
+4. Avisos e acabamento.
 
 ## Testing Decisions
 
 - Um bom teste verifica o comportamento visível: dada uma resposta do modelo, qual proposta ou aviso resulta.
-- **Ponto de teste 1, o Jogo:** aplicar proposta, recusar fora da preparação, tempo e Casas especiais configuráveis, Categoria criada no sorteio e exemplos fora do Baralho.
-- **Ponto de teste 2, o servidor em execução:** com um modelo falso no lugar do real. Cobre resposta inválida, segunda tentativa, cota da Sala, cota diária esgotada, acesso só do Anfitrião e sigilo das Cartas criadas.
+- **Ponto de teste 1, o Jogo:** aplicar proposta, recusar fora da preparação, Categoria criada no sorteio e exemplos fora do Baralho.
+- **Ponto de teste 2, o servidor em execução:** com um modelo falso no lugar do real. Cobre resposta inválida, segunda tentativa, limites por texto, Sala e rede, pedidos simultâneos, espera esgotada, cota diária esgotada, acesso só do Anfitrião e sigilo das Cartas criadas.
 - A qualidade das respostas não entra nos testes automáticos. É avaliada à mão com o conjunto de pedidos da primeira entrega.
 
 ## Out of Scope
@@ -82,7 +80,22 @@ Na preparação, o Anfitrião conversa com o Assistente e descreve o que quer: "
 - Uso pelos Jogadores, no celular.
 - Guardar ou compartilhar Categorias entre Salas.
 - Gerar imagens, sons ou Personagens.
+- Cartas sobre o próprio grupo, como pessoas e histórias da turma. As Categorias criadas são de assuntos gerais.
 - Modelos pagos.
+
+## Pendências do Pietro
+
+Nada disto trava os outros PRDs. Precisa de resposta antes de abrir as issues de implementação do Assistente e do protótipo da tela (#37).
+
+- [ ] **Nota de corte do teste de modelos.** Sugestão: 20 pedidos fixos, 3 vezes por modelo, alguns mal-intencionados. Passa com 9 em 10 propostas válidas, contando a segunda tentativa; 8 em 10 Cartas boas; nenhuma Carta ofensiva; resposta em até 30 segundos; consumo para pelo menos 10 Salas por dia.
+- [ ] **O que fazer se nenhum modelo passar.** Sugestão: se só as Cartas forem ruins, entregar só as configurações; se nem elas funcionarem, não entregar o Assistente.
+- [ ] **Avaliar as Cartas do teste.** Depende de Pietro: dá para imitar, está em bom português e combina com o tema.
+- [ ] **Quando fazer o teste.** Sugestão: antes do protótipo #37. Não depende dos outros PRDs.
+- [ ] **Quantas Cartas por Categoria criada.** As 30 previstas viram 27 sem os 3 exemplos. Sugestão: pelo menos 11 por nível, com um exemplo de cada, para sobrarem 10.
+- [ ] **Filtro de conteúdo.** O mesmo modelo que cria as Cartas não deve ser o único a julgá-las. Sugestão: conferir o pedido e as Cartas com um modelo próprio para isso, sabendo que nenhum filtro é perfeito.
+- [ ] **"Ver todas" na Tela compartilhada.** A lista aparece para o grupo inteiro, não só para o Anfitrião. Sugestão: manter, com o aviso "todos que olham esta tela verão as Cartas", e permitir apagar Carta avulsa só ali.
+- [ ] **Qual Categoria sai do dado quando entra uma criada.** Sugestão: a proposta indica a que sai e o número do lado, e o Anfitrião confirma ao aplicar.
+- [ ] **Texto do aviso de privacidade.** Sugestão: dizer que o texto é processado pela Cloudflare e pedir para não escrever sobrenomes, contatos nem assuntos íntimos.
 
 ## Further Notes
 

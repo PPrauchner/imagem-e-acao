@@ -6,7 +6,9 @@ Single-context repo: one glossary for the whole project.
 
 - **`CONTEXT.md`** at the repo root: the glossary.
 - **`docs/adr/`**: the ADRs that touch the area you are about to work in.
-- **`docs/prd/imagem-e-acao-app.md`**: scope, detailed rules and architecture.
+- **`docs/prd/imagem-e-acao-app.md`**: scope, detailed rules and architecture of the local-network version.
+- **The other PRDs in `docs/prd/`**: the evolution of the game. Where they differ from the one
+  above, they win.
 
 If `docs/adr/` does not exist, proceed silently: it is created with the first ADR.
 

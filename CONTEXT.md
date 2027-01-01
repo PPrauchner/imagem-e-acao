@@ -13,7 +13,7 @@ Pessoa que se cadastrou para jogar. Pertence a no máximo uma Equipe e, enquanto
 _Avoid_: Participante, usuário
 
 **Personagem** (`Character`):
-Figura que o Jogador escolhe para representá-lo na Sala. Não muda as regras.
+Figura que representa o Jogador, única na Sala. Ele recebe uma ao entrar e pode trocá-la antes do início. Não muda as regras.
 _Avoid_: Avatar, boneco
 
 **Equipe** (`Team`):
@@ -48,7 +48,7 @@ Marcador da posição de uma Equipe no Tabuleiro, formado pelos Personagens dos 
 _Avoid_: Peça, ficha
 
 **Categoria** (`Category`):
-Tipo de palavra que a carta pede, sorteado no Dado de categoria no início do turno. Cada Partida usa seis, uma por lado do dado, que o Anfitrião escolhe entre as disponíveis: Pessoa ou animal, Objeto, Ação, Abstrato, Lazer, Famosos (personagens da ficção e pessoas reais) e Mix, que fica fora do padrão.
+Tipo de palavra que a carta pede, sorteado no Dado de categoria no início do turno. Cada Partida usa seis, uma por lado do dado, que o Anfitrião escolhe entre as disponíveis: Pessoa ou animal, Objeto, Ação, Abstrato, Lazer, Famosos (personagens da ficção e pessoas reais) e Mix, além das criadas pelo Assistente para a Sala.
 _Avoid_: Tema (reservado à ambientação visual do jogo)
 
 **Dado de categoria** (`CategoryRoll`):
@@ -82,7 +82,7 @@ Botão no celular de quem pode adivinhar, que dá a palavra ao primeiro Jogador 
 _Avoid_: Campainha, buzzer (em português)
 
 **Anfitrião** (`Host`):
-Quem controla a tela compartilhada: configura e inicia a partida e corrige resultados. Também pode ser Jogador, pelo próprio celular.
+Quem criou a Sala e controla a Partida: configura, inicia e corrige resultados, pela Tela compartilhada ou pelo próprio celular. Também pode ser Jogador.
 _Avoid_: Administrador, mestre, juiz
 
 **Assistente** (`Assistant`):
@@ -98,12 +98,12 @@ Nova Partida preparada depois que a anterior terminou, com os mesmos Jogadores, 
 _Avoid_: Começar do zero (apaga também os Jogadores e as Cartas usadas), reinício
 
 **Baralho** (`Deck`):
-Conjunto de todas as Cartas, separadas por Categoria. Uma Carta só se repete depois que todas as da sua Categoria saírem.
+Conjunto de todas as Cartas, separadas por Categoria. Uma Carta só se repete depois que saírem todas as da sua Categoria que a Dificuldade da Partida permite.
 _Avoid_: Lista de palavras
 
 **Escolha livre** (`FreeChoice`):
 Modo de preparação em que cada Jogador escolhe a própria Equipe, no lugar do sorteio feito pelo Anfitrião.
 
 **Tela compartilhada** (`SharedScreen`):
-Tela do notebook, à vista de todos, com o Tabuleiro, o tempo e a vez. É a única que tem os controles do Anfitrião.
+Tela à vista de todos, em geral a do notebook, com o Tabuleiro, o tempo e a vez. Tem todos os controles do Anfitrião; o celular dele tem só os essenciais.
 _Avoid_: TV (é só um espelho), tela do Anfitrião

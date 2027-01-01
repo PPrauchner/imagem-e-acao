@@ -1,5 +1,7 @@
 # PRD: Imagem & Ação em rede local
 
+> Descreve a versão em rede local, já entregue. Os PRDs #30 (Salas online), #31 (Novas formas de jogar), #32 (Nova cara do jogo) e #33 (Assistente) substituem partes dele. Onde houver diferença, valem os novos.
+
 Os termos com inicial maiúscula (Atuante, Equipe, Casa...) estão definidos em `CONTEXT.md`.
 
 ## Problem Statement
