@@ -6,6 +6,8 @@ import { settleTeams } from './team-actions.js';
 /** Fits the shared screen in large type. The join form repeats it as `maxlength`. */
 const MAX_NAME_LENGTH = 20;
 
+const MAX_PLAYERS = 16;
+
 /**
  * @param {unknown} name - Whatever the phone sent.
  * @returns {string} The name without extra spaces.
@@ -50,11 +52,15 @@ function refuseNameInUse(name, players) {
  * @param {import('./state.js').GameState} state
  * @param {{name: unknown, token: string}} action - The token is issued by the server.
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If the name is not valid or is in use.
+ * @throws {Refusal} If the name is not valid or is in use, or the game is full.
  */
 function join(state, { name, token }) {
   const clean = cleanName(name);
+  // Before the limit: who is coming back to a full game is offered "Sou eu".
   refuseNameInUse(clean, state.players);
+  if (state.players.length >= MAX_PLAYERS) {
+    throw new Refusal(`A Sala já tem ${MAX_PLAYERS} Jogadores, o máximo. Não dá para entrar agora.`);
+  }
   const player = { id: `p${state.nextPlayerNumber}`, name: clean, token };
   const joined = {
     ...state,
