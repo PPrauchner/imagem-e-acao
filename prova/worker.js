@@ -36,7 +36,7 @@ export class Room extends DurableObject {
       id: crypto.randomUUID().slice(0, 8),
       since: new Date().toISOString(),
     });
-    this.#sendState(server);
+    this.#sendStateToAll();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -56,6 +56,10 @@ export class Room extends DurableObject {
 
   webSocketMessage(socket, message) {
     if (message === 'state') this.#sendState(socket);
+  }
+
+  webSocketClose() {
+    this.#sendStateToAll();
   }
 
   /** Without the connections that are still closing. */

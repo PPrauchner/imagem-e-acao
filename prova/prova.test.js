@@ -123,6 +123,23 @@ describe('the minimal Room', { concurrency: true, timeout: 60_000 }, () => {
     assert.ok((await phone.nextState()).alarm.firedAt);
   });
 
+  test('whoever is connected is told when someone enters', async (t) => {
+    const phone = await connect(t, 'FFFF');
+    await phone.nextState();
+    const other = await connect(t, 'FFFF');
+    assert.equal((await other.nextState()).connections, 2);
+    assert.equal((await phone.nextState()).connections, 2);
+  });
+
+  test('whoever stays connected is told when someone leaves', async (t) => {
+    const phone = await connect(t, 'GGGG');
+    await phone.nextState();
+    const other = await connect(t, 'GGGG');
+    await phone.nextState();
+    other.socket.close();
+    assert.equal((await phone.nextState()).connections, 1);
+  });
+
   test('an alarm without a valid time is refused', async () => {
     for (const body of [{}, null, { seconds: 0 }, { seconds: 1.5 }, { seconds: 3_601 }]) {
       assert.equal((await setAlarm('EEEE', body)).status, 400);
