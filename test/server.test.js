@@ -292,6 +292,21 @@ test('until the result is marked, the Card is sent to the Performer only', async
   }
 });
 
+test('who is in no Team receives the time, the Category and the positions, never the Card', async (t) => {
+  const { server, perform } = await startMatch(t);
+  const late = { type: 'join', turn: 1, phase: 'awaiting-category-roll', allPlay: false };
+  const { body } = await server.act({ ...late, name: 'Atrasada' });
+  await perform('roll-category', 'awaiting-category-roll');
+  await perform('start-time', 'card-dealt');
+
+  const view = await (await connect(t, server, body.token)).next();
+  assert.equal(view.me.name, 'Atrasada');
+  assert.ok(view.turn.remaining > 0);
+  assert.ok(view.turn.category.name);
+  assert.deepEqual(view.teams.map(({ position }) => position), [0, 0]);
+  assert.doesNotMatch(JSON.stringify(view), /secret-/);
+});
+
 test('a swapped Card and the new one reach the Performer only, who is told the swap is gone', async (t) => {
   const { sharedScreen, performer, others, perform } = await startMatch(t);
   await perform('roll-category', 'awaiting-category-roll');
