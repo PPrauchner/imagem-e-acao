@@ -12,8 +12,8 @@ Maps the five canonical triage roles to the labels used in this repo's issue tra
 
 Priority source: board
 
-`board` is the priority field of the project board. No board is linked to this repo yet, so
-issues have no priority for now.
+`board` is the priority field of the project board, **Mimica**, with the options P0, P1 and P2
+(highest first). An issue without a value there has no priority.
 
 When a role is mentioned (e.g. "apply the ready-for-agent label"), use the label from this
 table.
