@@ -1,12 +1,20 @@
-# Imagem & Ação
+# Bico Calado
 
 Jogo de adivinhação por mímica para um grupo de amigos reunido no mesmo lugar, em que cada pessoa participa pelo próprio celular.
 
 ## Language
 
+**Sala** (`Room`):
+Espaço de um grupo, criado por um Anfitrião, onde os Jogadores entram por um código. Nela acontece uma Partida por vez, e as Revanches continuam na mesma Sala.
+_Avoid_: Lobby, sessão, jogo
+
 **Jogador** (`Player`):
-Pessoa que se cadastrou para jogar. Pertence a no máximo uma Equipe e, enquanto não tiver uma, só assiste.
+Pessoa que se cadastrou para jogar. Pertence a no máximo uma Equipe e, enquanto não tiver uma, só assiste. No Modo infinito não há Equipes, e todos jogam.
 _Avoid_: Participante, usuário
+
+**Personagem** (`Character`):
+Figura que o Jogador escolhe para representá-lo na Sala. Não muda as regras.
+_Avoid_: Avatar, boneco
 
 **Equipe** (`Team`):
 Grupo de dois ou mais Jogadores que avança junto no Tabuleiro durante toda a Partida. Dupla e trio são apenas tamanhos de Equipe.
@@ -15,8 +23,12 @@ _Avoid_: Dupla (como conceito), time, grupo
 **Partida** (`Match`):
 Disputa completa, da preparação até uma Equipe alcançar a chegada ou o Anfitrião encerrá-la.
 
+**Modo infinito** (`EndlessMode`):
+Partida sem Equipes, Tabuleiro nem vencedor, em que os Jogadores se revezam como Atuante, todos podem adivinhar e só o Anfitrião encerra.
+_Avoid_: Modo livre, treino
+
 **Turno** (`Turn`):
-Vez de uma Equipe, do Dado de categoria até o Peão parar ou o erro ser marcado. Um "Todos jogam" acontece dentro do Turno da Equipe que caiu na Casa.
+Vez de uma Equipe, do Dado de categoria até o Peão parar ou o erro ser marcado. No Modo infinito, é a vez de um Jogador e termina na marcação do resultado. Um "Todos jogam" acontece dentro do Turno da Equipe que caiu na Casa.
 _Avoid_: Rodada, jogada
 
 **Atuante** (`Performer`):
@@ -32,11 +44,11 @@ Posição do Tabuleiro onde um Peão pode estar. Não define a Categoria da cart
 _Avoid_: Quadrado, célula
 
 **Peão** (`Pawn`):
-Marcador da posição de uma Equipe no Tabuleiro.
+Marcador da posição de uma Equipe no Tabuleiro, formado pelos Personagens dos seus Jogadores juntos.
 _Avoid_: Peça, ficha
 
 **Categoria** (`Category`):
-Tipo de palavra que a carta pede, sorteado no Dado de categoria no início do turno. São seis, na ordem do dado: Pessoa ou animal, Objeto, Ação, Difícil, Lazer e Mix.
+Tipo de palavra que a carta pede, sorteado no Dado de categoria no início do turno. Cada Partida usa seis, uma por lado do dado, que o Anfitrião escolhe entre as disponíveis: Pessoa ou animal, Objeto, Ação, Abstrato, Lazer, Famosos (personagens da ficção e pessoas reais) e Mix, que fica fora do padrão.
 _Avoid_: Tema (reservado à ambientação visual do jogo)
 
 **Dado de categoria** (`CategoryRoll`):
@@ -52,6 +64,10 @@ Modo em que os lançamentos são feitos com um dado real na mesa e o resultado �
 Palavra ou expressão de uma Categoria que o Atuante precisa fazer a Equipe adivinhar.
 _Avoid_: Palavra
 
+**Dificuldade** (`Difficulty`):
+Nível de uma Carta: Fácil, Média ou Difícil. O Anfitrião escolhe na preparação qual nível sai na Partida, ou Misturado para todos.
+_Avoid_: Categoria Difícil (nome antigo da Categoria Abstrato)
+
 **Casa especial** (`SpecialSpace`):
 Casa com efeito próprio sobre a Equipe que cai nela: "avance 2", "volte 2" ou "todos jogam".
 _Avoid_: Casa bônus, armadilha
@@ -61,9 +77,17 @@ Desafio aberto por uma Casa especial: um Atuante da Equipe que caiu nela faz a m
 "Desafio" sozinho só é usado como forma curta deste termo.
 _Avoid_: Rodada geral
 
+**Botão de resposta** (`Buzzer`):
+Botão no celular de quem pode adivinhar, que dá a palavra ao primeiro Jogador que o apertar. Substitui o tempo no "Todos jogam" e no Modo infinito, e pode ser desligado pelo Anfitrião.
+_Avoid_: Campainha, buzzer (em português)
+
 **Anfitrião** (`Host`):
 Quem controla a tela compartilhada: configura e inicia a partida e corrige resultados. Também pode ser Jogador, pelo próprio celular.
 _Avoid_: Administrador, mestre, juiz
+
+**Assistente** (`Assistant`):
+Bot com quem o Anfitrião conversa na preparação e que propõe configurações e Categorias novas para a Sala. Nada vale até o Anfitrião aplicar.
+_Avoid_: Bot, IA, apresentador
 
 **Ausente** (`Absent`):
 Jogador que o Anfitrião marcou como fora do jogo por enquanto. Mantém o lugar na Equipe, mas o revezamento não o chama como Atuante até o Anfitrião desfazer a marcação.
