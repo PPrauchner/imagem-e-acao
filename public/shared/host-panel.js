@@ -1,4 +1,5 @@
 /** @file The Host's collapsible panel: link and QR code for the phones, around the controls. */
+import { apiPath, roomCode } from '/common/room.js';
 import { chooseLink } from './address-choice.js';
 
 /** The Host's last choice, kept in the browser. */
@@ -7,8 +8,11 @@ const CHOSEN_URL_KEY = 'chosenAddress';
 const panel = document.querySelector('#host-panel');
 const invitation = document.querySelector('#invitation');
 const noNetwork = document.querySelector('#no-network');
+const howToEnter = document.querySelector('#how-to-enter');
 const qrCode = document.querySelector('#qr-code');
 const playerLink = document.querySelector('#player-link');
+const codeField = document.querySelector('#code-field');
+const roomCodeText = document.querySelector('#room-code');
 const addressField = document.querySelector('#address-field');
 const addressChoice = document.querySelector('#address-choice');
 
@@ -30,8 +34,9 @@ export function drawHostPanel(view) {
 export function listenToHostPanel() {
   panel.addEventListener('toggle', async () => {
     if (!panel.open) return;
+    if (roomCode() !== null) drawRoomInvitation();
     // Read again on each opening: the notebook may have changed networks.
-    await loadLinks();
+    else await loadLinks();
     // During the Match it is at the bottom of the window, so it opens out of sight.
     if (!isPreparation) panel.scrollIntoView({ block: 'nearest' });
   });
@@ -52,6 +57,17 @@ async function loadLinks() {
     ...links.map(({ network, url }) => new Option(`${network}: ${new URL(url).hostname}`, url)),
   );
   drawInvitation();
+}
+
+/** A Room has a single link, which goes with its code. */
+function drawRoomInvitation() {
+  const link = new URL(`/sala/${roomCode()}`, location.href);
+  howToEnter.textContent = 'No celular, leia o QR code ou abra:';
+  playerLink.textContent = link.host + link.pathname;
+  roomCodeText.textContent = roomCode();
+  qrCode.src = apiPath('/qr.svg');
+  codeField.hidden = false;
+  invitation.hidden = false;
 }
 
 /** Link and QR code always change together. */

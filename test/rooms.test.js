@@ -172,4 +172,19 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal(response.headers.get('content-type'), 'image/svg+xml');
     assert.equal(await response.text(), qrSvg(`${rooms.origin}/sala/${code}`));
   });
+
+  test('home, Player and shared screen have their own addresses and load nothing from outside', async () => {
+    const titles = new Set();
+    for (const path of ['/', '/sala/BCDF', '/tela/BCDF']) {
+      const response = await fetch(rooms.origin + path, { redirect: 'manual' });
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get('content-security-policy'), "default-src 'self'", path);
+      const page = await response.text();
+      titles.add(/<title>(.+)<\/title>/.exec(page)[1]);
+      for (const [, file] of page.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|svg))"/g)) {
+        assert.equal((await fetch(rooms.origin + file)).status, 200, file);
+      }
+    }
+    assert.equal(titles.size, 3);
+  });
 });

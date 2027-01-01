@@ -1,0 +1,20 @@
+/** @file Keeps in this browser the key that proves who created the Room. */
+import { roomCode } from '../common/room.js';
+
+const storageKey = () => `host-key:${roomCode()}`;
+
+/**
+ * Keeps the key that came in the address, after the `#`, and takes it off the address bar,
+ * which is in everyone's sight.
+ */
+export function keepHostKey() {
+  const key = location.hash.slice(1);
+  if (key === '' || roomCode() === null) return;
+  localStorage.setItem(storageKey(), key);
+  history.replaceState(null, '', location.pathname);
+}
+
+/** @returns {string | null} Null when this browser does not have the key of this Room. */
+export function loadHostKey() {
+  return localStorage.getItem(storageKey());
+}

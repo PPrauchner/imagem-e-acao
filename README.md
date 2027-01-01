@@ -181,19 +181,30 @@ Isso acontece se o endereço do computador mudar ou se os dados do navegador for
 
 ## Desenvolvimento
 
-O servidor é feito em Node.js com ES modules, e as páginas usam HTML, CSS e JavaScript, sem framework nem etapa de build. Os testes usam o executor nativo do Node:
+O servidor é feito em Node.js com ES modules, e as páginas usam HTML, CSS e JavaScript, sem framework nem etapa de build. Os testes usam o executor nativo do Node. Parte deles roda contra o servidor das Salas, com o `wrangler`, por isso exigem `npm install`; o `npm start` não exige:
 
 ```sh
+npm install
 npm test
 ```
+
+O servidor das Salas, em que cada grupo joga na sua por um código, está em construção: já dá para criar a Sala e entrar, mas ainda não para jogar a Partida. Ele roda por um comando separado:
+
+```sh
+npm run salas
+```
+
+Abra `http://localhost:8787` no computador. Para entrar com um celular do mesmo Wi-Fi, abra o início pelo endereço do computador na rede, como `http://192.168.0.10:8787`, porque o QR code usa o endereço da página.
 
 ```text
 cartas.md        Cartas de cada Categoria
 src/
   main.js        Ponto de entrada do npm start
+  worker.js      Ponto de entrada do servidor das Salas
   game/          Regras do jogo, sem rede nem disco
   server/        HTTP, atualizações em tempo real e gravação
 public/
+  home/          Início das Salas
   shared/        Tela compartilhada
   player/        Página do Jogador, no celular
   common/        O que as duas páginas usam
