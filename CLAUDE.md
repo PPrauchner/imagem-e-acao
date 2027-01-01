@@ -41,3 +41,17 @@ servidor: cada cliente recebe só a sua visão, montada em `src/server/view.js`.
 - `CONTEXT.md`: glossário. Use os termos dele no código e nos textos.
 - `docs/prd/imagem-e-acao-app.md`: escopo, regras detalhadas e arquitetura.
 - `docs/adr/`: decisões de arquitetura, quando houver.
+
+## Agent skills
+
+### Issue tracker
+
+Issues e PRDs ficam no GitHub Issues. Veja `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Cinco labels de estado, com os nomes padrão. Veja `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Contexto único: um `CONTEXT.md` na raiz. Veja `docs/agents/domain.md`.
