@@ -108,10 +108,6 @@
           </p>
           <button id="claim-button" class="big-button" type="button">Sou eu</button>
         </div>
-        <p class="join-form__tip">
-          Antes de entrar, aumente o tempo de bloqueio da tela nos ajustes do celular
-          (10 minutos ou mais). Assim ela não apaga no meio da Partida.
-        </p>
       </form>
 
       <section id="lobby" class="lobby" hidden>
@@ -135,6 +131,12 @@
           <p id="rename-error" class="join-form__error" role="alert"></p>
         </form>
       </details>
+
+      <!-- Below every button: it comes and goes, and must not move them under a finger. -->
+      <p id="screen-tip" class="screen-tip" hidden>
+        Aumente o tempo de bloqueio da tela nos ajustes do celular (10 minutos ou mais).
+        Assim ela não apaga no meio da Partida.
+      </p>
 
       <section id="arrivals" class="lobby">
         <h2>Quem já entrou (<span id="player-count">0</span>)</h2>

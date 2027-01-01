@@ -10,8 +10,14 @@ import { drawMatchStatus } from './match-status.js';
 import { drawMovementPanel, listenToMovementPanel } from './movement-panel.js';
 import { drawPerformerPanel, listenToPerformerPanel } from './performer-panel.js';
 import { drawRenameForm, listenToRenameForm } from './rename-form.js';
+import { createScreenKeeper } from './screen-keeper.js';
 import { drawTeamChoice } from './team-choice.js';
 import { drawSidePicker, listenToSidePicker } from './side-picker.js';
+
+const screenTip = document.querySelector('#screen-tip');
+const screenKeeper = createScreenKeeper(navigator.wakeLock, document, (isNeeded) => {
+  screenTip.hidden = !isNeeded;
+});
 
 let token = loadToken();
 
@@ -27,6 +33,7 @@ function draw(view) {
   drawTeamChoice(view);
   drawRenameForm(view);
   drawTeams(view);
+  screenKeeper.update(view.me !== null);
 }
 
 let disconnect = receiveViews(token, draw);
