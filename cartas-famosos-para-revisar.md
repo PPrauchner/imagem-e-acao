@@ -1,0 +1,133 @@
+# Famosos: Cartas para revisar
+
+Lista proposta. Corte, troque e defina o nível de cada uma (Fácil, Média ou Difícil).
+O gesto é só uma sugestão para ajudar na revisão e não entra na Carta.
+
+## Personagens da ficção
+
+- Jack Sparrow: anda cambaleando, com as mãos soltas
+- Homem-Aranha: lança teia pelo punho
+- Batman: abre a capa e faz as orelhas do capuz
+- Superman: abre a camisa e voa com o punho à frente
+- Hulk: rasga a camisa e esmaga tudo
+- Mulher-Maravilha: cruza os braceletes e gira o laço
+- Wolverine: cruza os braços e solta as garras
+- Homem de Ferro: atira com a palma da mão
+- Thor: ergue o martelo e chama o raio
+- Capitão América: arremessa o escudo e o apanha
+- Pantera Negra: cruza os braços sobre o peito
+- Thanos: estala os dedos com a manopla
+- Coringa: pinta o sorriso e dança descendo a escada
+- Darth Vader: estrangula alguém à distância
+- Yoda: anda curvado de bengala e ergue objetos com a Força
+- Harry Potter: cicatriz na testa, óculos e varinha
+- Gandalf: bate o cajado no chão e barra a passagem
+- Gollum: anda agachado e acaricia o anel
+- Indiana Jones: estala o chicote e segura o chapéu
+- James Bond: ajeita a gravata e aponta a arma de lado
+- Rocky Balboa: sobe a escada correndo e ergue os punhos
+- Forrest Gump: senta no banco com os bombons e depois corre
+- Edward Mãos de Tesoura: corta cabelo e arbustos com os dedos
+- Exterminador do Futuro: anda como robô e põe os óculos escuros
+- Neo, de Matrix: inclina o corpo para trás e desvia das balas
+- E.T.: estica o dedo indicador e aponta para casa
+- King Kong: bate no peito e agarra aviões no alto do prédio
+- Tarzan: balança no cipó e bate no peito
+- Pinóquio: o nariz cresce
+- Peter Pan: voa e luta com a própria sombra
+- Capitão Gancho: mão de gancho e medo do crocodilo
+- Cinderela: perde o sapato na escada
+- Branca de Neve: morde a maçã e desmaia
+- Rapunzel: joga as tranças pela janela
+- Elsa: lança gelo com as mãos
+- Aladdin: esfrega a lâmpada e voa no tapete
+- Simba: é erguido no alto da pedra
+- Shrek: espanta todos do pântano
+- Buzz Lightyear: abre as asas e aponta para o infinito
+- Popeye: come espinafre e mostra o muque
+- Pica-Pau: bica a árvore e ri
+- Scooby-Doo: treme de medo e pula no colo
+- Homer Simpson: come rosquinha e estrangula o filho
+- Bob Esponja: vira hambúrguer e caça água-viva com a rede
+- Goku: junta as mãos ao lado do corpo e solta o raio
+- Naruto: corre com os braços para trás
+- Pikachu: orelhas, bochechas e choque
+- Super Mario: pula, bate no bloco e entra no cano
+- Sonic: corre, gira como bola e bate o pé de impaciência
+- Chaves: entra no barril e chora
+- Chapolin: antenas, marreta e coração no peito
+- Kiko: enche as bochechas e chora na parede
+- Seu Madruga: joga o chapéu no chão e pisa nele
+- Saci-Pererê: pula em uma perna só e fuma cachimbo
+- Mônica: gira o coelho pela orelha
+- Wandinha: cara séria e dança com os braços duros
+- Sherlock Holmes: lupa e cachimbo
+- Zorro: risca um Z com a espada
+- Mary Poppins: desce do céu com o guarda-chuva
+- Mr. Bean: abraça o ursinho e faz caretas
+
+## Pessoas reais
+
+- Michael Jackson: anda para trás deslizando e segura o chapéu
+- Elvis Presley: topete e pernas tremendo
+- Freddie Mercury: punho erguido e meio pedestal de microfone
+- Madonna: emoldura o rosto com as mãos
+- Beyoncé: gira a mão mostrando o dedo da aliança
+- Lady Gaga: mãos em forma de garra
+- Shakira: mexe o quadril
+- Britney Spears: dança com uma cobra nos ombros
+- Psy: galopa e gira o laço
+- Anitta: rebola e manda beijo
+- Ivete Sangalo: pula e rege a multidão no trio elétrico
+- Joelma: joga o cabelo e bate as botas
+- Carmen Miranda: frutas na cabeça e mãos girando
+- Roberto Carlos: beija rosas e joga para a plateia
+- Luiz Gonzaga: toca sanfona com chapéu de couro
+- Ney Matogrosso: dança com o corpo pintado e rebola
+- Sidney Magal: dança cigana com camisa aberta
+- Charlie Chaplin: bigodinho, bengala e pés abertos
+- Marilyn Monroe: segura a saia levantada pelo vento
+- Bruce Lee: gira o nunchaku e passa o dedo no nariz
+- Will Smith: sobe ao palco e dá um tapa
+- Silvio Santos: joga aviõezinhos de dinheiro
+- Xuxa: desce da nave e manda beijinho
+- Ana Maria Braga: prova a comida e passa por baixo da mesa
+- Chacrinha: toca buzina e joga bacalhau
+- Hebe Camargo: recebe no sofá e dá selinho
+- Pelé: dá um soco no ar depois do gol
+- Maradona: faz gol com a mão
+- Messi: aponta os dois indicadores para o céu
+- Cristiano Ronaldo: salta, gira e abre os braços para baixo
+- Neymar: sofre falta e rola no chão
+- Ronaldinho Gaúcho: sorri, olha para um lado e toca para o outro
+- Ronaldo Fenômeno: comemora balançando o dedo indicador
+- Bebeto: embala um bebê depois do gol
+- Zidane: dá uma cabeçada no peito
+- Mbappé: cruza os braços com as mãos nas axilas
+- Vini Jr.: comemora dançando na bandeirinha
+- Ayrton Senna: pilota e ergue a bandeira no carro
+- Usain Bolt: corre e faz o raio apontando para o céu
+- Mike Tyson: luta boxe e morde a orelha
+- Michael Phelps: nada borboleta e mostra muitas medalhas
+- Michael Jordan: voa com as pernas abertas e enterra
+- Gustavo Kuerten: desenha um coração na quadra e deita nele
+- Rebeca Andrade: acrobacia no solo e pose final
+- Rayssa Leal: anda de skate com asas de fada
+- Albert Einstein: cabelo arrepiado e língua para fora
+- Isaac Newton: uma maçã cai na cabeça
+- Santos Dumont: chapéu, relógio de pulso e avião
+- Leonardo da Vinci: pinta um quadro e imita o sorriso
+- Van Gogh: pinta e corta a orelha
+- Salvador Dalí: torce o bigode para cima e arregala os olhos
+- Napoleão Bonaparte: mão dentro do casaco
+- Cleópatra: pose egípcia e picada da cobra
+- Júlio César: coroa de louros e é apunhalado
+- Dom Pedro I: no cavalo, ergue a espada
+- Tiradentes: barba longa e corda no pescoço
+- Lula: faz o L com a mão
+- Jair Bolsonaro: faz arminha com as mãos
+- Donald Trump: dança com os punhos e ajeita o topete
+- Barack Obama: discursa e solta o microfone
+- Rainha Elizabeth II: aceno curto, coroa e bolsinha
+- Neil Armstrong: anda devagar na Lua e finca a bandeira
+- Steve Jobs: tira um celular do bolso e o apresenta
