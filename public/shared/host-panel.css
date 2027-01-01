@@ -55,6 +55,11 @@
   font-weight: 800;
 }
 
+.invitation__code {
+  font-size: 2.2vw;
+  letter-spacing: 0.15em;
+}
+
 .invitation select {
   max-width: 100%;
   padding: 0.3em;
@@ -68,7 +73,7 @@
   font-size: 1.4vw;
 }
 
-.screen:has(.board:not([hidden])) > :is(.host-panel, .correction, .exit):not([open]) {
+.screen:has(.board:not([hidden])) > :is(.host-panel, .removal, .correction, .exit):not([open]) {
   flex-basis: 40%;
 }
 

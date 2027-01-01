@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Imagem &amp; Ação: início</title>
+    <link rel="icon" href="/common/icon.svg">
+    <link rel="stylesheet" href="/common/theme.css">
+    <link rel="stylesheet" href="/player/player.css">
+    <link rel="stylesheet" href="/home/home.css">
+    <script type="module" src="/home/main.js"></script>
+  </head>
+  <body>
+    <main class="phone">
+      <h1>Imagem &amp; Ação</h1>
+
+      <section class="join-form">
+        <p>Abra nesta tela um jogo só do seu grupo. Ela fica à vista de todos.</p>
+        <button id="create-button" class="big-button" type="button">Criar sala</button>
+        <p id="create-error" class="join-form__error" role="alert"></p>
+      </section>
+
+      <form id="enter-form" class="join-form">
+        <label for="room-code">Já tem uma Sala? Digite o código</label>
+        <input id="room-code" class="join-form__name room-code" maxlength="4" pattern="[A-Za-z]{4}"
+          title="As 4 letras que aparecem na Tela compartilhada" autocomplete="off"
+          autocapitalize="characters" spellcheck="false" required>
+        <button class="big-button" type="submit">Entrar na Sala</button>
+        <p id="enter-error" class="join-form__error" role="alert"></p>
+      </form>
+    </main>
+  </body>
+</html>

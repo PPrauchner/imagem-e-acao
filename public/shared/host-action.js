@@ -1,5 +1,6 @@
 /** @file Sends what the Host taps and tells them when it does not work. */
 import { sendHostAction } from '/common/connection.js';
+import { loadHostKey } from './host-key.js';
 
 /**
  * @param {import('../../src/server/view.js').View['moment']} moment - The one in the view the
@@ -9,11 +10,12 @@ import { sendHostAction } from '/common/connection.js';
  * @returns {Promise<void>}
  */
 export async function sendFromHost(moment, action, error) {
-  const answer = await sendHostAction(moment, action);
+  const answer = await sendHostAction(moment, action, loadHostKey());
   // Stale: the game had already moved on, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;
   error.textContent =
-    answer.reason === 'forbidden'
+    answer.message ??
+    (answer.reason === 'forbidden'
       ? 'Os controles só funcionam no notebook, na página que o jogo abriu.'
-      : (answer.message ?? 'Não deu certo. Tente de novo.');
+      : 'Não deu certo. Tente de novo.');
 }

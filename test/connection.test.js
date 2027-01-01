@@ -30,6 +30,7 @@ function simulateBrowser() {
   page.visibilityState = 'visible';
   page.querySelector = () => warning;
 
+  globalThis.location = new URL('http://localhost:4747/');
   globalThis.document = page;
   globalThis.EventSource = FakeEventSource;
   return {

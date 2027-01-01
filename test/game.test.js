@@ -55,6 +55,36 @@ test('a name is cleaned up, and an empty or long one is refused', () => {
   }
 });
 
+test('the 16th Player joins, and the 17th is refused and told why', () => {
+  const state = stateWithPlayers(16);
+  assert.equal(state.players.length, 16);
+
+  const late = applyAction(state, joinAction('Ana', 'late'), CONTEXT);
+  assert.deepEqual([late.accepted, late.reason], [false, 'invalid']);
+  assert.match(late.message, /já tem 16 Jogadores/);
+});
+
+test('with 16 Players, who comes back is pointed to "Sou eu", which gives their place back', () => {
+  const state = stateWithPlayers(16);
+  assert.equal(applyAction(state, joinAction('Pessoa 3', 'new'), CONTEXT).reason, 'name-in-use');
+
+  const claim = { ...joinAction('Pessoa 3', 'new'), type: 'claim' };
+  const { accepted, state: claimed } = applyAction(state, claim, CONTEXT);
+  assert.equal(accepted, true);
+  assert.equal(claimed.players.length, 16);
+  assert.deepEqual(claimed.players[2], { id: 'p3', name: 'Pessoa 3', token: 'new' });
+});
+
+test('removing one of the 16 Players opens one place', () => {
+  const removal = { type: 'remove-player', actor: { kind: 'host' }, ...PREPARATION, playerId: 'p3' };
+  const { state } = applyAction(stateWithPlayers(16), removal, CONTEXT);
+
+  const joined = applyAction(state, joinAction('Ana', 'key-a'), CONTEXT);
+  assert.equal(joined.accepted, true);
+  assert.equal(joined.state.players.at(-1).name, 'Ana');
+  assert.equal(applyAction(joined.state, joinAction('Beto', 'key-b'), CONTEXT).accepted, false);
+});
+
 test('an unknown action is refused', () => {
   const state = createInitialState();
   for (const type of ['fly', 'toString', undefined]) {
@@ -101,10 +131,10 @@ test('the draw makes pairs, and one trio when the number of Players is odd', () 
 });
 
 test('every drawn Team has a name and an icon of its own, and a color', () => {
-  const { state } = applyAction(stateWithPlayers(40), hostAction('draw-teams'), CONTEXT);
+  const { state } = applyAction(stateWithPlayers(16), hostAction('draw-teams'), CONTEXT);
 
-  assert.equal(new Set(state.teams.map(({ name }) => name)).size, 20);
-  assert.equal(new Set(state.teams.map(({ icon }) => icon)).size, 20);
+  assert.equal(new Set(state.teams.map(({ name }) => name)).size, 8);
+  assert.equal(new Set(state.teams.map(({ icon }) => icon)).size, 8);
   assert.ok(state.teams.every(({ color }) => color));
 });
 

@@ -6,6 +6,7 @@ import { drawVictory } from '/common/victory.js';
 import { loadToken, saveToken } from './identity.js';
 import { drawJoinForm, listenToJoinForm } from './join-form.js';
 import { drawLobby } from './lobby.js';
+import { drawMatchStatus } from './match-status.js';
 import { drawMovementPanel, listenToMovementPanel } from './movement-panel.js';
 import { drawPerformerPanel, listenToPerformerPanel } from './performer-panel.js';
 import { drawRenameForm, listenToRenameForm } from './rename-form.js';
@@ -21,6 +22,7 @@ function draw(view) {
   drawMovementPanel(view);
   drawSidePicker(view);
   drawPerformerPanel(view);
+  drawMatchStatus(view);
   drawLobby(view);
   drawTeamChoice(view);
   drawRenameForm(view);

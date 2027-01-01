@@ -1,0 +1,4 @@
+# Endereços das Salas. Cada linha mostra a página sem mudar o endereço.
+/ /home/ 200
+/sala/:code /player/ 200
+/tela/:code /shared/ 200

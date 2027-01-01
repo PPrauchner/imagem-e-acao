@@ -235,3 +235,54 @@
 .first-team__button[aria-pressed="true"] {
   outline: 0.25rem solid var(--color-surface);
 }
+
+/* ==========================================================================
+   The Match in text, for when the shared screen fails
+   ========================================================================== */
+.match-status {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.match-status__turn {
+  display: grid;
+  gap: var(--space-sm);
+  text-align: center;
+}
+
+/* The Performer's panel already shows both, next to the Card. */
+.performer-panel:not([hidden]) ~ .match-status .match-status__turn {
+  display: none;
+}
+
+.match-status__clock {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+#status-clock::after {
+  content: " s";
+}
+
+.match-status__title {
+  font-size: 1.25rem;
+}
+
+.match-status__positions {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-status__position {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-sm);
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-team);
+  color: var(--color-text);
+}

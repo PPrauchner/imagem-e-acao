@@ -1,16 +1,12 @@
 /** @file Receives actions over HTTP and says who is acting. */
 import { randomUUID } from 'node:crypto';
 
+import { STATUS_BY_REASON, TOKEN_ACTIONS } from './action-answers.js';
 import { isFromHost } from './host-guard.js';
 import { readJsonObject, sendJson } from './http.js';
 
 /** Header where a phone proves which Player it is. */
 const TOKEN_HEADER = 'x-player-token';
-
-/** Actions that make this phone the one of a Player, so it gets a new token. */
-const TOKEN_ACTIONS = new Set(['join', 'claim']);
-
-const STATUS_BY_REASON = { stale: 409, forbidden: 403, invalid: 422, 'name-in-use': 422 };
 
 /**
  * `POST /api/actions`: actions sent by phones. Answers `{accepted, reason?, message?}`, plus

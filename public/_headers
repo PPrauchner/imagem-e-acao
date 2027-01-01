@@ -1,0 +1,3 @@
+# O navegador recusa qualquer coisa de terceiros.
+/*
+  Content-Security-Policy: default-src 'self'

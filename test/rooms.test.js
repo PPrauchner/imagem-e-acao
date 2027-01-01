@@ -1,0 +1,190 @@
+/**
+ * @file Test point 2 on the new server: the running Worker, with simulated clients really
+ * connected. Each test uses Rooms of its own.
+ */
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import { qrSvg } from '../src/qrcode.js';
+import { connect, startRooms } from './support/rooms.js';
+
+const PREPARATION = { turn: 0, phase: 'preparation', allPlay: false };
+
+/** Above the time the local runtime waits before hibernating an idle Room. */
+const IDLE_TIME = 15_000;
+
+/** @param {string} name @returns {object} What a phone sends to join. */
+const joinAs = (name) => ({ type: 'join', ...PREPARATION, name });
+
+let rooms;
+
+before(async () => {
+  rooms = await startRooms();
+});
+
+after(() => rooms?.close());
+
+describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
+  test('whoever joins a Room appears on the shared screen and on the other phones', async (t) => {
+    const { code } = await rooms.createRoom();
+    const sharedScreen = connect(t, rooms, code);
+    const otherPhone = connect(t, rooms, code);
+    assert.deepEqual((await sharedScreen.next()).players, []);
+    await otherPhone.next();
+
+    const { status, body } = await rooms.act(code, joinAs('Ana'));
+    assert.equal(status, 200);
+
+    const players = [{ id: 'p1', name: 'Ana' }];
+    assert.deepEqual((await sharedScreen.next()).players, players);
+    assert.deepEqual((await otherPhone.next()).players, players);
+    const ownPhone = await connect(t, rooms, code, body.token).next();
+    assert.deepEqual(ownPhone.me, players[0]);
+  });
+
+  test('a code without a Room is refused with a clear answer, whatever it looks like', async (t) => {
+    // The last one could be a Room, but nobody created it.
+    for (const code of ['AAAA', 'bcdf', 'BCD', '%20', 'BBBB']) {
+      assert.equal(await connect(t, rooms, code).closed, 4404, code);
+      for (const act of [rooms.act, rooms.actAsHost]) {
+        const { status, body } = await act(code, joinAs('Ana'));
+        assert.equal(status, 404, code);
+        assert.deepEqual(body, {
+          accepted: false,
+          reason: 'no-room',
+          message: 'Esta Sala não existe. Confira o código.',
+        });
+      }
+    }
+  });
+
+  test('only who has the key of the Room controls it', async (t) => {
+    const { code, hostKey } = await rooms.createRoom();
+    const sharedScreen = connect(t, rooms, code);
+    await sharedScreen.next();
+    const action = { type: 'choose-board-size', ...PREPARATION, size: 40 };
+
+    for (const key of [undefined, 'made-up', code]) {
+      const { status, body } = await rooms.actAsHost(code, action, key);
+      assert.equal(status, 403);
+      assert.equal(body.message, 'Só quem criou a Sala controla o jogo.');
+    }
+    // Nor does the page of a Player, even with the key.
+    assert.equal((await rooms.act(code, action, hostKey)).status, 403);
+
+    assert.equal((await rooms.actAsHost(code, action, hostKey)).status, 200);
+    assert.equal((await sharedScreen.next()).boardSize, 40);
+  });
+
+  test('two Rooms at the same time neither see nor change each other', async (t) => {
+    const [one, other] = await Promise.all([rooms.createRoom(), rooms.createRoom()]);
+    assert.notEqual(one.code, other.code);
+    assert.notEqual(one.hostKey, other.hostKey);
+    const otherScreen = connect(t, rooms, other.code);
+    await otherScreen.next();
+
+    const ana = (await rooms.act(one.code, joinAs('Ana'))).body.token;
+    const bia = (await rooms.act(other.code, joinAs('Bia'))).body.token;
+    // The first thing the other Room hears about is its own Player.
+    assert.deepEqual((await otherScreen.next()).players, [{ id: 'p1', name: 'Bia' }]);
+
+    // Neither the token nor the key of a Room is worth anything in the other.
+    const rename = { type: 'rename', ...PREPARATION, name: 'Caio' };
+    assert.equal((await rooms.act(other.code, rename, ana)).status, 403);
+    assert.equal((await connect(t, rooms, other.code, ana).next()).me, null);
+    const removal = { type: 'remove-player', ...PREPARATION, playerId: 'p1' };
+    assert.equal((await rooms.actAsHost(other.code, removal, one.hostKey)).status, 403);
+
+    assert.equal((await rooms.actAsHost(one.code, removal, one.hostKey)).status, 200);
+    assert.deepEqual((await connect(t, rooms, one.code, ana).next()).players, []);
+    assert.equal((await connect(t, rooms, other.code, bia).next()).me.name, 'Bia');
+  });
+
+  test('"Sou eu" moves the place to another phone and everyone is told', async (t) => {
+    const { code } = await rooms.createRoom();
+    const first = (await rooms.act(code, joinAs('Ana'))).body.token;
+    const phone = connect(t, rooms, code, first);
+    const sharedScreen = connect(t, rooms, code);
+    assert.equal((await phone.next()).me.name, 'Ana');
+    await sharedScreen.next();
+
+    assert.equal((await rooms.act(code, joinAs('ana'))).body.reason, 'name-in-use');
+    const claim = { type: 'claim', ...PREPARATION, name: 'Ana' };
+    const second = (await rooms.act(code, claim)).body.token;
+    assert.notEqual(second, first);
+
+    assert.equal((await phone.next()).me, null);
+    assert.deepEqual((await sharedScreen.next()).lastClaim, { number: 1, name: 'Ana' });
+    assert.equal((await connect(t, rooms, code, second).next()).me.name, 'Ana');
+  });
+
+  test('neither the key nor a token is in any view', async (t) => {
+    const { code, hostKey } = await rooms.createRoom();
+    assert.ok(hostKey.length >= 32);
+    const { token } = (await rooms.act(code, joinAs('Ana'))).body;
+    for (const sent of [undefined, token, hostKey]) {
+      const view = JSON.stringify(await connect(t, rooms, code, sent).next());
+      assert.equal(view.includes(hostKey), false);
+      assert.equal(view.includes(token), false);
+    }
+  });
+
+  test('what is not an action is refused', async () => {
+    const { code, hostKey } = await rooms.createRoom();
+    const tooLong = { ...joinAs('Ana'), filler: 'x'.repeat(10_000) };
+    for (const body of ['', 'not json', '[]', 'null', '"join"', tooLong]) {
+      assert.equal((await rooms.act(code, body)).status, 400);
+      assert.equal((await rooms.actAsHost(code, body, hostKey)).status, 400);
+    }
+    for (const path of ['/api/rooms', `/api/rooms/${code}/connection`, '/api/other', '/other']) {
+      assert.ok([404, 426].includes((await fetch(rooms.origin + path)).status), path);
+    }
+  });
+
+  test('the state and the connections survive the hibernation of the Room', async (t) => {
+    const { code, hostKey } = await rooms.createRoom();
+    const { token } = (await rooms.act(code, joinAs('Ana'))).body;
+    const phone = connect(t, rooms, code, token);
+    const sharedScreen = connect(t, rooms, code);
+    await phone.next();
+    await sharedScreen.next();
+    const starts = await rooms.countStarts(code);
+
+    // The signs of life of the pages are answered without waking the Room.
+    for (const end = Date.now() + IDLE_TIME; Date.now() < end; await sleep(3_000)) {
+      phone.send('ping');
+      assert.equal(await phone.next(), 'pong');
+    }
+
+    const action = { type: 'choose-board-size', ...PREPARATION, size: 30 };
+    assert.equal((await rooms.actAsHost(code, action, hostKey)).status, 200);
+    assert.equal(await rooms.countStarts(code), starts + 1);
+    const view = await phone.next();
+    assert.deepEqual(view.me, { id: 'p1', name: 'Ana' });
+    assert.equal(view.boardSize, 30);
+    assert.equal((await sharedScreen.next()).me, null);
+  });
+
+  test('the QR code leads to the page of the Player in this Room', async () => {
+    const { code } = await rooms.createRoom();
+    const response = await fetch(`${rooms.origin}/api/rooms/${code}/qr.svg`);
+    assert.equal(response.headers.get('content-type'), 'image/svg+xml');
+    assert.equal(await response.text(), qrSvg(`${rooms.origin}/sala/${code}`));
+  });
+
+  test('home, Player and shared screen have their own addresses and load nothing from outside', async () => {
+    const titles = new Set();
+    for (const path of ['/', '/sala/BCDF', '/tela/BCDF']) {
+      const response = await fetch(rooms.origin + path, { redirect: 'manual' });
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get('content-security-policy'), "default-src 'self'", path);
+      const page = await response.text();
+      titles.add(/<title>(.+)<\/title>/.exec(page)[1]);
+      for (const [, file] of page.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|svg))"/g)) {
+        assert.equal((await fetch(rooms.origin + file)).status, 200, file);
+      }
+    }
+    assert.equal(titles.size, 3);
+  });
+});

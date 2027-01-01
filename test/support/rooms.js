@@ -1,0 +1,95 @@
+/** @file Simulated clients for the tests that run the real Worker, on local wrangler. */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { unstable_startWorker as startWorker } from 'wrangler';
+
+/** Starts the Worker on a free port, with a storage of its own. */
+export async function startRooms() {
+  const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-'));
+  const worker = await startWorker({
+    config: join(import.meta.dirname, '..', '..', 'wrangler.jsonc'),
+    entrypoint: join(import.meta.dirname, 'rooms-worker.js'),
+    dev: {
+      server: { hostname: '127.0.0.1', port: 0 },
+      inspector: false,
+      persist: storage,
+      watch: false,
+      logLevel: 'error',
+    },
+  });
+  await worker.ready;
+  const { origin } = await worker.url;
+
+  return {
+    origin,
+    /** What the home page does to create a Room. */
+    createRoom: async () => (await fetch(`${origin}/api/rooms`, { method: 'POST' })).json(),
+    /** Sends an action the way a phone does. */
+    act: (code, action, token) =>
+      post(`${origin}/api/rooms/${code}/actions`, action, token && { 'x-player-token': token }),
+    /** Sends an action the way the shared screen does. */
+    actAsHost: (code, action, hostKey) =>
+      post(`${origin}/api/rooms/${code}/host/actions`, action, hostKey && { 'x-host-key': hostKey }),
+    /** How many times the Room came to memory: once more after each hibernation. */
+    countStarts: async (code) => (await fetch(`${origin}/test/rooms/${code}/starts`)).json(),
+    async close() {
+      await worker.dispose();
+      await rm(storage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    },
+  };
+}
+
+async function post(url, body, headers) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+/**
+ * Connects to a Room, as a page does.
+ *
+ * @param {import('node:test').TestContext} t
+ * @param {{origin: string}} rooms
+ * @param {string} code
+ * @param {string} [token] - The Player's token; without it, the connection is the shared
+ *   screen's.
+ * @returns {{next: () => Promise<object | string>, send: (text: string) => void,
+ *   closed: Promise<number>}} `next` waits up to 3 s for the next message, a view unless it is
+ *   plain text; `closed` is the code the connection closes with.
+ */
+export function connect(t, { origin }, code, token) {
+  const query = token === undefined ? '' : `?token=${encodeURIComponent(token)}`;
+  const url = `${origin.replace(/^http/, 'ws')}/api/rooms/${code}/connection${query}`;
+  const socket = new WebSocket(url);
+  t.after(() => socket.close());
+
+  const received = [];
+  let arrived = () => {};
+  socket.onmessage = ({ data }) => {
+    received.push(data.startsWith('{') ? JSON.parse(data) : data);
+    arrived();
+  };
+  return {
+    async next() {
+      if (received.length === 0) {
+        await new Promise((resolve, reject) => {
+          const giveUp = setTimeout(() => reject(new Error('no message')), 3_000);
+          arrived = () => {
+            clearTimeout(giveUp);
+            resolve();
+          };
+        });
+      }
+      return received.shift();
+    },
+    send: (text) => socket.send(text),
+    closed: new Promise((resolve) => {
+      socket.onclose = (event) => resolve(event.code);
+    }),
+  };
+}

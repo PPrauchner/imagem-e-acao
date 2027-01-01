@@ -12,9 +12,11 @@ compartilhada; cada Jogador participa pelo navegador do celular.
 ## Comandos
 
 - `npm start`: inicia o servidor na porta 4747 e abre a tela compartilhada.
-- `npm test`: roda os testes com o executor nativo do Node.
+- `npm test`: roda os testes com o executor nativo do Node. Exige `npm install`, porque parte
+  deles roda contra o servidor das Salas, com o `wrangler`.
+- `npm run salas`: inicia o servidor das Salas, em construção, na porta 8787.
 
-Não há `npm install`, lint nem CI.
+O `npm start` não exige `npm install`. Não há lint nem CI.
 
 ## Estrutura
 

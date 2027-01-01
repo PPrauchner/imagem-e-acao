@@ -289,3 +289,36 @@ test('a correction after a move keeps the order with an absent and a chosen Atua
   assert.deepEqual(situationOf(corrected), situationOf(include(play(first, 'wrong'))));
   assert.deepEqual(membersOf(corrected), { t1: 'p1 p2 p4 p3 p7', t2: 'p5 p6' });
 });
+
+const remove = (state, playerId) => byHost(state, 'remove-player', { playerId });
+
+test('during the Match, removing who has no Team changes nothing else, in any phase of the Turn', () => {
+  const base = started([2, 2]);
+  // With the free choice, one Player less could mean one Team less in the preparation.
+  const first = join({ ...base, freeChoice: true });
+  const dealt = perform(first, 'roll-category');
+  const running = perform(dealt, 'start-time', { now: 1000 });
+  for (const state of [first, dealt, running, markAbsent(play(first, 'wrong'), 'p5')]) {
+    const removed = done(remove(state, 'p5'));
+    assert.deepEqual(removed, {
+      ...state,
+      players: state.players.filter(({ id }) => id !== 'p5'),
+      absentPlayerIds: [],
+    });
+  }
+});
+
+test('during the Match, who is in a Team is not removed, nor anyone once it is over', () => {
+  const state = join(started([2, 2]));
+  for (const playerId of ['p1', 'p4']) {
+    const { accepted, message } = remove(state, playerId);
+    assert.equal(accepted, false);
+    assert.match(message, /sem Equipe/);
+  }
+  const included = done(move(play(state, 'wrong'), 'p5', 't1'));
+  assert.equal(remove(included, 'p5').accepted, false);
+  assert.match(remove(state, 'p9').message, /já não está no jogo/);
+
+  const ended = done(byHost(state, 'end-match'));
+  assert.match(remove(ended, 'p5').message, /encerrada/);
+});

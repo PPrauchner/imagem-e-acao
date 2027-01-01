@@ -79,6 +79,19 @@
         <p id="performer-error" class="performer-panel__error" role="alert"></p>
       </section>
 
+      <!-- Below the Performer's panel, so that the Card and its buttons come first. -->
+      <section id="match-status" class="match-status" hidden>
+        <div class="match-status__turn">
+          <h2 id="status-category"></h2>
+          <p id="status-clock" class="match-status__clock" role="timer" hidden></p>
+          <p id="status-time-up" class="match-status__clock" role="status" hidden>
+            Tempo esgotado!
+          </p>
+        </div>
+        <h2 class="match-status__title">Posição das Equipes</h2>
+        <ul id="status-positions" class="match-status__positions"></ul>
+      </section>
+
       <!-- Both sections wait for the first view, which says whether this phone has joined. -->
       <form id="join-form" class="join-form" hidden>
         <p id="lost-place" class="join-form__error" role="status" hidden>
