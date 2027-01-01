@@ -1,6 +1,4 @@
 /** @file The Deck (Baralho): reads `cartas.md` and draws Cards without repeating them. */
-import { readFileSync } from 'node:fs';
-
 import { CATEGORIES } from './game/categories.js';
 
 /** `## X: Name`, where X is the letter printed on the Card. */
@@ -55,13 +53,4 @@ export function createDeck(markdown) {
       return { card, usedCards: { ...usedCards, [category]: [...used, card] } };
     },
   };
-}
-
-/**
- * @param {string | URL} file - Where `cartas.md` is.
- * @returns {import('./game/game.js').Deck}
- * @throws {Error} If it cannot be read, or as in `createDeck`.
- */
-export function loadDeck(file) {
-  return createDeck(readFileSync(file, 'utf8'));
 }

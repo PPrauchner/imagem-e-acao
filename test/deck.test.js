@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { createDeck, loadDeck } from '../src/deck.js';
+import { createDeck } from '../src/deck.js';
 import { CATEGORIES } from '../src/game/categories.js';
 
 const CARDS_FILE = new URL('../cartas.md', import.meta.url);
@@ -20,7 +20,7 @@ function drawMany(deck, category, count, usedCards = {}, random = Math.random) {
 }
 
 test('the 210 Cards of cartas.md come out, 35 per Category, none repeated', () => {
-  const deck = loadDeck(CARDS_FILE);
+  const deck = createDeck(readFileSync(CARDS_FILE, 'utf8'));
   const all = CATEGORIES.flatMap(({ id }) => drawMany(deck, id, 35).drawn.map((card) => `${id}: ${card}`));
   assert.equal(new Set(all).size, 210);
   assert.ok(all.includes('object: Guarda-chuva'));

@@ -5,6 +5,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-17",
   "send_metrics": false,
+  // As Cartas vão junto na publicação.
+  "rules": [{ "type": "Text", "globs": ["**/cartas.md"], "fallthrough": true }],
   "assets": { "directory": "public" },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],

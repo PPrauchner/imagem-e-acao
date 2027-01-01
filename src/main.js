@@ -1,7 +1,8 @@
 /** @file `npm start`: opens the game on the local network and the shared screen. */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { loadDeck } from './deck.js';
+import { createDeck } from './deck.js';
 import { openBrowser } from './open-browser.js';
 import { startServer } from './server/server.js';
 
@@ -14,7 +15,7 @@ const SAVE_FILE = join(import.meta.dirname, '..', 'partida.json');
 /** @type {import('./game/game.js').Deck} */
 let deck;
 try {
-  deck = loadDeck(new URL('../cartas.md', import.meta.url));
+  deck = createDeck(readFileSync(new URL('../cartas.md', import.meta.url), 'utf8'));
 } catch (error) {
   console.error(`O jogo não pode abrir. ${error.message}`);
   process.exit(1);
