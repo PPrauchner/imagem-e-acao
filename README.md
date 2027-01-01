@@ -101,6 +101,7 @@ Durante a Partida, ele pode:
 - corrigir o último resultado, até o Atuante seguinte tocar em **Iniciar**;
 - trocar o Atuante, marcar a ausência de alguém ou pular a vez, em **Alguém saiu?**;
 - mover Jogadores ou incluir quem chegou atrasado, entre um Turno e outro;
+- remover um cadastro que ainda está sem Equipe;
 - encerrar a Partida, sem vencedora.
 
 No fim, **Revanche** volta à preparação com os mesmos Jogadores, Equipes e configurações.
