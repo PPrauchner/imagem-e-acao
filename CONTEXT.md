@@ -64,3 +64,22 @@ _Avoid_: Rodada geral
 **Anfitrião** (`Host`):
 Quem controla a tela compartilhada: configura e inicia a partida e corrige resultados. Também pode ser Jogador, pelo próprio celular.
 _Avoid_: Administrador, mestre, juiz
+
+**Ausente** (`Absent`):
+Jogador que o Anfitrião marcou como fora do jogo por enquanto. Mantém o lugar na Equipe, mas o revezamento não o chama como Atuante até o Anfitrião desfazer a marcação.
+_Avoid_: Desconectado (é o celular, não o Jogador), removido, sem Equipe
+
+**Revanche** (`Rematch`):
+Nova Partida preparada depois que a anterior terminou, com os mesmos Jogadores, Equipes e configurações, que ainda podem mudar. As Cartas já usadas não voltam.
+_Avoid_: Começar do zero (apaga também os Jogadores e as Cartas usadas), reinício
+
+**Baralho** (`Deck`):
+Conjunto de todas as Cartas, separadas por Categoria. Uma Carta só se repete depois que todas as da sua Categoria saírem.
+_Avoid_: Lista de palavras
+
+**Escolha livre** (`FreeChoice`):
+Modo de preparação em que cada Jogador escolhe a própria Equipe, no lugar do sorteio feito pelo Anfitrião.
+
+**Tela compartilhada** (`SharedScreen`):
+Tela do notebook, à vista de todos, com o Tabuleiro, o tempo e a vez. É a única que tem os controles do Anfitrião.
+_Avoid_: TV (é só um espelho), tela do Anfitrião
