@@ -5,12 +5,19 @@ import { join } from 'node:path';
 
 import { unstable_startWorker as startWorker } from 'wrangler';
 
-/** Starts the Worker on a free port, with a storage of its own. */
-export async function startRooms() {
+/** The one for the tests, with a made-up Deck. */
+const TEST_WORKER = join(import.meta.dirname, 'rooms-worker.js');
+
+/**
+ * Starts the Worker on a free port, with a storage of its own.
+ *
+ * @param {string} [entrypoint] - Another Worker, such as the real one.
+ */
+export async function startRooms(entrypoint = TEST_WORKER) {
   const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-'));
   const worker = await startWorker({
     config: join(import.meta.dirname, '..', '..', 'wrangler.jsonc'),
-    entrypoint: join(import.meta.dirname, 'rooms-worker.js'),
+    entrypoint,
     dev: {
       server: { hostname: '127.0.0.1', port: 0 },
       inspector: false,
@@ -32,6 +39,12 @@ export async function startRooms() {
     /** Sends an action the way the shared screen does. */
     actAsHost: (code, action, hostKey) =>
       post(`${origin}/api/rooms/${code}/host/actions`, action, hostKey && { 'x-host-key': hostKey }),
+    /** Makes the time of every Turn of the Room last this many milliseconds. */
+    setTurnDuration: (code, duration) =>
+      fetch(`${origin}/test/rooms/${code}/turn-duration`, {
+        method: 'POST',
+        body: JSON.stringify(duration),
+      }),
     /** How many times the Room came to memory: once more after each hibernation. */
     countStarts: async (code) => (await fetch(`${origin}/test/rooms/${code}/starts`)).json(),
     async close() {
@@ -59,8 +72,8 @@ async function post(url, body, headers) {
  * @param {string} [token] - The Player's token; without it, the connection is the shared
  *   screen's.
  * @returns {{next: () => Promise<object | string>, send: (text: string) => void,
- *   closed: Promise<number>}} `next` waits up to 3 s for the next message, a view unless it is
- *   plain text; `closed` is the code the connection closes with.
+ *   close: () => void, closed: Promise<number>}} `next` waits up to 3 s for the next message, a view unless it is
+ *   plain text; `close` drops the connection, as a locked phone does; `closed` is the code the connection closes with.
  */
 export function connect(t, { origin }, code, token) {
   const query = token === undefined ? '' : `?token=${encodeURIComponent(token)}`;
@@ -88,6 +101,7 @@ export function connect(t, { origin }, code, token) {
       return received.shift();
     },
     send: (text) => socket.send(text),
+    close: () => socket.close(),
     closed: new Promise((resolve) => {
       socket.onclose = (event) => resolve(event.code);
     }),

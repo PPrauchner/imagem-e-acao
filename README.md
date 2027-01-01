@@ -189,7 +189,7 @@ npm install
 npm test
 ```
 
-O servidor das Salas, em que cada grupo joga na sua por um código, está em construção: já dá para criar a Sala e entrar, mas ainda não para jogar a Partida. Ele roda por um comando separado:
+O servidor das Salas, em que cada grupo joga na sua por um código, está em construção, mas já dá para jogar a Partida inteira nele. Ele roda por um comando separado:
 
 ```sh
 npm run salas

@@ -1,8 +1,10 @@
 /** @file A Room (Sala): keeps the game of one group and sends its views to who is connected. */
 import { DurableObject } from 'cloudflare:workers';
 
+import cards from '../../cartas.md';
+import { createDeck } from '../deck.js';
 import { applyAction } from '../game/game.js';
-import { createInitialState } from '../game/state.js';
+import { createInitialState, currentMoment } from '../game/state.js';
 import { TURN_DURATIONS } from '../game/turn-actions.js';
 import { STATUS_BY_REASON, TOKEN_ACTIONS } from './action-answers.js';
 import { refuseAction, refuseConnection } from './missing-room.js';
@@ -10,6 +12,9 @@ import { buildView } from './view.js';
 
 /** A Room never stops, so there is no saved game to ask about. */
 const OPENING = { resumeChoice: false, notice: null };
+
+/** Unreadable Cards stop the publication, and not a Match. */
+const SETTINGS = { deck: createDeck(cards), turnDurations: TURN_DURATIONS };
 
 /**
  * @typedef {Object} ActionAnswer
@@ -22,8 +27,18 @@ const OPENING = { resumeChoice: false, notice: null };
  * the storage, and whose each connection is goes attached to it.
  */
 export class Room extends DurableObject {
-  constructor(ctx, env) {
+  /** @type {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>} */
+  #settings;
+
+  /**
+   * @param {DurableObjectState} ctx
+   * @param {object} env
+   * @param {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>} [settings] - The
+   *   platform never sends it; made up in tests.
+   */
+  constructor(ctx, env, settings = SETTINGS) {
     super(ctx, env);
+    this.#settings = settings;
     // Answered by the platform, without waking the Room.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -90,7 +105,20 @@ export class Room extends DurableObject {
       const message = 'Só quem criou a Sala controla o jogo.';
       return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
     }
+    // "Continuar" is for a game that stopped: here it would only give the Turn its full time again.
+    if (action.type === 'resume-match') {
+      return { status: STATUS_BY_REASON.stale, body: { accepted: false, reason: 'stale' } };
+    }
     return this.#act({ ...action, actor: { kind: 'host' } });
+  }
+
+  /** Called by the platform at the time scheduled, even with nobody connected. */
+  alarm() {
+    const state = this.#state;
+    const { endsAt } = state.turn;
+    if (endsAt === null) return;
+    if (endsAt > Date.now()) this.#scheduleAlarm(state);
+    else this.#act({ type: 'end-time', actor: { kind: 'clock' }, ...currentMoment(state) });
   }
 
   /** @returns {import('../game/state.js').GameState | undefined} Undefined until created. */
@@ -100,21 +128,27 @@ export class Room extends DurableObject {
 
   /** @param {import('../game/game.js').Action} action @returns {ActionAnswer} */
   #act(action) {
-    const context = {
-      // The Cards and the end of the time reach the Rooms with the complete Match.
-      deck: null,
-      turnDurations: TURN_DURATIONS,
-      random: Math.random,
-      now: Date.now(),
-    };
-    const { accepted, state, reason, message } = applyAction(this.#state, action, context);
+    const before = this.#state;
+    const context = { ...this.#settings, random: Math.random, now: Date.now() };
+    const { accepted, state, reason, message } = applyAction(before, action, context);
     if (!accepted) return { status: STATUS_BY_REASON[reason], body: { accepted, reason, message } };
 
     this.ctx.storage.kv.put('state', state);
+    // Each scheduling spends the daily quota of writes.
+    if (state.turn.endsAt !== before.turn.endsAt) this.#scheduleAlarm(state);
     for (const socket of this.ctx.getWebSockets()) {
       if (socket.readyState === WebSocket.OPEN) this.#sendView(socket, state);
     }
     return { status: 200, body: { accepted } };
+  }
+
+  /**
+   * The state keeps when things are due, and the Room has a single alarm, for the nearest one.
+   * So far only the end of the time is due.
+   */
+  #scheduleAlarm({ turn: { endsAt } }) {
+    if (endsAt === null) this.ctx.storage.deleteAlarm();
+    else this.ctx.storage.setAlarm(endsAt);
   }
 
   // The token is resolved at each send: a Player may leave while the phone is connected.
