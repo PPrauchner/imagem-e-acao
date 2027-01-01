@@ -53,3 +53,17 @@ test('no time is shown while the Host has yet to choose "Continuar"', (t) => {
   drawClock(element, { ...running(30_000), resumeChoice: true });
   assert.equal(element.hidden, true);
 });
+
+test('two clocks of the same page run together, and stopping one leaves the other', (t) => {
+  const { element, wait } = openPage(t);
+  const other = { hidden: true, textContent: '' };
+  t.after(() => drawClock(other, { turn: null }));
+  drawClock(element, running(30_000));
+  drawClock(other, running(30_000));
+  wait(2_000);
+  assert.deepEqual([element.textContent, other.textContent], [28, 28]);
+
+  drawClock(other, { turn: null });
+  wait(1_000);
+  assert.deepEqual([element.textContent, other.hidden], [27, true]);
+});
