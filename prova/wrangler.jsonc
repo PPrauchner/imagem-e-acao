@@ -1,0 +1,13 @@
+// Prova de conexão da issue #51. O nome é provisório: o definitivo sai na publicação oficial.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "sala-prova",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  "assets": { "directory": "public" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Aberto à rede local, para os celulares no mesmo Wi-Fi.
+  "dev": { "ip": "0.0.0.0", "port": 4747 }
+}

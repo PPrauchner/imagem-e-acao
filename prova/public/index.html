@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Prova de conexão</title>
+    <link rel="icon" href="data:,">
+    <style>
+      body { font: 1.1rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: auto; padding: 1rem; }
+      button { font: inherit; padding: 0.7rem 1rem; margin: 0 0.5rem 0.5rem 0; }
+      dt { font-weight: bold; }
+      dd { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+      #log { font-size: 0.9rem; padding-left: 1.2rem; }
+    </style>
+    <script type="module" src="/prova.js"></script>
+  </head>
+  <body>
+    <h1>Prova de conexão</h1>
+    <p>Sala <strong id="code"></strong>. Nos outros aparelhos, abra:<br><a id="link"></a></p>
+    <p id="status" role="status">Conectando…</p>
+    <p>
+      <button id="ask-state" type="button">Pedir o estado</button>
+      <button id="set-alarm" type="button">Alarme em 60 s</button>
+    </p>
+    <dl>
+      <dt>Hibernação</dt><dd id="hibernation">—</dd>
+      <dt>Alarme</dt><dd id="alarm">—</dd>
+      <dt>Vezes em que a Sala foi iniciada</dt><dd id="starts">—</dd>
+      <dt>Aparelhos conectados</dt><dd id="connections">—</dd>
+      <dt>Esta conexão</dt><dd id="connection">—</dd>
+      <dt>Último sinal de vida</dt><dd id="heartbeat">—</dd>
+    </dl>
+    <h2>Registro</h2>
+    <ol id="log" reversed></ol>
+  </body>
+</html>

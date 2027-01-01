@@ -1,3 +1,6 @@
 # Partida gravada em disco, com o arquivo temporário e as cópias ilegíveis
 partida.json*
 .claude/
+# Dependências de desenvolvimento e arquivos locais do wrangler
+node_modules/
+.wrangler/
