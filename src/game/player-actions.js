@@ -2,6 +2,7 @@
 import { Refusal } from './refusal.js';
 import { MATCH_PHASES } from './state.js';
 import { settleTeams } from './team-actions.js';
+import { listTeamless } from './teams.js';
 
 /** Fits the shared screen in large type. The join form repeats it as `maxlength`. */
 const MAX_NAME_LENGTH = 20;
@@ -117,22 +118,34 @@ function rename(state, { name, actor }) {
  * goes on with who is left, even if too few to start, or goes away with its last Player. With the
  * free choice, there may be one Team less.
  *
+ * During the Match, only who has no Team can be removed, and nothing else changes.
+ *
  * @param {import('./state.js').GameState} state
  * @param {{playerId: unknown}} action
  * @returns {import('./state.js').GameState}
- * @throws {Refusal} If the Match has started or there is no such Player.
+ * @throws {Refusal} If there is no such Player, the Match is over, or it is in progress and the
+ *   Player is in a Team.
  */
 function removePlayer(state, { playerId }) {
-  if (state.match.phase !== MATCH_PHASES.PREPARATION) {
-    throw new Refusal('Um cadastro só pode ser removido antes do início.');
+  if (state.match.phase === MATCH_PHASES.FINISHED) {
+    throw new Refusal('Com a Partida encerrada, não dá para remover um cadastro.');
   }
   if (!state.players.some(({ id }) => id === playerId)) {
     throw new Refusal('Esse Jogador já não está no jogo.');
   }
-  return settleTeams({
+  const removed = {
     ...state,
     players: state.players.filter(({ id }) => id !== playerId),
     absentPlayerIds: state.absentPlayerIds.filter((id) => id !== playerId),
+  };
+  if (state.match.phase === MATCH_PHASES.IN_PROGRESS) {
+    if (!listTeamless(state).some(({ id }) => id === playerId)) {
+      throw new Refusal('Durante a Partida, só dá para remover quem está sem Equipe.');
+    }
+    return removed;
+  }
+  return settleTeams({
+    ...removed,
     teams: state.teams.map((team) => ({
       ...team,
       playerIds: team.playerIds.filter((id) => id !== playerId),

@@ -33,7 +33,8 @@ import { turnControlActions } from './turn-control-actions.js';
  * - `claim` (guest): "Sou eu", to take the place of the Player with that `name` on another
  *   phone. Also gets a `token` issued by the server.
  * - `rename` (player): their own `name`, before the Match starts.
- * - `remove-player` (host): the registration of `playerId`, before the Match starts.
+ * - `remove-player` (host): the registration of `playerId`, before the Match starts or, while
+ *   in no Team, during it.
  * - `choose-board-size` (host): `size`, 20, 30 or 40, before the Match starts.
  * - `set-physical-dice` (host): `enabled`, before the Match starts. While it is on,
  *   `roll-category` and `roll-movement` take the `side` that came out, from 1 to 6.

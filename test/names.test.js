@@ -160,3 +160,22 @@ test('the Host removes a registration before the start, and the Teams stay consi
   assert.equal(moment.turn, 1);
   assert.equal((await server.actAsHost(removal(players[0].id, moment))).status, 422);
 });
+
+test('the phone of who is removed during the Match is a guest again, and may join once more', async (t) => {
+  const { server } = await startWithTeams(t);
+  await server.actAsHost({ type: 'start-match', ...PREPARATION });
+  const sharedScreen = await connect(t, server);
+  const { moment, teams, turn } = await sharedScreen.next();
+  const late = await join(server, 'Eva', moment);
+  const phone = await connect(t, server, late.body.token);
+  const { me } = await phone.next();
+  assert.equal(me.name, 'Eva');
+  await sharedScreen.next();
+
+  const removal = { type: 'remove-player', ...moment, playerId: me.id };
+  assert.equal((await server.actAsHost(removal)).status, 200);
+  assert.equal((await phone.next()).me, null);
+  const removed = await sharedScreen.next();
+  assert.deepEqual([removed.moment, removed.teams, removed.turn], [moment, teams, turn]);
+  assert.equal((await join(server, 'Eva', moment)).status, 200);
+});
