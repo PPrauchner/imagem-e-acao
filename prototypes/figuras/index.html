@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste das 16 figuras</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="names" hidden></div>
+  <p id="loading">Carregando as figuras...</p>
+  <aside>
+    <p class="fps"><strong id="fps">0</strong> quadros por segundo</p>
+    <dl>
+      <dt>Resolução</dt><dd id="resolution"></dd>
+      <dt>Placa de vídeo</dt><dd id="graphics"></dd>
+      <dt>Peso baixado</dt><dd id="weight"></dd>
+      <dt>Arquivos da internet</dt><dd id="external"></dd>
+      <dt>Dado</dt><dd id="die"></dd>
+    </dl>
+    <h2>Cenário</h2><div class="options" id="sceneries"></div>
+    <h2>Animação</h2><div class="options" id="animations"></div>
+    <h2>Câmera</h2><div class="options" id="cameras"></div>
+    <label><input type="checkbox" id="gray"> Sem cores, para comparar só a forma</label>
+    <button id="measure">Medir por 20 segundos</button>
+    <textarea id="report" rows="7" readonly aria-label="Resultado da medição"></textarea>
+  </aside>
+</body>
+</html>
