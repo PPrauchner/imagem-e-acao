@@ -85,13 +85,25 @@ Todas as telas são redesenhadas sobre uma identidade visual única, com três T
 - Os celulares mostram o Personagem como imagem, sem 3D. As imagens do celular e do modo simples são geradas a partir dos próprios modelos e guardadas no repositório.
 - O crédito e a licença de cada figura ficam registrados no repositório.
 
+### Mapas do Tabuleiro
+
+- **No MVP há um mapa só, a Estrada**, aprovada no protótipo da #38, em `prototypes/tabuleiro/`: um caminho longo e sinuoso, com a câmera de perto, atrás dos Personagens, e uma régua embaixo que mostra o Tabuleiro inteiro, com todas as Equipes.
+- O mapa só muda a aparência, nunca as regras. Serve para 20, 30 e 40 Casas, com as mesmas Casas especiais, e para os três Temas.
+- No modo simples, a Estrada tem a sua versão em 2D, com o mesmo conteúdo.
+- No Modo infinito não há Tabuleiro, então não há mapa.
+
+**Depois do MVP**, podem entrar outros mapas. O primeiro candidato é a **Montanha**, também aprovada na #38: uma trilha em espiral que sobe até a Chegada, com a câmera girando com a Equipe da vez e os textos e o dado em um painel ao lado. Quando houver mais de um:
+
+- O servidor sorteia o mapa ao iniciar cada Partida, e ninguém o escolhe.
+- O mapa vale até o fim da Partida: recarregar a tela, reconectar ou trocar de modo não o muda. Ele faz parte da visão da Tela compartilhada.
+
 ### Cena 3D
 
 - Só na Tela compartilhada. Usa Three.js, com a cópia guardada no repositório, com versão e licença. Sem etapa de build. Os caminhos entre os arquivos da cópia são ajustados para funcionar com a política de segurança das páginas.
 - A cena só apresenta: recebe a visão do servidor e nunca decide resultado. O dado para no número já sorteado.
 - Câmera automática: Tabuleiro inteiro, acompanhamento do avanço e palco do Atuante.
 - Tempo, Categoria, vez e nomes são texto de página por cima da cena, não parte dela.
-- O Peão é o conjunto dos Personagens da Equipe, com a cor e o nome dela. Com várias Equipes na mesma Casa, todos continuam visíveis.
+- O Peão é o conjunto dos Personagens da Equipe, com a cor e o nome dela em uma etiqueta acima deles, sem base embaixo. Os Personagens ficam dentro da Casa: até 3 cabem com folga, no mesmo tamanho, e acima disso eles diminuem. A Casa da Equipe da vez tem uma borda branca. Com várias Equipes na mesma Casa, todos continuam visíveis.
 - O modo simples é o Tabuleiro 2D, com o mesmo conteúdo. Entra sozinho sem suporte a 3D, quando o 3D só roda sem aceleração gráfica ou quando a cena falha, e o Anfitrião pode escolhê-lo a qualquer momento.
 
 ### Sequência do resultado
@@ -142,6 +154,7 @@ Todas as telas são redesenhadas sobre uma identidade visual única, com três T
 
 ## Out of Scope
 
+- Outros mapas do Tabuleiro além da Estrada, e o sorteio entre eles, que ficam para depois do MVP.
 - 3D nos celulares, onde o dado é uma animação simples, e câmera controlada à mão.
 - Personalização de Personagem, loja ou itens.
 - Poderes de Personagens.

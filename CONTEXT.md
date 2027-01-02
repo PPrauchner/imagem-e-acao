@@ -37,7 +37,11 @@ _Avoid_: Desenhista, mímico, ator
 
 **Tabuleiro** (`Board`):
 Trilha de Casas que as Equipes percorrem da largada à chegada. Vence a primeira Equipe a chegar ao fim.
-_Avoid_: Mapa, placar
+_Avoid_: Placar, mapa (é só o desenho da trilha)
+
+**Mapa** (`BoardMap`):
+Desenho da trilha do Tabuleiro em uma Partida. O jogo começa só com a Estrada; quando houver outros, cada Partida sorteia um. Não muda as regras, as Casas especiais nem o Tema.
+_Avoid_: Cenário, fase, pista
 
 **Casa** (`Space`):
 Posição do Tabuleiro onde um Peão pode estar. Não define a Categoria da carta.

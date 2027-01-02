@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Protótipo: Tabuleiro</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../identidade-visual/base.css">
+    <link rel="stylesheet" href="../identidade-visual/variant-b.css">
+    <link rel="stylesheet" href="../identidade-visual/themes.css">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body data-variant="b" data-theme="brinquedo">
+    <main class="screen-frame">
+      <div class="screen">
+        <canvas id="scene"></canvas>
+        <svg id="simple" aria-hidden="true"></svg>
+        <div id="tags"></div>
+        <section id="turn" class="turn"></section>
+        <ol id="standings" class="standings"></ol>
+        <div id="dice" class="dice"><canvas id="die"></canvas><img id="simple-die" alt=""></div>
+        <p id="result" class="result"></p>
+        <section id="announce" class="announce" aria-live="polite"></section>
+        <p id="notice" class="notice">Carregando o Tabuleiro…</p>
+      </div>
+    </main>
+    <nav class="switcher" aria-label="Variações e estados do protótipo">
+      <div class="switcher__row">
+        <div id="layouts" class="switcher__sections"></div>
+        <div id="modes" class="switcher__sections"></div>
+        <button id="replay" type="button">Repetir</button>
+      </div>
+      <div id="states" class="switcher__sections"></div>
+    </nav>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
