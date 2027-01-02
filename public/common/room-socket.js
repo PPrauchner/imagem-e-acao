@@ -8,6 +8,9 @@ const HEARTBEAT_INTERVAL = 5_000;
 /** Repeated from `src/server/missing-room.js`. */
 const NO_ROOM_CLOSE_CODE = 4404;
 
+/** Repeated from `src/server/missing-room.js`. */
+const UPDATED_CLOSE_CODE = 4410;
+
 /** Repeated from `src/server/origin.js`. */
 const BLOCKED_CLOSE_CODE = 4429;
 
@@ -18,7 +21,8 @@ const BLOCKED_CLOSE_CODE = 4429;
  *
  * @type {import('./connection.js').OpenConnection}
  */
-export function openRoomSocket(token, { onOpen, onDrop, onView, onSign, onMissing, onBlocked }) {
+export function openRoomSocket(token, listeners) {
+  const { onOpen, onDrop, onView, onSign, onMissing, onUpdated, onBlocked } = listeners;
   const url = new URL(apiPath('/connection'), location.href);
   url.protocol = url.protocol.replace('http', 'ws');
   if (token !== null) url.searchParams.set('token', token);
@@ -37,6 +41,7 @@ export function openRoomSocket(token, { onOpen, onDrop, onView, onSign, onMissin
   socket.onclose = ({ code, reason }) => {
     clearInterval(heartbeat);
     if (code === NO_ROOM_CLOSE_CODE) onMissing(roomCode());
+    else if (code === UPDATED_CLOSE_CODE) onUpdated();
     else if (code === BLOCKED_CLOSE_CODE) onBlocked(reason);
     else onDrop();
   };
