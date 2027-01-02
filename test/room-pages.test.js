@@ -197,6 +197,31 @@ test('a page of a blocked network shows until when, and goes on trying', (t) => 
   assert.equal(warning.hidden, true);
 });
 
+test('a page that knows why it is out keeps saying so, and asks only once for each drop', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, warning } = simulateBrowser('/sala/BCDF');
+  const { mock } = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ player: false, host: false }),
+  );
+  t.after(receiveViews(null, () => {}));
+  const reason = 'Muitos códigos errados nesta rede. Tente de novo em 7 minutos.';
+  opened[0].onopen();
+  opened[0].onclose({ code: 4429, reason });
+  t.mock.timers.tick(30_000);
+  // The server answers this network, and the new connection is still on the way.
+  await settle();
+  assert.equal(opened.length, 2);
+  assert.deepEqual([warning.hidden, warning.textContent], [false, reason]);
+  assert.equal(mock.callCount(), 0);
+
+  for (const drops of [1, 2, 3]) {
+    opened.at(-1).onclose({ code: 1006 });
+    t.mock.timers.tick(3_000);
+    await settle();
+    assert.equal(mock.callCount(), drops);
+  }
+});
+
 test('the browser with the key tells the Room whose it is when it connects', (t) => {
   const { opened } = simulateBrowser('/tela/BCDF#the-key');
   keepHostKey();

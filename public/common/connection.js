@@ -69,12 +69,17 @@ export function receiveViews(token, draw) {
 
   const reconnectAfter = (delay) => {
     clearTimeout(silence);
+    silence = setTimeout(reconnect, delay);
+  };
+  /** Only the silence still has to be explained: who was told of a drop already did it. */
+  const expectSignWithin = (limit) => {
+    clearTimeout(silence);
     silence = setTimeout(() => {
       explainFailure();
       reconnect();
-    }, delay);
+    }, limit);
   };
-  const waitForNext = () => reconnectAfter(SILENCE_LIMIT);
+  const waitForNext = () => expectSignWithin(SILENCE_LIMIT);
   const warn = (text) => {
     warning.textContent = text;
     warning.hidden = false;
@@ -125,7 +130,7 @@ export function receiveViews(token, draw) {
   const checkWhenVisible = () => {
     if (document.visibilityState !== 'visible') return;
     const slept = Math.abs(dateAhead() - dateAheadAtStart) > SLEEP_TOLERANCE;
-    if (!slept && connection.check()) reconnectAfter(CHECK_LIMIT);
+    if (!slept && connection.check()) expectSignWithin(CHECK_LIMIT);
     else reconnect();
   };
   const close = () => {
