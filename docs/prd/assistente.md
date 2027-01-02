@@ -27,7 +27,7 @@ Na preparação, o Anfitrião conversa com o Assistente e descreve o que quer: "
 
 9. Como Anfitrião, quero pedir uma Categoria sobre qualquer assunto, para jogar com o que o grupo gosta.
 10. Como Anfitrião, quero que ela venha com nome, ícone, cor e Cartas com Dificuldade, para funcionar como as outras.
-11. Como Anfitrião, quero que ela ocupe um dos seis lados do dado, para sair durante a Partida.
+11. Como Anfitrião, quero que ela seja uma das Categorias escolhidas, de uma a seis, para sair durante a Partida.
 12. Como Anfitrião que também joga, quero ver só 3 Cartas de exemplo, para não estragar o segredo.
 13. Como Jogador, quero que esses exemplos não saiam na Partida, para ser justo.
 14. Como Anfitrião que não vai jogar, quero ver todas as Cartas, para conferir a lista.
@@ -44,7 +44,7 @@ Na preparação, o Anfitrião conversa com o Assistente e descreve o que quer: "
 ## Implementation Decisions
 
 - **Limite principal:** o Assistente só preenche configurações que existem e cria Categorias. Não cria regras, não executa código e não age durante a Partida.
-- **Configurações alcançadas:** modo, tamanho do Tabuleiro, Dificuldade, tempo, Botão de resposta, estilo das Casas especiais e as seis Categorias.
+- **Configurações alcançadas:** modo, tamanho do Tabuleiro, Dificuldade, tempo, Botão de resposta, estilo das Casas especiais e as Categorias da Partida, de uma a seis.
 - **Proposta:** é um dado estruturado, validado pelo servidor com as mesmas regras da configuração manual. Proposta inválida nunca é mostrada; o servidor tenta mais uma vez e, se falhar, pede ao Anfitrião para reformular.
 - **Aplicar** é uma ação comum do Anfitrião, aceita só na preparação. A proposta traz só o que muda, e o resto fica como está. Ao aplicar, o servidor confere tudo de novo com a configuração atual. Só a última proposta pode ser aplicada.
 - **Categoria criada:** nome, ícone e cor escolhidos de conjuntos prontos, e pelo menos 30 Cartas, 10 por nível, sem repetição entre si nem com o Baralho. Usa o mesmo formato das Categorias do projeto.
@@ -94,7 +94,7 @@ Nada disto trava os outros PRDs. Precisa de resposta antes de abrir as issues de
 - [ ] **Quantas Cartas por Categoria criada.** As 30 previstas viram 27 sem os 3 exemplos. Sugestão: pelo menos 11 por nível, com um exemplo de cada, para sobrarem 10.
 - [ ] **Filtro de conteúdo.** O mesmo modelo que cria as Cartas não deve ser o único a julgá-las. Sugestão: conferir o pedido e as Cartas com um modelo próprio para isso, sabendo que nenhum filtro é perfeito.
 - [ ] **"Ver todas" na Tela compartilhada.** A lista aparece para o grupo inteiro, não só para o Anfitrião. Sugestão: manter, com o aviso "todos que olham esta tela verão as Cartas", e permitir apagar Carta avulsa só ali.
-- [ ] **Qual Categoria sai do dado quando entra uma criada.** Sugestão: a proposta indica a que sai e o número do lado, e o Anfitrião confirma ao aplicar.
+- [ ] **Qual Categoria sai quando já há seis escolhidas e entra uma criada.** Sugestão: a proposta indica a que sai, e o Anfitrião confirma ao aplicar.
 - [ ] **Texto do aviso de privacidade.** Sugestão: dizer que o texto é processado pela Cloudflare e pedir para não escrever sobrenomes, contatos nem assuntos íntimos.
 
 ## Further Notes

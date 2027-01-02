@@ -8,7 +8,7 @@ O jogo tem um formato só. As Cartas não se adaptam a quem joga, e um grupo com
 
 ## Solution
 
-Na preparação, o Anfitrião escolhe a Dificuldade das Cartas, quais seis Categorias ocupam o dado e se a Partida é no Tabuleiro ou no Modo infinito. O "Todos jogam" ganha o Botão de resposta: sem tempo correndo, quem apertar primeiro no celular tem a palavra.
+Na preparação, o Anfitrião escolhe a Dificuldade das Cartas, quais Categorias entram, de uma a seis, e se a Partida é no Tabuleiro ou no Modo infinito. O "Todos jogam" ganha o Botão de resposta: sem tempo correndo, quem apertar primeiro no celular tem a palavra.
 
 ## User Stories
 
@@ -27,9 +27,9 @@ Na preparação, o Anfitrião escolhe a Dificuldade das Cartas, quais seis Categ
 8. Como Jogador, quero que a antiga Categoria "Difícil" se chame Abstrato, para não confundir com a Dificuldade.
 9. Como Atuante, quero continuar com 90 segundos em Abstrato, para ter tempo nas Cartas de conceitos.
 10. Como Jogador, quero a Categoria Famosos, com personagens da ficção e pessoas reais, para imitar quem todos conhecem.
-11. Como Anfitrião, quero escolher quais seis Categorias ocupam o dado, para montar o jogo do nosso jeito.
+11. Como Anfitrião, quero escolher de uma a seis Categorias, para montar o jogo do nosso jeito.
 12. Como Anfitrião, quero que Famosos já venha no padrão, no lugar de Mix, quando suas Cartas estiverem aprovadas, para aproveitá-la sem configurar.
-13. Como Anfitrião, quero ser impedido de iniciar sem exatamente seis Categorias, para todo lado do dado valer.
+13. Como Anfitrião, quero ser impedido de iniciar sem nenhuma Categoria, para todo Turno ter uma Carta.
 14. Como Jogador que usa o Dado físico, quero ver qual número corresponde a cada Categoria, para informar o resultado certo.
 
 ### Botão de resposta
@@ -72,7 +72,10 @@ Na preparação, o Anfitrião escolhe a Dificuldade das Cartas, quais seis Categ
 - A Dificuldade é uma configuração da Partida, mudada só na preparação.
 - As Cartas usadas ficam em uma lista por Categoria. Esgotadas as que a Dificuldade permite (um nível, ou os três no Misturado), só elas voltam, menos a que acabou de sair. O Misturado sorteia entre todas, sem equilibrar os níveis.
 - "Difícil" vira Abstrato em todo o código, nas páginas e no arquivo de Cartas, e mantém os 90 segundos com o tempo padrão.
-- As Categorias deixam de ser uma lista fixa de seis ligada ao dado. Passa a existir um conjunto disponível e, na Partida, seis escolhidas em ordem, uma por lado. Os seis lados estão sempre preenchidos, sem repetir: tocar em um lado troca a Categoria por uma de fora. Com o Dado físico, o celular e a Tela compartilhada mostram qual número é cada Categoria.
+- As Categorias deixam de ser uma lista fixa de seis ligada ao dado. Passa a existir um conjunto disponível e, na Partida, de uma a seis escolhidas, sem repetir. A preparação mostra todas, e tocar em uma a inclui ou tira. Com seis escolhidas, é preciso tirar uma para incluir outra. Sem nenhuma, a Partida não inicia.
+- Com o dado do jogo, todas as escolhidas têm a mesma chance. Com uma só, o Turno pula o Dado de categoria e já começa na Carta, também no "Todos jogam" e no Modo infinito.
+- Com o Dado físico, os números seguem a ordem da lista e dão a volta: com quatro Categorias, o 5 vale a primeira e o 6, a segunda. Com quatro ou cinco, as primeiras saem mais, e isso é aceito. O celular e a Tela compartilhada mostram os números de cada uma.
+- Até 8 Categorias disponíveis, a preparação mostra todas junto das outras regras. Acima disso, mostra ali só as escolhidas e o botão "Ver todas", que abre uma tela só delas. As escolhidas ficam no topo, fora da rolagem, e as outras embaixo, separadas em "Criadas pelo Assistente" e "Do jogo".
 - Padrão: Pessoa ou animal, Objeto, Ação, Abstrato, Lazer e Mix. Quando as Cartas de Famosos forem aprovadas, Famosos entra no lugar de Mix, que continua disponível. Até lá, Famosos não aparece na preparação.
 - Em Famosos entra quem dá para reconhecer por um gesto, uma pose ou uma ação famosa. Políticos podem entrar, com um gesto conhecido e que não seja ofensa. Nome próprio vai para Famosos; tipo genérico, como "Vampiro", fica em Pessoa ou animal.
 - Toda Categoria tem pelo menos 10 Cartas em cada nível. A leitura do arquivo recusa a que tiver menos e diz qual Categoria e qual nível. Assim, toda combinação de Categoria e Dificuldade pode ser jogada.
@@ -122,7 +125,7 @@ Na preparação, o Anfitrião escolhe a Dificuldade das Cartas, quais seis Categ
 
 1. Abstrato no lugar de "Difícil" e o novo formato do arquivo de Cartas, com os níveis definidos por Pietro.
 2. Dificuldade.
-3. Seis Categorias à escolha, com Mix no padrão. Tempo e estilos de Casas especiais.
+3. De uma a seis Categorias à escolha, com Mix no padrão. Tempo e estilos de Casas especiais.
 4. Botão de resposta no "Todos jogam".
 5. Modo infinito com o Botão de resposta desligado; depois, com ele ligado.
 6. Famosos no padrão, quando as Cartas forem aprovadas.
@@ -130,7 +133,7 @@ Na preparação, o Anfitrião escolhe a Dificuldade das Cartas, quais seis Categ
 ## Testing Decisions
 
 - Um bom teste verifica o comportamento visível: dada uma sequência de ações, qual estado ou visão resulta.
-- **Ponto de teste 1, o Jogo:** concentra quase tudo, com sorte e horário controlados, como já é feito. Cobre sorteio por nível, seis Categorias, sequência do botão, marcação atrasada de um palpite anterior, limite para falar, espera após erro, botão desligado, revezamento, atrasados, ausência até sobrar um, remoção durante a Partida e encerramento do Modo infinito.
+- **Ponto de teste 1, o Jogo:** concentra quase tudo, com sorte e horário controlados, como já é feito. Cobre sorteio por nível, de uma a seis Categorias, Turno sem Dado de categoria, sequência do botão, marcação atrasada de um palpite anterior, limite para falar, espera após erro, botão desligado, revezamento, atrasados, ausência até sobrar um, remoção durante a Partida e encerramento do Modo infinito.
 - **Ponto de teste 2, o servidor em execução:** dois toques quase simultâneos dão a palavra a um só Jogador; a Carta continua secreta nos dois modos; a espera termina no horário.
 - A leitura do arquivo de Cartas ganha casos de nível ausente, inválido ou com menos de 10 Cartas, junto dos que já existem.
 

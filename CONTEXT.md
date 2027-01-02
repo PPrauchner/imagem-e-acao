@@ -28,7 +28,7 @@ Partida sem Equipes, Tabuleiro nem vencedor, em que os Jogadores se revezam como
 _Avoid_: Modo livre, treino
 
 **Turno** (`Turn`):
-Vez de uma Equipe, do Dado de categoria até o Peão parar ou o erro ser marcado. No Modo infinito, é a vez de um Jogador e termina na marcação do resultado. Um "Todos jogam" acontece dentro do Turno da Equipe que caiu na Casa.
+Vez de uma Equipe, do Dado de categoria (ou da Carta, com uma Categoria só) até o Peão parar ou o erro ser marcado. No Modo infinito, é a vez de um Jogador e termina na marcação do resultado. Um "Todos jogam" acontece dentro do Turno da Equipe que caiu na Casa.
 _Avoid_: Rodada, jogada
 
 **Atuante** (`Performer`):
@@ -48,11 +48,11 @@ Marcador da posição de uma Equipe no Tabuleiro, formado pelos Personagens dos 
 _Avoid_: Peça, ficha
 
 **Categoria** (`Category`):
-Tipo de palavra que a carta pede, sorteado no Dado de categoria no início do turno. Cada Partida usa seis, uma por lado do dado, que o Anfitrião escolhe entre as disponíveis: Pessoa ou animal, Objeto, Ação, Abstrato, Lazer, Famosos (personagens da ficção e pessoas reais) e Mix, além das criadas pelo Assistente para a Sala.
+Tipo de palavra que a carta pede, sorteado no Dado de categoria no início do turno. Cada Partida usa de uma a seis, que o Anfitrião escolhe entre as disponíveis: Pessoa ou animal, Objeto, Ação, Abstrato, Lazer, Famosos (personagens da ficção e pessoas reais) e Mix, além das criadas pelo Assistente para a Sala.
 _Avoid_: Tema (reservado à ambientação visual do jogo)
 
 **Dado de categoria** (`CategoryRoll`):
-Lançamento que abre o turno e define a Categoria da carta.
+Lançamento que abre o turno e define a Categoria da carta. Não existe quando a Partida usa uma Categoria só: o Turno já começa na Carta.
 
 **Dado de movimento** (`MovementRoll`):
 Lançamento feito só depois de um acerto, que define quantas Casas o Peão avança.
