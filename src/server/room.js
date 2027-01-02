@@ -6,12 +6,14 @@ import { createDeck } from '../deck.js';
 import { applyAction } from '../game/game.js';
 import { createInitialState, currentMoment } from '../game/state.js';
 import { TURN_DURATIONS } from '../game/turn-actions.js';
-import { STATUS_BY_REASON, TOKEN_ACTIONS } from './action-answers.js';
 import { NO_ROOM_CLOSE_CODE, refuseAction, refuseConnection } from './missing-room.js';
 import { buildView } from './view.js';
 
-/** A Room never stops, so there is no saved game to ask about. */
-const OPENING = { resumeChoice: false, notice: null };
+/** Actions that make this phone the one of a Player, so it gets a new token. */
+const TOKEN_ACTIONS = new Set(['join', 'claim']);
+
+/** HTTP status by the reason of the refusal. */
+const STATUS_BY_REASON = { stale: 409, forbidden: 403, invalid: 422, 'name-in-use': 422 };
 
 /** How long a Room lasts without any accepted action, in milliseconds. */
 export const IDLE_LIMIT = 6 * 60 * 60 * 1000;
@@ -228,8 +230,8 @@ export class Room extends DurableObject {
   #sendView(socket, state) {
     const { token } = socket.deserializeAttachment();
     const now = Date.now();
-    const room = { ...OPENING, expiresIn: this.ctx.storage.kv.get('expiresAt') - now };
-    socket.send(JSON.stringify(buildView(state, findPlayerId(state, token), now, room)));
+    const expiresIn = this.ctx.storage.kv.get('expiresAt') - now;
+    socket.send(JSON.stringify(buildView(state, findPlayerId(state, token), now, expiresIn)));
   }
 }
 

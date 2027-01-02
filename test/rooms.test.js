@@ -1,6 +1,6 @@
 /**
- * @file Test point 2 on the new server: the running Worker, with simulated clients really
- * connected. Each test uses Rooms of its own.
+ * @file Test point 2, the running Worker, with simulated clients really connected. Each
+ * test uses Rooms of its own.
  */
 import assert from 'node:assert/strict';
 import { get } from 'node:http';
@@ -57,6 +57,95 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     assert.deepEqual(ownPhone.me, players[0]);
   });
 
+  test('each connection first receives the complete state', async (t) => {
+    const { code } = await rooms.createRoom();
+    for (const name of ['Ana', 'Beto']) await rooms.act(code, joinAs(name));
+    const { expiresIn, ...view } = await connect(t, rooms, code).next();
+    assert.ok(expiresIn > 0);
+    assert.deepEqual(view, {
+      moment: PREPARATION,
+      matchPhase: 'preparation',
+      winnerId: null,
+      boardSize: 20,
+      freeChoice: false,
+      physicalDice: false,
+      specialSpaces: [
+        { type: 'advance-2', space: 4 },
+        { type: 'all-play', space: 6 },
+        { type: 'go-back-2', space: 8 },
+        { type: 'advance-2', space: 12 },
+        { type: 'all-play', space: 14 },
+        { type: 'go-back-2', space: 17 },
+      ],
+      players: [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Beto' }],
+      lastClaim: null,
+      teams: [],
+      absentPlayerIds: [],
+      startObstacle: 'Para iniciar, é preciso ter pelo menos 4 Jogadores.',
+      turn: null,
+      lastResult: null,
+      correction: null,
+      me: null,
+    });
+  });
+
+  test('the Host, who also plays, draws and starts, and every screen shows whose turn it is', async (t) => {
+    const { code, hostKey } = await rooms.createRoom();
+    const tokens = [];
+    for (const name of ['Anfitriã', 'Beto', 'Caio', 'Duda']) {
+      tokens.push((await rooms.act(code, joinAs(name))).body.token);
+    }
+    const sharedScreen = connect(t, rooms, code);
+    const hostPhone = connect(t, rooms, code, tokens[0]);
+    assert.match((await sharedScreen.next()).startObstacle, /Sorteie/);
+    await hostPhone.next();
+
+    const draw = { type: 'draw-teams', ...PREPARATION };
+    assert.equal((await rooms.actAsHost(code, draw, hostKey)).status, 200);
+    const drawn = await sharedScreen.next();
+    assert.equal(drawn.startObstacle, null);
+    assert.equal(drawn.turn, null);
+    for (const team of drawn.teams) {
+      assert.deepEqual(Object.keys(team), ['id', 'name', 'color', 'icon', 'playerIds', 'position']);
+    }
+    await hostPhone.next();
+
+    const start = { type: 'start-match', ...PREPARATION };
+    assert.equal((await rooms.actAsHost(code, start, hostKey)).status, 200);
+    const started = await sharedScreen.next();
+    assert.equal(started.matchPhase, 'in-progress');
+    assert.equal(started.startObstacle, null);
+    assert.deepEqual(started.turn, {
+      teamId: started.teams[0].id,
+      performerId: started.teams[0].playerIds[0],
+      category: null,
+      card: null,
+      cardSwapped: false,
+      remaining: null,
+    });
+    // Each view is sent at its own instant, so the time left may differ.
+    const { expiresIn: _onPhone, ...onPhone } = await hostPhone.next();
+    const { expiresIn: _onScreen, ...onScreen } = started;
+    assert.deepEqual(onPhone, { ...onScreen, me: { id: 'p1', name: 'Anfitriã' } });
+  });
+
+  test('a late action is ignored, and a nameless or forged registration is refused', async (t) => {
+    const { code } = await rooms.createRoom();
+    const late = await rooms.act(code, { ...joinAs('Ana'), turn: 3, phase: 'time-running' });
+    assert.deepEqual([late.status, late.body.reason], [409, 'stale']);
+    const unnamed = await rooms.act(code, joinAs(' '));
+    assert.equal(unnamed.status, 422);
+    assert.ok(unnamed.body.message);
+
+    // The server says who is acting, and with which token.
+    const { token } = (await rooms.act(code, joinAs('Ana'))).body;
+    const forged = { ...joinAs('Eva'), actor: { kind: 'guest' }, token: 'chosen' };
+    assert.equal((await rooms.act(code, forged, token)).status, 403);
+    const { body } = await rooms.act(code, forged);
+    assert.ok(body.token !== 'chosen');
+    assert.equal((await connect(t, rooms, code, 'chosen').next()).me, null);
+  });
+
   test('a code without a Room is refused with a clear answer, whatever it looks like', async (t) => {
     // The last one could be a Room, but nobody created it.
     for (const code of ['AAAA', 'bcdf', 'BCD', '%20', 'BBBB']) {
@@ -88,7 +177,14 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await rooms.act(code, action, hostKey)).status, 403);
 
     assert.equal((await rooms.actAsHost(code, action, hostKey)).status, 200);
-    assert.equal((await sharedScreen.next()).boardSize, 40);
+    const { boardSize, specialSpaces } = await sharedScreen.next();
+    assert.equal(boardSize, 40);
+    assert.equal(specialSpaces.length, 12);
+    assert.deepEqual(specialSpaces.at(-1), { type: 'go-back-2', space: 37 });
+
+    const dice = { type: 'set-physical-dice', ...PREPARATION, enabled: true };
+    const { token } = (await rooms.act(code, joinAs('Ana'))).body;
+    assert.equal((await rooms.act(code, dice, token)).status, 403);
   });
 
   test('two Rooms at the same time neither see nor change each other', async (t) => {
@@ -175,7 +271,7 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
       assert.equal((await rooms.act(code, body)).status, 400);
       assert.equal((await rooms.actAsHost(code, body, hostKey)).status, 400);
     }
-    for (const path of ['/api/rooms', `/api/rooms/${code}/connection`, '/api/other', '/other']) {
+    for (const path of ['/api/rooms', `/api/rooms/${code}/connection`, '/api/other', '/other', '/package.json', '/src/worker.js']) {
       assert.ok([404, 426].includes((await fetch(rooms.origin + path)).status), path);
     }
   });

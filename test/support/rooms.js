@@ -9,16 +9,23 @@ import { unstable_startWorker as startWorker } from 'wrangler';
 const TEST_WORKER = join(import.meta.dirname, 'rooms-worker.js');
 
 /**
- * Starts the Worker on a free port, with a storage of its own.
+ * Starts the Worker on a free port.
  *
  * @param {object} [options]
  * @param {string} [options.entrypoint] - Another Worker, such as the real one.
+ * @param {string} [options.storage] - A folder to keep the Rooms in, which stays after the
+ *   Worker closes. Without it, they go to a new one that does not.
  * @param {string} [options.lanAddress] - What `npm start` tells the Worker about the notebook.
  * @param {number} [options.idleLimit] - How long a Room lasts without use, in milliseconds; only
  *   for the Worker of the tests.
  */
-export async function startRooms({ entrypoint = TEST_WORKER, lanAddress, idleLimit } = {}) {
-  const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-'));
+export async function startRooms({
+  entrypoint = TEST_WORKER,
+  storage,
+  lanAddress,
+  idleLimit,
+} = {}) {
+  const persist = storage ?? (await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-')));
   const worker = await startWorker({
     config: join(import.meta.dirname, '..', '..', 'wrangler.jsonc'),
     entrypoint,
@@ -29,7 +36,7 @@ export async function startRooms({ entrypoint = TEST_WORKER, lanAddress, idleLim
     dev: {
       server: { hostname: '127.0.0.1', port: 0 },
       inspector: false,
-      persist: storage,
+      persist,
       watch: false,
       logLevel: 'error',
     },
@@ -75,7 +82,8 @@ export async function startRooms({ entrypoint = TEST_WORKER, lanAddress, idleLim
     loseAlarm: (code) => fetch(`${origin}/test/rooms/${code}/lose-alarm`, { method: 'POST' }),
     async close() {
       await worker.dispose();
-      await rm(storage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      if (storage) return;
+      await rm(persist, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };
 }

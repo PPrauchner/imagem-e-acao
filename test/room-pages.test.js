@@ -231,14 +231,9 @@ test('an open page whose Room is over says so and stops connecting', (t) => {
 
 test('the shared screen tells the Host when the Room is erased, by the clock of the device', (t) => {
   t.mock.method(Date, 'now', () => new Date(2027, 0, 1, 20, 5).getTime());
-  const element = { hidden: true, textContent: '' };
+  const element = { textContent: '' };
   drawRoomExpiry(element, { expiresIn: 6 * 60 * 60 * 1000 });
-  assert.equal(element.hidden, false);
   assert.equal(element.textContent, 'Sem uso, a Sala será apagada às 02:05.');
-
-  // The server of the local network erases nothing.
-  drawRoomExpiry(element, { expiresIn: null });
-  assert.equal(element.hidden, true);
 });
 
 test('the key leaves the address bar as soon as it is kept, and goes with the actions', async (t) => {

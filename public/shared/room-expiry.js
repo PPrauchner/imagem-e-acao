@@ -8,8 +8,6 @@
  * @param {import('../../src/server/view.js').View} view
  */
 export function drawRoomExpiry(element, { expiresIn }) {
-  element.hidden = expiresIn === null;
-  if (expiresIn === null) return;
   const time = new Date(Date.now() + expiresIn).toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',

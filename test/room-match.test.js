@@ -4,6 +4,8 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -141,9 +143,7 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
 
     // It would deal the same Card again, with the full time.
     assert.equal((await host('resume-match', running)).status, 409);
-    const { moment, resumeChoice } = await viewOf(t, code);
-    assert.deepEqual(moment, running);
-    assert.equal(resumeChoice, false);
+    assert.deepEqual((await viewOf(t, code)).moment, running);
   });
 
   test('the time ends on schedule with everyone disconnected and the Room asleep', async (t) => {
@@ -513,6 +513,7 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await host('move-player', started.moment, late)).status, 422);
     await host('skip-turn', started.moment);
     const { moment } = await nextWhere(screen, (view) => view.moment.phase === 'turn-done');
+    assert.equal((await act('p1', 'move-player', moment, late)).status, 403);
     assert.equal((await host('move-player', moment, late)).status, 200);
     const { teams } = await screen.next();
     assert.equal(teams.find(({ id }) => id === 't1').playerIds.at(-1), 'p5');
@@ -568,6 +569,29 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     await rooms.act(code, { type: 'roll-category', ...started.moment, side: 1 }, token);
     assert.match((await viewOf(t, code, token)).turn.card, /^secret-.*-1$/);
   });
+});
+
+test('a Room survives the notebook closing the game and opening it again', { timeout: 60_000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-reaberto-'));
+  const first = await startRooms({ storage });
+  const { code, hostKey } = await first.createRoom();
+  const { body } = await first.act(code, { type: 'join', ...PREPARATION, name: 'Ana' });
+  const choice = { type: 'set-physical-dice', ...PREPARATION, enabled: true };
+  await first.actAsHost(code, choice, hostKey);
+  const before = await connect(t, first, code, body.token).next();
+  await first.close();
+
+  const again = await startRooms({ storage });
+  t.after(async () => {
+    await again.close();
+    await rm(storage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
+  const back = await connect(t, again, code, body.token).next();
+  assert.ok(back.expiresIn <= before.expiresIn);
+  assert.deepEqual({ ...back, expiresIn: before.expiresIn }, before);
+  assert.equal(back.physicalDice, true);
+  const undo = { ...choice, enabled: false };
+  assert.equal((await again.actAsHost(code, undo, hostKey)).status, 200);
 });
 
 test('the Worker that is published deals the Cards of cartas.md', { timeout: 60_000 }, async (t) => {
