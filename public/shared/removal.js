@@ -1,6 +1,6 @@
 /** @file The Host's buttons to remove a wrong registration; in the Match, of who has no Team. */
-import { sendFromHost } from './host-action.js';
-import { createHostButton } from './host-button.js';
+import { sendFromHost } from '/common/host-action.js';
+import { createHostButton } from '/common/host-button.js';
 import { listRemovable } from './removable.js';
 
 const section = document.querySelector('#removal');

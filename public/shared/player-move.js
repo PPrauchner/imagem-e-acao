@@ -1,6 +1,6 @@
 /** @file The Host's panel to move a Player to another Team, or include who came late. */
-import { sendFromHost } from './host-action.js';
-import { createTeamButton } from './host-button.js';
+import { sendFromHost } from '/common/host-action.js';
+import { createTeamButton } from '/common/host-button.js';
 
 const panel = document.querySelector('#player-move');
 const choice = document.querySelector('#player-move-choice');

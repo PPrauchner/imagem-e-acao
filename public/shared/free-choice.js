@@ -1,5 +1,5 @@
 /** @file The Host's choice, before the Match, between drawing the Teams and letting people choose. */
-import { sendFromHost } from './host-action.js';
+import { sendFromHost } from '/common/host-action.js';
 
 const buttons = document.querySelectorAll('[data-free-choice]');
 const drawButton = document.querySelector('#draw-button');

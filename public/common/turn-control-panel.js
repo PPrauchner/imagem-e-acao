@@ -1,4 +1,7 @@
-/** @file The Host's panel for when somebody leaves: Performer, skipped Turn and absences. */
+/**
+ * @file The Host's panel for when somebody leaves: Performer, skipped Turn and absences. The phone
+ * does not have the change of Performer.
+ */
 import { sendFromHost } from './host-action.js';
 import { createHostButton } from './host-button.js';
 
@@ -29,7 +32,7 @@ panel.addEventListener('toggle', () => {
 /** @param {import('../../src/server/view.js').View} received */
 export function drawTurnControlPanel(received) {
   view = received;
-  const { turn, teams, players, absentPlayerIds, moment } = view;
+  const { turn, teams, players, absentPlayerIds } = view;
   error.textContent = '';
   // An absence outlives the Match, so it can be undone outside of one too.
   panel.hidden = turn === null && absentPlayerIds.length === 0;
@@ -39,6 +42,19 @@ export function drawTurnControlPanel(received) {
 
   const listPlayers = (ids) => players.filter(({ id }) => ids.includes(id));
   const isAbsent = ({ id }) => absentPlayerIds.includes(id);
+  if (swap !== null) drawSwap(listPlayers, isAbsent);
+  drawButtons(
+    absenceButtons,
+    listPlayers(teams.flatMap(({ playerIds }) => playerIds)).map((player) => ({
+      label: `${player.name} ${isAbsent(player) ? 'voltou' : 'saiu'}`,
+      type: isAbsent(player) ? 'mark-present' : 'mark-absent',
+      playerId: player.id,
+    })),
+  );
+}
+
+function drawSwap(listPlayers, isAbsent) {
+  const { turn, teams, moment } = view;
   const team = teams.find(({ id }) => id === turn?.teamId);
   const substitutes = SWAP_PHASES.includes(moment.phase)
     ? listPlayers(team.playerIds).filter(
@@ -49,14 +65,6 @@ export function drawTurnControlPanel(received) {
   drawButtons(
     swapButtons,
     substitutes.map(({ id, name }) => ({ label: name, type: 'swap-performer', playerId: id })),
-  );
-  drawButtons(
-    absenceButtons,
-    listPlayers(teams.flatMap(({ playerIds }) => playerIds)).map((player) => ({
-      label: `${player.name} ${isAbsent(player) ? 'voltou' : 'saiu'}`,
-      type: isAbsent(player) ? 'mark-present' : 'mark-absent',
-      playerId: player.id,
-    })),
   );
 }
 

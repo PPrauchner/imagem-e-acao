@@ -135,7 +135,7 @@ export function sendPlayerAction(moment, action, token) {
 }
 
 /**
- * Sends an action from the shared screen; only works with the key of the Room.
+ * Sends an action of the Host; only works with the key of the Room.
  *
  * @param {View['moment']} moment - The one in the view the button was drawn from.
  * @param {{type: string}} action - The type and its own fields.

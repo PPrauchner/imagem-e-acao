@@ -5,6 +5,7 @@ import { drawTurnBanner } from '/common/turn-banner.js';
 import { drawVictory } from '/common/victory.js';
 import { loadToken, saveToken } from './identity.js';
 import { drawHostAccess, listenToHostAccess } from './host-access.js';
+import { drawHostMenu, listenToHostMenu } from './host-menu.js';
 import { drawJoinForm, listenToJoinForm } from './join-form.js';
 import { drawLobby } from './lobby.js';
 import { drawMatchStatus } from './match-status.js';
@@ -26,6 +27,7 @@ function draw(view) {
   drawJoinForm(view, token !== null);
   drawVictory(view);
   drawTurnBanner(view);
+  drawHostMenu(view);
   drawMovementPanel(view);
   drawSidePicker(view);
   drawPerformerPanel(view);
@@ -40,6 +42,7 @@ function draw(view) {
 
 let disconnect = receiveViews(token, draw);
 
+listenToHostMenu();
 listenToMovementPanel();
 listenToSidePicker();
 listenToPerformerPanel();
