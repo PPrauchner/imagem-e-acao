@@ -6,7 +6,12 @@ import { createDeck } from '../deck.js';
 import { applyAction } from '../game/game.js';
 import { createInitialState, currentMoment } from '../game/state.js';
 import { TURN_DURATIONS } from '../game/turn-actions.js';
-import { NO_ROOM_CLOSE_CODE, refuseAction, refuseConnection } from './missing-room.js';
+import {
+  NO_ROOM_CLOSE_CODE,
+  UPDATED_CLOSE_CODE,
+  refuseAction,
+  refuseConnection,
+} from './missing-room.js';
 import { addressOf, refuseBlockedConnection, refuseCode } from './origin.js';
 import { buildView } from './view.js';
 
@@ -19,18 +24,25 @@ const STATUS_BY_REASON = { stale: 409, forbidden: 403, invalid: 422, 'name-in-us
 /** How long a Room lasts without any accepted action, in milliseconds. */
 export const IDLE_LIMIT = 6 * 60 * 60 * 1000;
 
+/**
+ * Version of the format of the state. Goes up whenever this code would misread a state kept by
+ * the one before: the Rooms open then are ended, and not converted.
+ */
+export const STATE_FORMAT = 1;
+
 /** Unreadable Cards stop the publication, and not a Match. */
 const SETTINGS = {
   deck: createDeck(cards),
   turnDurations: TURN_DURATIONS,
   idleLimit: IDLE_LIMIT,
+  stateFormat: STATE_FORMAT,
 };
 
 /**
- * What the game takes, plus how long the Room lasts without use.
+ * What the game takes, plus how long the Room lasts without use and the format it understands.
  *
  * @typedef {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>
- *   & {idleLimit: number}} Settings
+ *   & {idleLimit: number, stateFormat: number}} Settings
  */
 
 /**
@@ -62,14 +74,16 @@ export class Room extends DurableObject {
   /**
    * @param {string} hostKey - Secret that proves who the Host is. Apart from the state, so that
    *   no view can carry it.
-   * @returns {boolean} False when the code of this Room is already in use.
+   * @returns {boolean} False when the code of this Room is already in use, or was until a
+   *   publication: the pages still open would end up in the Room of another group.
    */
   create(hostKey) {
-    if (this.#findState()) return false;
+    if (this.#findState() || this.#wasUpdated()) return false;
     const { kv } = this.ctx.storage;
     kv.put('hostKey', hostKey);
     const state = createInitialState();
     kv.put('state', state);
+    kv.put('stateFormat', this.#settings.stateFormat);
     this.#postponeExpiry();
     this.#scheduleAlarm(state);
     return true;
@@ -93,7 +107,7 @@ export class Room extends DurableObject {
     );
     if (refusal) return refuseBlockedConnection(refusal);
     const state = this.#findState();
-    if (!state) return refuseConnection();
+    if (!state) return refuseConnection(this.#wasUpdated());
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
@@ -124,7 +138,7 @@ export class Room extends DurableObject {
     const refusal = await this.#refuseStranger(address, token, null);
     if (refusal) return refusal;
     const state = this.#findState();
-    if (!state) return refuseAction();
+    if (!state) return refuseAction(this.#wasUpdated());
 
     const playerId = findPlayerId(state, token);
     const actor = playerId ? { kind: 'player', playerId } : { kind: 'guest' };
@@ -156,7 +170,7 @@ export class Room extends DurableObject {
   async refuseHostKey(hostKey, address) {
     const refusal = await this.#refuseStranger(address, null, hostKey);
     if (refusal) return refusal;
-    if (!this.#findState()) return refuseAction();
+    if (!this.#findState()) return refuseAction(this.#wasUpdated());
     if (this.#isHostKey(hostKey)) return null;
     const message = 'Só quem criou a Sala controla o jogo.';
     return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
@@ -188,15 +202,32 @@ export class Room extends DurableObject {
 
   /**
    * Erases the Room if it is due: the alarm may ring late, and the platform gives up on one that
-   * keeps failing.
+   * keeps failing. Also ends it if it comes from a version with another format.
    *
    * @returns {import('../game/state.js').GameState | undefined} Undefined until created and
-   *   after the Room expires.
+   *   after the Room is over.
    */
   #findState() {
     const { kv } = this.ctx.storage;
-    if (kv.get('expiresAt') <= Date.now()) this.#erase();
-    return kv.get('state');
+    if (kv.get('expiresAt') <= Date.now()) this.#erase(NO_ROOM_CLOSE_CODE, 'no-room');
+    const state = kv.get('state');
+    if (!state || kv.get('stateFormat') === this.#settings.stateFormat) return state;
+    this.#endByUpdate();
+    return undefined;
+  }
+
+  /** Keeps only why it is over, for the pages that connect again later, and for a limited time. */
+  #endByUpdate() {
+    this.#erase(UPDATED_CLOSE_CODE, 'updated');
+    const { kv } = this.ctx.storage;
+    kv.put('wasUpdated', true);
+    this.#postponeExpiry();
+    this.ctx.storage.setAlarm(kv.get('expiresAt'));
+  }
+
+  /** @returns {boolean} Whether a publication ended the Room. Only after `#findState`. */
+  #wasUpdated() {
+    return this.ctx.storage.kv.get('wasUpdated') ?? false;
   }
 
   #isHostKey(hostKey) {
@@ -237,9 +268,9 @@ export class Room extends DurableObject {
     this.ctx.storage.kv.put('expiresAt', Date.now() + this.#settings.idleLimit);
   }
 
-  /** Leaves nothing of the Room, whose code can then be drawn again, and tells its pages. */
-  #erase() {
-    for (const socket of this.ctx.getWebSockets()) socket.close(NO_ROOM_CLOSE_CODE, 'no-room');
+  /** Leaves nothing of the Room, whose code can then be drawn again, and tells its pages why. */
+  #erase(closeCode, reason) {
+    for (const socket of this.ctx.getWebSockets()) socket.close(closeCode, reason);
     this.ctx.storage.deleteAll();
   }
 
@@ -248,7 +279,9 @@ export class Room extends DurableObject {
     const { token } = socket.deserializeAttachment();
     const now = Date.now();
     const expiresIn = this.ctx.storage.kv.get('expiresAt') - now;
-    socket.send(JSON.stringify(buildView(state, findPlayerId(state, token), now, expiresIn)));
+    const playerId = findPlayerId(state, token);
+    const view = buildView(state, playerId, now, expiresIn, this.env.VERSION.id);
+    socket.send(JSON.stringify(view));
   }
 }
 

@@ -60,8 +60,9 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
   test('each connection first receives the complete state', async (t) => {
     const { code } = await rooms.createRoom();
     for (const name of ['Ana', 'Beto']) await rooms.act(code, joinAs(name));
-    const { expiresIn, ...view } = await connect(t, rooms, code).next();
+    const { expiresIn, version, ...view } = await connect(t, rooms, code).next();
     assert.ok(expiresIn > 0);
+    assert.ok(version);
     assert.deepEqual(view, {
       moment: PREPARATION,
       matchPhase: 'preparation',

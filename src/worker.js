@@ -43,6 +43,7 @@ const ROOM_ROUTES = new Map([
  * @typedef {Object} Env
  * @property {DurableObjectNamespace<import('./server/room.js').Room>} ROOMS
  * @property {DurableObjectNamespace<import('./server/origin.js').Origin>} ORIGINS
+ * @property {WorkerVersionMetadata} VERSION - New at each publication.
  * @property {string} [LAN_ADDRESS] - The one of the notebook in the local network; only there
  *   when it is `npm start` that runs the Worker.
  */

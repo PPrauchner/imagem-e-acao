@@ -579,7 +579,8 @@ test('a Room survives the notebook closing the game and opening it again', { tim
   });
   const back = await connect(t, again, code, body.token).next();
   assert.ok(back.expiresIn <= before.expiresIn);
-  assert.deepEqual({ ...back, expiresIn: before.expiresIn }, before);
+  const { expiresIn, version } = before;
+  assert.deepEqual({ ...back, expiresIn, version }, before);
   assert.equal(back.physicalDice, true);
   const undo = { ...choice, enabled: false };
   assert.equal((await again.actAsHost(code, undo, hostKey)).status, 200);

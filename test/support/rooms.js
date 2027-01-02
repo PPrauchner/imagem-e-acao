@@ -20,6 +20,8 @@ const TEST_WORKER = join(import.meta.dirname, 'rooms-worker.js');
  *   for the Worker of the tests.
  * @param {number} [options.limitWindow] - For how long an origin has its wrong codes and its new
  *   Rooms counted, in milliseconds; only for the Worker of the tests.
+ * @param {number} [options.stateFormat] - The version of the format of what the Rooms keep; only
+ *   for the Worker of the tests.
  */
 export async function startRooms({
   entrypoint = TEST_WORKER,
@@ -27,6 +29,7 @@ export async function startRooms({
   lanAddress,
   idleLimit,
   limitWindow,
+  stateFormat,
 } = {}) {
   const persist = storage ?? (await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-')));
   const worker = await startWorker({
@@ -36,6 +39,7 @@ export async function startRooms({
       ...(lanAddress && { LAN_ADDRESS: { type: 'plain_text', value: lanAddress } }),
       ...(idleLimit && { TEST_IDLE_LIMIT: { type: 'json', value: idleLimit } }),
       ...(limitWindow && { TEST_LIMIT_WINDOW: { type: 'json', value: limitWindow } }),
+      ...(stateFormat && { TEST_STATE_FORMAT: { type: 'json', value: stateFormat } }),
     },
     dev: {
       server: { hostname: '127.0.0.1', port: 0 },

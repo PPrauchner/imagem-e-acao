@@ -8,6 +8,8 @@
   // As Cartas vão junto na publicação.
   "rules": [{ "type": "Text", "globs": ["**/cartas.md"], "fallthrough": true }],
   "assets": { "directory": "public" },
+  // Muda a cada publicação: é como uma página aberta descobre que ficou antiga.
+  "version_metadata": { "binding": "VERSION" },
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "Room" },
