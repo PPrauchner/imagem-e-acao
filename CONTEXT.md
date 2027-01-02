@@ -104,6 +104,10 @@ _Avoid_: Lista de palavras
 **Escolha livre** (`FreeChoice`):
 Modo de preparação em que cada Jogador escolhe a própria Equipe, no lugar do sorteio feito pelo Anfitrião.
 
+**Tema** (`Theme`):
+Ambientação visual da Sala, escolhida pelo Anfitrião na preparação: Teatro, Brinquedo ou Cartaz. Muda a cena e as cores das telas, nunca as regras nem as cores das Equipes e das Categorias.
+_Avoid_: Cenário (é só a cena do Tabuleiro), estilo, aparência
+
 **Tela compartilhada** (`SharedScreen`):
 Tela à vista de todos, em geral a do notebook, com o Tabuleiro, o tempo e a vez. Tem todos os controles do Anfitrião; o celular dele tem só os essenciais.
 _Avoid_: TV (é só um espelho), tela do Anfitrião
