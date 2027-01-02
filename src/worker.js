@@ -11,7 +11,8 @@ const TOKEN_HEADER = 'x-player-token';
 /** Header where a browser proves that it created the Room. */
 const HOST_KEY_HEADER = 'x-host-key';
 
-const HOST_KEY_BYTES = 32;
+/** Impossible to guess, and short enough for a QR code along with the address. */
+const HOST_KEY_BYTES = 16;
 
 /** Far above any action. */
 const MAX_BODY_LENGTH = 10_000;
@@ -24,6 +25,8 @@ const ROOM_ROUTES = new Map([
   ['GET qr.svg', handleQrCode],
   ['POST actions', handlePlayerAction],
   ['POST host/actions', handleHostAction],
+  ['GET host/phone-qr.svg', handleKeyQrCode('sala')],
+  ['GET host/screen-qr.svg', handleKeyQrCode('tela')],
 ]);
 
 /** @typedef {DurableObjectStub<import('./server/room.js').Room> | null} RoomStub */
@@ -45,7 +48,7 @@ export default {
   },
 };
 
-/** `POST /api/rooms`: `{code, hostKey}` of a new Room. Only this answer carries the key. */
+/** `POST /api/rooms`: `{code, hostKey}` of a new Room. Nobody else is told the key. */
 async function createRoom(ROOMS) {
   const hostKey = crypto.getRandomValues(new Uint8Array(HOST_KEY_BYTES)).toHex();
   let code;
@@ -76,8 +79,30 @@ function handleConnection(request, room) {
  * @param {string} code
  */
 function handleQrCode({ url }, _room, code) {
-  const link = new URL(`/sala/${code}`, url).href;
-  return new Response(qrSvg(link), { headers: { 'content-type': 'image/svg+xml' } });
+  return sendQrCode(new URL(`/sala/${code}`, url).href);
+}
+
+/**
+ * `GET /api/rooms/:code/host/phone-qr.svg` and `.../host/screen-qr.svg`: the QR code that takes
+ * the key to the phone of the Host, or from it to another device. Only for who already has it.
+ *
+ * @param {'sala' | 'tela'} page - Where the link leads to.
+ * @returns {(request: Request, room: RoomStub, code: string) => Promise<Response>}
+ */
+function handleKeyQrCode(page) {
+  return async (request, room, code) => {
+    const hostKey = request.headers.get(HOST_KEY_HEADER);
+    const refusal = room ? await room.refuseHostKey(hostKey) : refuseAction();
+    if (refusal) return Response.json(refusal.body, { status: refusal.status });
+    // After the `#`, which the browser does not send to the server.
+    const link = new URL(`/${page}/${code}#${hostKey}`, request.url).href;
+    return sendQrCode(link, { 'cache-control': 'no-store' });
+  };
+}
+
+/** @param {string} link @param {Record<string, string>} [headers] @returns {Response} */
+function sendQrCode(link, headers) {
+  return new Response(qrSvg(link), { headers: { 'content-type': 'image/svg+xml', ...headers } });
 }
 
 /**

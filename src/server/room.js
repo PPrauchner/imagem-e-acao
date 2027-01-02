@@ -117,16 +117,33 @@ export class Room extends DurableObject {
    */
   actAsHost(action, hostKey) {
     const state = this.#findState();
-    if (!state) return refuseAction();
-    if (hostKey !== this.ctx.storage.kv.get('hostKey')) {
-      const message = 'Só quem criou a Sala controla o jogo.';
-      return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
-    }
+    const refusal = this.#refuseKey(state, hostKey);
+    if (refusal) return refusal;
     // "Continuar" is for a game that stopped: here it would only give the Turn its full time again.
     if (action.type === 'resume-match') {
       return { status: STATUS_BY_REASON.stale, body: { accepted: false, reason: 'stale' } };
     }
     return this.#act(state, { ...action, actor: { kind: 'host' } });
+  }
+
+  /**
+   * @param {string | null} hostKey - The one the browser sent.
+   * @returns {ActionAnswer | null} Null when it is the key of this Room.
+   */
+  refuseHostKey(hostKey) {
+    return this.#refuseKey(this.#findState(), hostKey);
+  }
+
+  /**
+   * @param {import('../game/state.js').GameState | undefined} state
+   * @param {string | null} hostKey
+   * @returns {ActionAnswer | null}
+   */
+  #refuseKey(state, hostKey) {
+    if (!state) return refuseAction();
+    if (hostKey === this.ctx.storage.kv.get('hostKey')) return null;
+    const message = 'Só quem criou a Sala controla o jogo.';
+    return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
   }
 
   /** Called by the platform at the time scheduled, even with nobody connected. */

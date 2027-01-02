@@ -173,6 +173,35 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal(await response.text(), qrSvg(`${rooms.origin}/sala/${code}`));
   });
 
+  test('the QR codes with the key are only given to who already has it', async () => {
+    const { code, hostKey } = await rooms.createRoom();
+    const other = await rooms.createRoom();
+    const pages = { 'phone-qr.svg': 'sala', 'screen-qr.svg': 'tela' };
+    for (const [resource, page] of Object.entries(pages)) {
+      const ask = (roomCode, key) =>
+        fetch(`${rooms.origin}/api/rooms/${roomCode}/host/${resource}`, {
+          headers: key && { 'x-host-key': key },
+        });
+      for (const key of [undefined, 'made-up', other.hostKey]) {
+        const response = await ask(code, key);
+        assert.equal(response.status, 403);
+        assert.equal((await response.json()).message, 'Só quem criou a Sala controla o jogo.');
+      }
+      assert.equal((await ask('AAAA', hostKey)).status, 404);
+
+      const response = await ask(code, hostKey);
+      assert.equal(response.headers.get('content-type'), 'image/svg+xml');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal(await response.text(), qrSvg(`${rooms.origin}/${page}/${code}#${hostKey}`));
+    }
+  });
+
+  test('the link with the key fits a QR code at the longest address expected', async () => {
+    const { code, hostKey } = await rooms.createRoom();
+    const host = `${'x'.repeat(40)}.workers.dev`;
+    assert.doesNotThrow(() => qrSvg(`https://${host}/sala/${code}#${hostKey}`));
+  });
+
   test('home, Player and shared screen have their own addresses and load nothing from outside', async () => {
     const titles = new Set();
     for (const path of ['/', '/sala/BCDF', '/tela/BCDF']) {

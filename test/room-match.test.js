@@ -337,6 +337,36 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await host('correct-result', marked.moment, { correct: true })).status, 409);
   });
 
+  test('the notebook and the phone of the Host control together, and no view has the key', async (t) => {
+    const { code, hostKey, tokens, sharedScreen, perform } = await startMatch(t);
+    // The phone is also a Player's, and opened the shared screen in another device.
+    const phone = connect(t, rooms, code, tokens.p1);
+    const otherScreen = connect(t, rooms, code);
+    const screens = [sharedScreen, otherScreen, phone];
+    await otherScreen.next();
+    assert.equal((await phone.next()).me.id, 'p1');
+    const nextOnAll = async () => {
+      const views = await Promise.all(screens.map((screen) => screen.next()));
+      for (const view of views) assert.equal(JSON.stringify(view).includes(hostKey), false);
+      return views;
+    };
+    const tap = (type, { moment }) => rooms.actAsHost(code, { type, ...moment }, hostKey);
+
+    await perform('roll-category', 'awaiting-category-roll');
+    const [onNotebook, onOther, onPhone] = await nextOnAll();
+    // Every device taps the same button: the first one counts.
+    assert.equal((await tap('skip-turn', onOther)).status, 200);
+    const late = await tap('skip-turn', onNotebook);
+    assert.deepEqual([late.status, late.body.reason], [409, 'stale']);
+    assert.equal((await tap('skip-turn', onPhone)).status, 409);
+
+    // And whoever was late still controls, from the new view.
+    const [skipped] = await nextOnAll();
+    assert.equal(skipped.moment.phase, 'turn-done');
+    assert.equal((await tap('end-match', skipped)).status, 200);
+    assert.equal((await nextOnAll())[1].matchPhase, 'finished');
+  });
+
   test('a phone that comes back is the same Player, and its repeated or late taps have no effect', async (t) => {
     const { code, tokens, first, sharedScreen, performer, perform, act } = await startMatch(t);
     const { performerId } = first.turn;
