@@ -1,0 +1,73 @@
+/* B: Teatro de mímica. A dark stage: light instead of boxes, white face paint and stripes. */
+[data-variant="b"] {
+  --background: #16121d; --surface: #2a2335; --ink: #f7f2ea; --primary: #f7f2ea; --secondary: #2a2335;
+  --danger: #c4142f; --error: #ff9a9a; --focus: #ffd75e;
+  --display: "Anton", sans-serif; --body: "Barlow Condensed", sans-serif;
+  --stripes: repeating-linear-gradient(0deg, var(--ink) 0 0.5rem, transparent 0.5rem 1rem);
+  --team-orange: #f59a4a; --team-blue: #78aef5; --team-green: #79cf7e; --team-pink: #f19aca;
+  --team-yellow: #f4d95c; --team-turquoise: #5fd3c8; --team-red: #f47a74; --team-gray: #c4c0c8;
+  --category-person: #ffab6b; --category-object: #7fb8ff; --category-action: #7fe0a0; --category-abstract: #c9a2ff;
+  --category-leisure: #ff8fc4; --category-famous: #ffd75e; --category-mix: #e8e4dc;
+  --category-spare-1: #ff8d7a; --category-spare-2: #62d9e6; --category-spare-3: #cfe06a; --category-spare-4: #a3adff;
+  --category-spare-5: #8fd9bd; --category-spare-6: #d9b79a; --category-spare-7: #ff7d9c; --category-spare-8: #e6b3ef;
+  --dark: #16121d; --on-primary: #16121d; --pressed: #ffd75e; --on-pressed: #16121d; --muted: #a79db5;
+  --disabled: #2a2335; --disabled-ink: #aaa1b8; --error-line: #ff5a5a; --paper: #f7f2ea;
+  --spot: #f7e9c4; --beam: #f7e9c440; --curtain: #7d1024; --bar: #16121d; --panel: transparent;
+  font-weight: 500; font-size: 1.3rem;
+
+  h1, h2, h3, .type__title, .type__giant, .brand { font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; }
+  h1::after { content: ""; display: block; width: 6rem; height: 2rem; margin-top: 1rem; background: var(--stripes); }
+  small, .state__label { font-size: 1.15rem; }
+  code { font-size: 1.05rem; }
+  .brand__mark { border-radius: 50%; }
+  .swatch { border-radius: 50%; width: 5.5rem; border: 1px solid #f7f2ea66; }
+  .button { border-radius: 0; background: var(--primary); color: var(--on-primary); font: 400 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+  .button--secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 0.15rem var(--ink); }
+  .button--danger { background: var(--danger); color: #fff; }
+  .button:active:enabled, .button.is-pressed { background: var(--pressed); color: var(--on-pressed); box-shadow: 0 0 2.5rem color-mix(in srgb, var(--pressed) 60%, transparent); }
+  .button:disabled { background: var(--disabled); color: var(--disabled-ink); box-shadow: none; }
+  .button.has-error { box-shadow: inset 0 -0.5rem 0 var(--error-line); }
+  .button--secondary.has-error { box-shadow: inset 0 0 0 0.15rem var(--ink), inset 0 -0.6rem 0 var(--error-line); }
+  .field input { border: 0; border-bottom: 0.25rem solid var(--muted); background: transparent; padding-inline: 0; font-size: 1.75rem; }
+  .field.is-focused input { border-color: var(--pressed); background: linear-gradient(0deg, color-mix(in srgb, var(--pressed) 20%, transparent), transparent); }
+  .field input:disabled { border-bottom-style: dashed; color: var(--disabled-ink); }
+  .field input[aria-invalid] { border-color: var(--error-line); }
+  .card { background: var(--surface); }
+  .card.secret-card { background: var(--paper); color: var(--dark); text-align: center; }
+  .card strong { font-weight: 400; text-transform: uppercase; }
+  .card--notice { background: var(--danger); color: #fff; }
+
+  /* A pennant hanging from above. */
+  .team { background: var(--team); color: var(--dark); text-align: center; padding-bottom: 3rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 2rem), 0 100%); }
+  .team p { font-weight: 700; }
+  .team-tag { padding: 0.1em 0.6em; background: var(--team); color: var(--dark); font-weight: 700; }
+  .category { color: var(--category); font: 400 1.15em/1.05 var(--display); text-transform: uppercase; }
+  .category__icon { padding: 0.4em; border: 0.12em solid; border-radius: 50%; }
+  .character { font-weight: 700; }
+  .team .figure { filter: drop-shadow(0 0.3rem 0.2rem #0008); }
+  .character .figure { background: radial-gradient(50% 11% at 50% 89%, var(--spot) 98%, transparent), conic-gradient(from 155deg at 50% -25%, transparent 1deg, var(--beam) 3deg 47deg, transparent 49deg) no-repeat 0 0 / 100% 89%; }
+
+  .phone { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 1.75rem 1.25rem; text-align: center; background: linear-gradient(90deg, var(--curtain) 0 4%, transparent 4% 96%, var(--curtain) 96%), var(--background); }
+  .phone__row { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 1.4rem; }
+  .phone .clock { font: 5rem/1.3 var(--display); }
+  .phone .spot { width: 100%; padding: 1.25rem 1rem; background: var(--spot); color: var(--dark); flex: none; }
+  .phone .secret-card { font: 400 2.9rem/1.05 var(--display); text-transform: uppercase; }
+  .phone > .figure { flex: 1; width: 100%; background: radial-gradient(38% 10% at 50% 90%, var(--spot) 98%, transparent), conic-gradient(from 155deg at 50% -25%, transparent 1deg, var(--beam) 3deg 47deg, transparent 49deg) no-repeat 0 0 / 100% 90%; }
+  .phone__who { font-weight: 700; }
+  .phone__actions { display: grid; grid-template-columns: 3fr 2fr; gap: 0.6rem; width: 100%; }
+
+  .panel { top: 6cqw; width: 30cqw; height: 34cqw; background: var(--panel); }
+  .panel--left { left: 0; }
+  .panel--right { right: 0; }
+  .screen .clock { font: 21cqw/1.1 var(--display); }
+  .panel--left p { font-size: 3cqw; }
+  .screen .category { font-size: 3.2cqw; }
+  .panel .category { color: var(--dark); background: var(--category); padding: 0.2em 0.5em; }
+  .panel .category__icon { padding: 0; border: 0; }
+  .performer { font: 10cqw/1.15 var(--display); text-transform: uppercase; }
+  .panel .team-tag { font-size: 3.4cqw; }
+  .standings { inset: auto 0 0; justify-content: center; padding: 1cqw; background: var(--bar); }
+  .move { inset: 0 0 auto; flex-direction: row; gap: 2cqw; padding: 1cqw; background: var(--bar); font-size: 3cqw; }
+  .move__title { font: 5cqw/1.2 var(--display); text-transform: uppercase; }
+  .move .die { width: 6cqw; }
+}

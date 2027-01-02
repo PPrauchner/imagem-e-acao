@@ -8,7 +8,7 @@ As telas foram feitas para uma primeira noite de jogo: funcionam, mas cresceram 
 
 ## Solution
 
-Todas as telas são redesenhadas sobre uma identidade visual única. Cada Jogador escolhe um Personagem, que aparece no celular, na Tela compartilhada e no Tabuleiro 3D, onde os Personagens da Equipe andam juntos. Durante a mímica, o Personagem do Atuante fica cada vez mais nervoso e termina triste ou comemorando. Os dados rolam em 3D. Quem tem um computador fraco usa o modo simples.
+Todas as telas são redesenhadas sobre uma identidade visual única, com três Temas à escolha do Anfitrião. Cada Jogador escolhe um Personagem, que aparece no celular, na Tela compartilhada e no Tabuleiro 3D, onde os Personagens da Equipe andam juntos. Durante a mímica, o Personagem do Atuante fica cada vez mais nervoso e termina triste ou comemorando. Os dados rolam em 3D. Quem tem um computador fraco usa o modo simples.
 
 ## User Stories
 
@@ -53,6 +53,10 @@ Todas as telas são redesenhadas sobre uma identidade visual única. Cada Jogado
 25. Como Anfitrião sem suporte a 3D, quero que o modo simples entre sozinho, para não ver uma tela vazia.
 26. Como Jogador sensível a movimento, quero que o jogo respeite a preferência por menos animação do aparelho, para jogar com conforto.
 
+### Temas
+
+27. Como Anfitrião, quero escolher o Tema da Sala na preparação, para o jogo ter a cara do meu grupo.
+
 ## Implementation Decisions
 
 ### Protótipos antes das telas
@@ -62,6 +66,13 @@ Todas as telas são redesenhadas sobre uma identidade visual única. Cada Jogado
 - Identidade visual, Preparação, Tabuleiro, Palco da mímica e Botão de resposta têm três variações bem diferentes. Os outros têm uma só, sobre a identidade aprovada.
 - Pietro escolhe uma variação ou uma mistura. Se for mistura, o protótipo é atualizado com ela. A escolha fica registrada na issue, que então fecha.
 - A implementação de cada tela é outra issue, bloqueada pelo protótipo aprovado. O protótipo é apagado quando a tela real estiver pronta.
+
+### Temas
+
+- São três: Teatro (palco escuro, com cortina e holofote), Brinquedo (vila de dia) e Cartaz (cores chapadas). A aparência aprovada está no protótipo da #34.
+- O Tema muda a cena 3D e as cores de fundo, botões e avisos. A disposição das telas, as letras, o formato dos botões, as cores das Equipes e das Casas especiais, e as cores e os ícones das Categorias são os mesmos nos três.
+- O Anfitrião escolhe o Tema na preparação, e ele vale para a Sala toda, inclusive os celulares. Não altera regras.
+- Os outros protótipos podem ser feitos em um Tema só.
 
 ### Personagens
 

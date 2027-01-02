@@ -1,0 +1,27 @@
+/*
+ * The three Temas over one base: layout, letters and buttons are the ones of variation B, and the
+ * colors of the Teams and the Categories never change. A Tema is this set of colors and a scene.
+ */
+body[data-theme] .category { padding: 0.2em 0.6em 0.2em 0.5em; background: var(--category); color: var(--dark); }
+body[data-theme] .category__icon { padding: 0.1em; border: 0; }
+
+body[data-theme="brinquedo"] {
+  --background: #cfeaf7; --surface: #ffffff; --ink: #1b2a4e; --primary: #ffc629; --on-primary: #1b2a4e;
+  --secondary: #ffffff; --error: #a81e1e; --focus: #2457d6; --dark: #1b2a4e;
+  --pressed: #2457d6; --on-pressed: #ffffff; --muted: #58709a; --disabled: #dbe5ec; --disabled-ink: #566480;
+  --error-line: #c9302c; --paper: #ffffff; --spot: #ffffff; --beam: #ffffff99; --curtain: #6cc26a;
+  --bar: #ffffff; --panel: #ffffff;
+}
+
+body[data-theme="cartaz"] {
+  --background: #ffde1f; --surface: #ffffff; --ink: #141414; --primary: #141414; --on-primary: #ffffff;
+  --secondary: #ffffff; --error: #b00020; --focus: #0057ff; --dark: #141414;
+  --pressed: #ff7ab8; --on-pressed: #141414; --muted: #5c5000; --disabled: #ead06a; --disabled-ink: #5c5000;
+  --error-line: #b00020; --paper: #ffffff; --spot: #ffffff; --beam: #ffffff80; --curtain: #ff7ab8;
+  --bar: #ffffff; --panel: #ffffff;
+}
+
+/* Over a scene in daylight, the text needs a solid background and less height. */
+body:is([data-theme="brinquedo"], [data-theme="cartaz"]) .panel { top: 4cqw; width: 25cqw; height: 33cqw; }
+body:is([data-theme="brinquedo"], [data-theme="cartaz"]) .panel--left { left: 2.5cqw; }
+body:is([data-theme="brinquedo"], [data-theme="cartaz"]) .panel--right { right: 2.5cqw; }
