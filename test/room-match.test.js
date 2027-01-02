@@ -495,7 +495,9 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     sharedScreen.close();
 
     const reopened = connect(t, rooms, code);
-    assert.deepEqual(await reopened.next(), before);
+    const { expiresIn, ...view } = await reopened.next();
+    assert.ok(expiresIn <= before.expiresIn);
+    assert.deepEqual({ ...view, expiresIn: before.expiresIn }, before);
     assert.equal((await host('skip-turn', before.moment)).status, 200);
     assert.equal((await reopened.next()).moment.phase, 'turn-done');
   });

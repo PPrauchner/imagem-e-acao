@@ -12,12 +12,15 @@ const TEST_WORKER = join(import.meta.dirname, 'rooms-worker.js');
  * Starts the Worker on a free port, with a storage of its own.
  *
  * @param {string} [entrypoint] - Another Worker, such as the real one.
+ * @param {{idleLimit?: number}} [durations] - How long a Room lasts without use, in
+ *   milliseconds; only for the Worker of the tests.
  */
-export async function startRooms(entrypoint = TEST_WORKER) {
+export async function startRooms(entrypoint = TEST_WORKER, { idleLimit } = {}) {
   const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-'));
   const worker = await startWorker({
     config: join(import.meta.dirname, '..', '..', 'wrangler.jsonc'),
     entrypoint,
+    bindings: idleLimit ? { TEST_IDLE_LIMIT: { type: 'json', value: idleLimit } } : {},
     dev: {
       server: { hostname: '127.0.0.1', port: 0 },
       inspector: false,
@@ -47,6 +50,15 @@ export async function startRooms(entrypoint = TEST_WORKER) {
       }),
     /** How many times the Room came to memory: once more after each hibernation. */
     countStarts: async (code) => (await fetch(`${origin}/test/rooms/${code}/starts`)).json(),
+    /** What is in the storage of the Room, except what the tests themselves keep there. */
+    readStored: async (code) => (await fetch(`${origin}/test/rooms/${code}/stored`)).json(),
+    /** Creates a Room with this code, as if it had been drawn. False when it is in use. */
+    createRoomAs: async (code, hostKey) => {
+      const body = JSON.stringify(hostKey);
+      return (await fetch(`${origin}/test/rooms/${code}/create`, { method: 'POST', body })).json();
+    },
+    /** Makes the Room lose its alarm, as when the platform gives up on one. */
+    loseAlarm: (code) => fetch(`${origin}/test/rooms/${code}/lose-alarm`, { method: 'POST' }),
     async close() {
       await worker.dispose();
       await rm(storage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

@@ -7,14 +7,28 @@ import { applyAction } from '../game/game.js';
 import { createInitialState, currentMoment } from '../game/state.js';
 import { TURN_DURATIONS } from '../game/turn-actions.js';
 import { STATUS_BY_REASON, TOKEN_ACTIONS } from './action-answers.js';
-import { refuseAction, refuseConnection } from './missing-room.js';
+import { NO_ROOM_CLOSE_CODE, refuseAction, refuseConnection } from './missing-room.js';
 import { buildView } from './view.js';
 
 /** A Room never stops, so there is no saved game to ask about. */
 const OPENING = { resumeChoice: false, notice: null };
 
+/** How long a Room lasts without any accepted action, in milliseconds. */
+export const IDLE_LIMIT = 6 * 60 * 60 * 1000;
+
 /** Unreadable Cards stop the publication, and not a Match. */
-const SETTINGS = { deck: createDeck(cards), turnDurations: TURN_DURATIONS };
+const SETTINGS = {
+  deck: createDeck(cards),
+  turnDurations: TURN_DURATIONS,
+  idleLimit: IDLE_LIMIT,
+};
+
+/**
+ * What the game takes, plus how long the Room lasts without use.
+ *
+ * @typedef {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>
+ *   & {idleLimit: number}} Settings
+ */
 
 /**
  * @typedef {Object} ActionAnswer
@@ -27,14 +41,13 @@ const SETTINGS = { deck: createDeck(cards), turnDurations: TURN_DURATIONS };
  * the storage, and whose each connection is goes attached to it.
  */
 export class Room extends DurableObject {
-  /** @type {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>} */
+  /** @type {Settings} */
   #settings;
 
   /**
    * @param {DurableObjectState} ctx
    * @param {object} env
-   * @param {Pick<import('../game/game.js').Context, 'deck' | 'turnDurations'>} [settings] - The
-   *   platform never sends it; made up in tests.
+   * @param {Settings} [settings] - The platform never sends it; made up in tests.
    */
   constructor(ctx, env, settings = SETTINGS) {
     super(ctx, env);
@@ -49,10 +62,13 @@ export class Room extends DurableObject {
    * @returns {boolean} False when the code of this Room is already in use.
    */
   create(hostKey) {
+    if (this.#findState()) return false;
     const { kv } = this.ctx.storage;
-    if (kv.get('state')) return false;
     kv.put('hostKey', hostKey);
-    kv.put('state', createInitialState());
+    const state = createInitialState();
+    kv.put('state', state);
+    this.#postponeExpiry();
+    this.#scheduleAlarm(state);
     return true;
   }
 
@@ -65,7 +81,7 @@ export class Room extends DurableObject {
    * @returns {Response}
    */
   fetch(request) {
-    const state = this.#state;
+    const state = this.#findState();
     if (!state) return refuseConnection();
 
     const { 0: client, 1: server } = new WebSocketPair();
@@ -81,15 +97,15 @@ export class Room extends DurableObject {
    * @returns {ActionAnswer} With a new `token` when the phone joins or says "Sou eu".
    */
   actAsPlayer(action, token) {
-    const state = this.#state;
+    const state = this.#findState();
     if (!state) return refuseAction();
 
     const playerId = findPlayerId(state, token);
     const actor = playerId ? { kind: 'player', playerId } : { kind: 'guest' };
-    if (!TOKEN_ACTIONS.has(action.type)) return this.#act({ ...action, actor });
+    if (!TOKEN_ACTIONS.has(action.type)) return this.#act(state, { ...action, actor });
 
     const issued = crypto.randomUUID();
-    const answer = this.#act({ ...action, actor, token: issued });
+    const answer = this.#act(state, { ...action, actor, token: issued });
     if (answer.body.accepted) answer.body.token = issued;
     return answer;
   }
@@ -100,7 +116,8 @@ export class Room extends DurableObject {
    * @returns {ActionAnswer}
    */
   actAsHost(action, hostKey) {
-    if (!this.#state) return refuseAction();
+    const state = this.#findState();
+    if (!state) return refuseAction();
     if (hostKey !== this.ctx.storage.kv.get('hostKey')) {
       const message = 'Só quem criou a Sala controla o jogo.';
       return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
@@ -109,32 +126,45 @@ export class Room extends DurableObject {
     if (action.type === 'resume-match') {
       return { status: STATUS_BY_REASON.stale, body: { accepted: false, reason: 'stale' } };
     }
-    return this.#act({ ...action, actor: { kind: 'host' } });
+    return this.#act(state, { ...action, actor: { kind: 'host' } });
   }
 
   /** Called by the platform at the time scheduled, even with nobody connected. */
   alarm() {
-    const state = this.#state;
+    const state = this.#findState();
+    if (!state) return;
     const { endsAt } = state.turn;
-    if (endsAt === null) return;
-    if (endsAt > Date.now()) this.#scheduleAlarm(state);
-    else this.#act({ type: 'end-time', actor: { kind: 'clock' }, ...currentMoment(state) });
+    if (endsAt === null || endsAt > Date.now()) this.#scheduleAlarm(state);
+    else this.#act(state, { type: 'end-time', actor: { kind: 'clock' }, ...currentMoment(state) });
   }
 
-  /** @returns {import('../game/state.js').GameState | undefined} Undefined until created. */
-  get #state() {
-    return this.ctx.storage.kv.get('state');
+  /**
+   * Erases the Room if it is due: the alarm may ring late, and the platform gives up on one that
+   * keeps failing.
+   *
+   * @returns {import('../game/state.js').GameState | undefined} Undefined until created and
+   *   after the Room expires.
+   */
+  #findState() {
+    const { kv } = this.ctx.storage;
+    if (kv.get('expiresAt') <= Date.now()) this.#erase();
+    return kv.get('state');
   }
 
-  /** @param {import('../game/game.js').Action} action @returns {ActionAnswer} */
-  #act(action) {
-    const before = this.#state;
+  /**
+   * @param {import('../game/state.js').GameState} before
+   * @param {import('../game/game.js').Action} action
+   * @returns {ActionAnswer}
+   */
+  #act(before, action) {
     const context = { ...this.#settings, random: Math.random, now: Date.now() };
     const { accepted, state, reason, message } = applyAction(before, action, context);
     if (!accepted) return { status: STATUS_BY_REASON[reason], body: { accepted, reason, message } };
 
     this.ctx.storage.kv.put('state', state);
-    // Each scheduling spends the daily quota of writes.
+    if (action.actor.kind !== 'clock') this.#postponeExpiry();
+    // Each scheduling spends the daily quota of writes, so postponing the expiry does not
+    // schedule: the alarm rings at the earlier time, finds nothing due and is scheduled again.
     if (state.turn.endsAt !== before.turn.endsAt) this.#scheduleAlarm(state);
     for (const socket of this.ctx.getWebSockets()) {
       if (socket.readyState === WebSocket.OPEN) this.#sendView(socket, state);
@@ -144,17 +174,29 @@ export class Room extends DurableObject {
 
   /**
    * The state keeps when things are due, and the Room has a single alarm, for the nearest one.
-   * So far only the end of the time is due.
+   * Two are possible: the end of the time and the expiry of the Room.
    */
   #scheduleAlarm({ turn: { endsAt } }) {
-    if (endsAt === null) this.ctx.storage.deleteAlarm();
-    else this.ctx.storage.setAlarm(endsAt);
+    const expiresAt = this.ctx.storage.kv.get('expiresAt');
+    this.ctx.storage.setAlarm(endsAt === null ? expiresAt : Math.min(endsAt, expiresAt));
+  }
+
+  #postponeExpiry() {
+    this.ctx.storage.kv.put('expiresAt', Date.now() + this.#settings.idleLimit);
+  }
+
+  /** Leaves nothing of the Room, whose code can then be drawn again, and tells its pages. */
+  #erase() {
+    for (const socket of this.ctx.getWebSockets()) socket.close(NO_ROOM_CLOSE_CODE, 'no-room');
+    this.ctx.storage.deleteAll();
   }
 
   // The token is resolved at each send: a Player may leave while the phone is connected.
   #sendView(socket, state) {
     const { token } = socket.deserializeAttachment();
-    socket.send(JSON.stringify(buildView(state, findPlayerId(state, token), Date.now(), OPENING)));
+    const now = Date.now();
+    const room = { ...OPENING, expiresIn: this.ctx.storage.kv.get('expiresAt') - now };
+    socket.send(JSON.stringify(buildView(state, findPlayerId(state, token), now, room)));
   }
 }
 

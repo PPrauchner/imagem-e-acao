@@ -129,7 +129,7 @@ export class LiveGame {
 
   // The token is resolved at each send: a Player may leave while the phone is connected.
   #sendView({ token, send }) {
-    const opening = { resumeChoice: this.#resumeChoice, notice: this.#notice };
-    send(buildView(this.#state, this.findPlayerId(token), Date.now(), opening));
+    const server = { resumeChoice: this.#resumeChoice, notice: this.#notice, expiresIn: null };
+    send(buildView(this.#state, this.findPlayerId(token), Date.now(), server));
   }
 }

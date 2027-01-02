@@ -53,7 +53,7 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
         assert.deepEqual(body, {
           accepted: false,
           reason: 'no-room',
-          message: 'Esta Sala não existe. Confira o código.',
+          message: 'Esta Sala não existe ou já acabou. Confira o código.',
         });
       }
     }

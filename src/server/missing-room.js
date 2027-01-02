@@ -1,11 +1,11 @@
-/** @file The answers of a code without a Room. */
+/** @file The answers of a code without a Room, because nobody created it or because it expired. */
 
 /** Repeated in `public/common/room-socket.js`. */
-const NO_ROOM_CLOSE_CODE = 4404;
+export const NO_ROOM_CLOSE_CODE = 4404;
 
 /** @returns {import('./room.js').ActionAnswer} */
 export function refuseAction() {
-  const message = 'Esta Sala não existe. Confira o código.';
+  const message = 'Esta Sala não existe ou já acabou. Confira o código.';
   return { status: 404, body: { accepted: false, reason: 'no-room', message } };
 }
 

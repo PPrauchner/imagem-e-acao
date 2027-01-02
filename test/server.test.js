@@ -72,6 +72,7 @@ test('each connection first receives the complete state', async (t) => {
     correction: null,
     resumeChoice: false,
     notice: null,
+    expiresIn: null,
     me: null,
   });
 });
@@ -201,7 +202,7 @@ test('the pages are served and load nothing from the internet', async (t) => {
     const assets = [...(await page.text()).matchAll(/(?:src|href)="([^"]+)"/g)];
     assert.ok(assets.length > 0);
     for (const [, asset] of assets) {
-      assert.match(asset, /^\/\w/);
+      assert.match(asset, /^\/(?!\/)/);
       assert.equal((await fetch(origin + asset)).status, 200, asset);
     }
   }
