@@ -44,6 +44,7 @@ function createButton({ id, color }) {
 }
 
 async function choose(teamId) {
+  error.textContent = '';
   const answer = await sendPlayerAction(moment, { type: 'choose-team', teamId }, loadToken());
   // Stale: the Match has just started, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;

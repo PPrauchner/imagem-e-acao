@@ -1,6 +1,6 @@
-/** @file Sends what the Host taps and tells them when it does not work. */
-import { sendHostAction } from '/common/connection.js';
-import { loadHostKey } from '/common/host-key.js';
+/** @file Sends what the Host taps, on either page, and tells them when it does not work. */
+import { sendHostAction } from './connection.js';
+import { loadHostKey } from './host-key.js';
 
 /**
  * @param {import('../../src/server/view.js').View['moment']} moment - The one in the view the
@@ -10,6 +10,8 @@ import { loadHostKey } from '/common/host-key.js';
  * @returns {Promise<void>}
  */
 export async function sendFromHost(moment, action, error) {
+  // So that the same warning, for another tap, is seen as new.
+  error.textContent = '';
   const answer = await sendHostAction(moment, action, loadHostKey());
   // Stale: the game had already moved on, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;

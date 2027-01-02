@@ -9,15 +9,22 @@ export function refuseAction() {
   return { status: 404, body: { accepted: false, reason: 'no-room', message } };
 }
 
+/** @returns {Response} */
+export function refuseConnection() {
+  return closeAtOnce(NO_ROOM_CLOSE_CODE, 'no-room');
+}
+
 /**
  * Opens the connection only to close it: a browser tells the page the code of a connection
  * that closed, but not the status of one that never opened.
  *
+ * @param {number} code
+ * @param {string} reason - At most 123 bytes.
  * @returns {Response}
  */
-export function refuseConnection() {
+export function closeAtOnce(code, reason) {
   const { 0: client, 1: server } = new WebSocketPair();
   server.accept();
-  server.close(NO_ROOM_CLOSE_CODE, 'no-room');
+  server.close(code, reason);
   return new Response(null, { status: 101, webSocket: client });
 }

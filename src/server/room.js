@@ -7,6 +7,7 @@ import { applyAction } from '../game/game.js';
 import { createInitialState, currentMoment } from '../game/state.js';
 import { TURN_DURATIONS } from '../game/turn-actions.js';
 import { NO_ROOM_CLOSE_CODE, refuseAction, refuseConnection } from './missing-room.js';
+import { addressOf, refuseBlockedConnection, refuseCode } from './origin.js';
 import { buildView } from './view.js';
 
 /** Actions that make this phone the one of a Player, so it gets a new token. */
@@ -79,16 +80,24 @@ export class Room extends DurableObject {
    *
    * @param {Request} request - With the `token` of the Player in the address, because browsers
    *   cannot send headers with a WebSocket. Without it, it is a phone that has not joined or
-   *   the shared screen.
-   * @returns {Response}
+   *   the shared screen. The `hostKey` goes there too, from the browser that has it.
+   * @returns {Promise<Response>}
    */
-  fetch(request) {
+  async fetch(request) {
+    const { searchParams } = new URL(request.url);
+    const token = searchParams.get('token');
+    const refusal = await this.#refuseStranger(
+      addressOf(request),
+      token,
+      searchParams.get('hostKey'),
+    );
+    if (refusal) return refuseBlockedConnection(refusal);
     const state = this.#findState();
     if (!state) return refuseConnection();
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ token: new URL(request.url).searchParams.get('token') });
+    server.serializeAttachment({ token });
     this.#sendView(server, state);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -108,9 +117,12 @@ export class Room extends DurableObject {
   /**
    * @param {Record<string, unknown>} action - As the phone sent it.
    * @param {string | null} token - The one the phone sent.
-   * @returns {ActionAnswer} With a new `token` when the phone joins or says "Sou eu".
+   * @param {string} address - Of the network it came from.
+   * @returns {Promise<ActionAnswer>} With a new `token` when the phone joins or says "Sou eu".
    */
-  actAsPlayer(action, token) {
+  async actAsPlayer(action, token, address) {
+    const refusal = await this.#refuseStranger(address, token, null);
+    if (refusal) return refusal;
     const state = this.#findState();
     if (!state) return refuseAction();
 
@@ -127,33 +139,42 @@ export class Room extends DurableObject {
   /**
    * @param {Record<string, unknown>} action - As the browser sent it.
    * @param {string | null} hostKey - The one the browser sent.
-   * @returns {ActionAnswer}
+   * @param {string} address - Of the network it came from.
+   * @returns {Promise<ActionAnswer>}
    */
-  actAsHost(action, hostKey) {
-    const state = this.#findState();
-    const refusal = this.#refuseKey(state, hostKey);
+  async actAsHost(action, hostKey, address) {
+    const refusal = await this.refuseHostKey(hostKey, address);
     if (refusal) return refusal;
-    return this.#act(state, { ...action, actor: { kind: 'host' } });
+    return this.#act(this.#findState(), { ...action, actor: { kind: 'host' } });
   }
 
   /**
    * @param {string | null} hostKey - The one the browser sent.
-   * @returns {ActionAnswer | null} Null when it is the key of this Room.
+   * @param {string} address - Of the network it came from.
+   * @returns {Promise<ActionAnswer | null>} Null when it is the key of this Room.
    */
-  refuseHostKey(hostKey) {
-    return this.#refuseKey(this.#findState(), hostKey);
-  }
-
-  /**
-   * @param {import('../game/state.js').GameState | undefined} state
-   * @param {string | null} hostKey
-   * @returns {ActionAnswer | null}
-   */
-  #refuseKey(state, hostKey) {
-    if (!state) return refuseAction();
+  async refuseHostKey(hostKey, address) {
+    const refusal = await this.#refuseStranger(address, null, hostKey);
+    if (refusal) return refusal;
+    if (!this.#findState()) return refuseAction();
     if (this.#isHostKey(hostKey)) return null;
     const message = 'Só quem criou a Sala controla o jogo.';
     return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
+  }
+
+  /**
+   * The limit of the origin is only for who is not in the Room yet: who is goes on playing.
+   *
+   * @param {string} address - Of the network they came from.
+   * @param {string | null} token - The one the browser sent.
+   * @param {string | null} hostKey - The one the browser sent.
+   * @returns {Promise<ActionAnswer | null>} Null when they may go on. The state may have changed
+   *   meanwhile.
+   */
+  async #refuseStranger(address, token, hostKey) {
+    const identity = this.identify(token, hostKey);
+    if (identity?.player || identity?.host) return null;
+    return refuseCode(this.env, address, this.ctx.id.name, identity !== null);
   }
 
   /** Called by the platform at the time scheduled, even with nobody connected. */

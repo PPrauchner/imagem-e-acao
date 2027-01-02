@@ -1,5 +1,5 @@
 /** @file The Host's buttons to choose the Board, draw the Teams and start the Match. */
-import { sendFromHost } from './host-action.js';
+import { sendFromHost } from '/common/host-action.js';
 
 const controls = document.querySelector('#host-controls');
 const sizeButtons = document.querySelectorAll('[data-board-size]');

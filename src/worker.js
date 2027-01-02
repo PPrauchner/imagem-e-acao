@@ -1,8 +1,10 @@
 /** @file The server of the Rooms: hands each request to its Room. The pages are static files. */
 import { qrSvg } from './qrcode.js';
 import { refuseAction, refuseConnection } from './server/missing-room.js';
+import { addressOf, refuseBlockedConnection, refuseCode, refuseNewRoom } from './server/origin.js';
 import { drawRoomCode, isRoomCode } from './server/room-code.js';
 
+export { Origin } from './server/origin.js';
 export { Room } from './server/room.js';
 
 /** Header where a phone proves which Player it is. */
@@ -19,6 +21,9 @@ const MAX_BODY_LENGTH = 10_000;
 
 /** Names of the computer for itself. */
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+/** How the platform words its error when a Durable Object is over the free daily quota. */
+const DAILY_LIMIT_ERROR = /exceeded allowed|free (tier|plan)/i;
 
 const ROOM_ROUTE = /^(\w+) \/api\/rooms\/([^/]+)\/(.+)$/;
 
@@ -37,6 +42,7 @@ const ROOM_ROUTES = new Map([
 /**
  * @typedef {Object} Env
  * @property {DurableObjectNamespace<import('./server/room.js').Room>} ROOMS
+ * @property {DurableObjectNamespace<import('./server/origin.js').Origin>} ORIGINS
  * @property {string} [LAN_ADDRESS] - The one of the notebook in the local network; only there
  *   when it is `npm start` that runs the Worker.
  */
@@ -50,23 +56,36 @@ export default {
    * @returns {Promise<Response>}
    */
   async fetch(request, env) {
-    const { ROOMS } = env;
-    const route = `${request.method} ${new URL(request.url).pathname}`;
-    if (route === 'POST /api/rooms') return createRoom(ROOMS);
-
-    const [, method, code, resource] = ROOM_ROUTE.exec(route) ?? [];
-    const handle = ROOM_ROUTES.get(`${method} ${resource}`);
-    if (!handle) return new Response('Não encontrado', { status: 404 });
-    return handle(request, isRoomCode(code) ? ROOMS.getByName(code) : null, code, env);
+    try {
+      return await answer(request, env);
+    } catch (error) {
+      if (!DAILY_LIMIT_ERROR.test(error.message)) throw error;
+      // The page has the words for it, because it also needs them when nothing here runs.
+      return Response.json({ accepted: false, reason: 'daily-limit' }, { status: 503 });
+    }
   },
 };
 
+/** @param {Request} request @param {Env} env @returns {Promise<Response>} */
+async function answer(request, env) {
+  const route = `${request.method} ${new URL(request.url).pathname}`;
+  if (route === 'POST /api/rooms') return createRoom(request, env);
+
+  const [, method, code, resource] = ROOM_ROUTE.exec(route) ?? [];
+  const handle = ROOM_ROUTES.get(`${method} ${resource}`);
+  if (!handle) return new Response('Não encontrado', { status: 404 });
+  return handle(request, isRoomCode(code) ? env.ROOMS.getByName(code) : null, code, env);
+}
+
 /** `POST /api/rooms`: `{code, hostKey}` of a new Room. Nobody else is told the key. */
-async function createRoom(ROOMS) {
+async function createRoom(request, env) {
+  const refusal = await refuseNewRoom(env, addressOf(request));
+  if (refusal) return Response.json(refusal.body, { status: refusal.status });
+
   const hostKey = crypto.getRandomValues(new Uint8Array(HOST_KEY_BYTES)).toHex();
   let code;
   do code = drawRoomCode();
-  while (!(await ROOMS.getByName(code).create(hostKey)));
+  while (!(await env.ROOMS.getByName(code).create(hostKey)));
   return Response.json({ code, hostKey }, { status: 201 });
 }
 
@@ -77,22 +96,24 @@ async function createRoom(ROOMS) {
  * @param {Request} request
  * @param {RoomStub} room - Null when no Room could have that code.
  */
-function handleConnection(request, room) {
+async function handleConnection(request, room, code, env) {
   if (request.headers.get('upgrade') !== 'websocket') {
     return new Response('Esperava um WebSocket', { status: 426 });
   }
-  return room ? room.fetch(request) : refuseConnection();
+  if (room) return room.fetch(request);
+  const refusal = await refuseCode(env, addressOf(request), code, false);
+  return refusal ? refuseBlockedConnection(refusal) : refuseConnection();
 }
 
 /**
  * `GET /api/rooms/:code/identity`: `{player, host}`, whether the token is of a Player of the
- * Room and whether the key is its own. This is how the home page knows where to go back to.
+ * Room and whether the key is its own. This is how the home page knows where to go back to. A
+ * Room that does not exist answers the same as one that knows nobody, so this tells no code and
+ * needs no limit.
  */
 async function handleIdentity({ headers }, room) {
   const identity = await room?.identify(headers.get(TOKEN_HEADER), headers.get(HOST_KEY_HEADER));
-  if (identity) return Response.json(identity);
-  const { status, body } = refuseAction();
-  return Response.json(body, { status });
+  return Response.json(identity ?? { player: false, host: false });
 }
 
 /** `GET /api/rooms/:code/link`: `{link}`, the one that enters the Room. */
@@ -115,7 +136,10 @@ function handleQrCode({ url }, _room, code, env) {
 function handleKeyQrCode(page) {
   return async (request, room, code, env) => {
     const hostKey = request.headers.get(HOST_KEY_HEADER);
-    const refusal = room ? await room.refuseHostKey(hostKey) : refuseAction();
+    const address = addressOf(request);
+    const refusal = room
+      ? await room.refuseHostKey(hostKey, address)
+      : await refuseWrongCode(env, address, code);
     if (refusal) return Response.json(refusal.body, { status: refusal.status });
     // After the `#`, which the browser does not send to the server.
     const link = linkFor(request.url, `/${page}/${code}#${hostKey}`, env);
@@ -145,24 +169,32 @@ function linkFor(url, path, { LAN_ADDRESS }) {
  * `{accepted, reason?, message?}`, plus the `token` the phone must keep when it joins or says
  * "Sou eu".
  */
-function handlePlayerAction(request, room) {
-  return handleAction(request, room, (action) =>
-    room.actAsPlayer(action, request.headers.get(TOKEN_HEADER)),
+function handlePlayerAction(request, room, code, env) {
+  return handleAction(request, room, code, env, (action, address) =>
+    room.actAsPlayer(action, request.headers.get(TOKEN_HEADER), address),
   );
 }
 
 /** `POST /api/rooms/:code/host/actions`: actions sent with the key of the Host. */
-function handleHostAction(request, room) {
-  return handleAction(request, room, (action) =>
-    room.actAsHost(action, request.headers.get(HOST_KEY_HEADER)),
+function handleHostAction(request, room, code, env) {
+  return handleAction(request, room, code, env, (action, address) =>
+    room.actAsHost(action, request.headers.get(HOST_KEY_HEADER), address),
   );
 }
 
-async function handleAction(request, room, act) {
+async function handleAction(request, room, code, env, act) {
   const action = await readJsonObject(request);
   if (!action) return Response.json({ accepted: false, reason: 'invalid' }, { status: 400 });
-  const { status, body } = room ? await act(action) : refuseAction();
+  const address = addressOf(request);
+  const { status, body } = room
+    ? await act(action, address)
+    : await refuseWrongCode(env, address, code);
   return Response.json(body, { status });
+}
+
+/** The answer to a code that no Room could have. */
+async function refuseWrongCode(env, address, code) {
+  return (await refuseCode(env, address, code, false)) ?? refuseAction();
 }
 
 /** @returns {Promise<Record<string, unknown> | null>} Null when the body is anything else. */

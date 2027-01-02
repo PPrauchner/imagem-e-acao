@@ -22,6 +22,7 @@ export function drawMovementPanel(view) {
 
 export function listenToMovementPanel() {
   button.addEventListener('click', async () => {
+    error.textContent = '';
     const answer = await sendPlayerAction(moment, { type: 'roll-movement' }, loadToken());
     // Stale: someone else in the Team rolled first, and the new view shows it.
     if (answer.accepted || answer.reason === 'stale') return;

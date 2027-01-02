@@ -1,0 +1,101 @@
+/* ==========================================================================
+   "Controles": the panels of the shared screen, one under the other
+   ========================================================================== */
+.host-menu {
+  font-size: 1.125rem;
+}
+
+/* Right under whose turn it is, except for the Performer, whose Card and buttons come first. */
+.phone:has(.performer-panel:not([hidden])) > :is(.turn-banner, .performer-panel) {
+  order: -1;
+}
+
+.host-menu > summary {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.host-menu__content {
+  display: grid;
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+}
+
+.host-menu :is(.correction, .exit) > summary {
+  padding: var(--space-sm) 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.host-menu__start,
+.result-panel,
+.result-panel__teams,
+.correction__choices,
+.correction__group {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.correction__choices,
+.result-panel {
+  gap: var(--space-md);
+}
+
+.correction__buttons,
+.exit__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.exit__buttons {
+  padding-top: var(--space-sm);
+}
+
+.exit__buttons p {
+  flex-basis: 100%;
+}
+
+/* On the other side: a repeated tap on what asks the question must not answer it. */
+.host-menu__confirm {
+  margin-left: auto;
+}
+
+.host-button {
+  min-height: 3rem;
+  max-width: 100%;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.host-button:disabled {
+  opacity: 0.5;
+}
+
+.host-button[data-team-color] {
+  background: var(--color-team);
+}
+
+.result-panel__wrong {
+  background: var(--color-surface);
+}
+
+.host-controls__error {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.host-controls__error:empty,
+#host-start-obstacle:empty {
+  display: none;
+}

@@ -17,6 +17,7 @@
       <section id="return-offer" class="join-form" hidden>
         <h2>Voltar à Sala</h2>
         <div id="return-links" class="return-links"></div>
+        <p id="return-error" class="join-form__error" role="alert"></p>
       </section>
 
       <section class="join-form">
@@ -30,7 +31,7 @@
         <input id="room-code" class="join-form__name room-code" maxlength="4" pattern="[A-Za-z]{4}"
           title="As 4 letras que aparecem na Tela compartilhada" autocomplete="off"
           autocapitalize="characters" spellcheck="false" required>
-        <button class="big-button" type="submit">Entrar na Sala</button>
+        <button id="enter-button" class="big-button" type="submit">Entrar na Sala</button>
         <p id="enter-error" class="join-form__error" role="alert"></p>
       </form>
     </main>

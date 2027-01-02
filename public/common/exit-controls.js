@@ -1,4 +1,7 @@
-/** @file The Host's buttons to end the Match or start over, both only after a confirmation. */
+/**
+ * @file The Host's buttons to end the Match or start over, both only after a confirmation. The phone
+ * does not have the second one.
+ */
 import { sendFromHost } from './host-action.js';
 
 const panel = document.querySelector('#exit');
@@ -25,8 +28,8 @@ panel.addEventListener('toggle', () => {
 export function drawExitControls(view) {
   moment = view.moment;
   error.textContent = '';
-  panel.hidden = false;
   endButton.hidden = view.matchPhase !== 'in-progress';
+  panel.hidden = endButton.hidden && startOverButton === null;
   // The game goes on during the question, which only loses its sense with the Match.
   if (view.matchPhase !== matchPhase) panel.open = false;
   matchPhase = view.matchPhase;
@@ -36,7 +39,7 @@ export function listenToExitControls() {
   endButton.addEventListener('click', () =>
     ask('end-match', 'Encerrar a Partida agora, sem vencedora?', 'Sim, encerrar'),
   );
-  startOverButton.addEventListener('click', () =>
+  startOverButton?.addEventListener('click', () =>
     ask('start-over', 'Apagar tudo? Todos terão de entrar de novo.', 'Sim, começar do zero'),
   );
   cancelButton.addEventListener('click', closeConfirmation);

@@ -248,8 +248,13 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     await rooms.act(code, { type: 'claim', ...PREPARATION, name: 'Ana' });
     assert.equal((await rooms.identify(code, { token })).body.player, false);
 
+    // The same as in a Room where it is nobody, so that the answer does not tell which codes exist.
     for (const missing of ['BBBB', 'AAAA', '%20']) {
-      assert.equal((await rooms.identify(missing, { token, hostKey })).status, 404, missing);
+      assert.deepEqual(
+        await rooms.identify(missing, { token, hostKey }),
+        { status: 200, body: { player: false, host: false } },
+        missing,
+      );
     }
   });
 
@@ -261,6 +266,26 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
       const view = JSON.stringify(await connect(t, rooms, code, sent).next());
       assert.equal(view.includes(hostKey), false);
       assert.equal(view.includes(token), false);
+    }
+  });
+
+  test('with the daily limit of the Rooms over, every answer says so', async () => {
+    const { code } = await rooms.createRoom();
+    const overQuota = { 'x-test-over-quota': 'yes' };
+    for (const [path, method] of [
+      ['', 'POST'],
+      [`/${code}/actions`, 'POST'],
+      [`/${code}/host/actions`, 'POST'],
+      [`/${code}/identity`, 'GET'],
+      [`/${code}/host/phone-qr.svg`, 'GET'],
+    ]) {
+      const response = await fetch(`${rooms.origin}/api/rooms${path}`, {
+        method,
+        headers: overQuota,
+        ...(method === 'POST' && { body: '{}' }),
+      });
+      assert.equal(response.status, 503, path);
+      assert.deepEqual(await response.json(), { accepted: false, reason: 'daily-limit' }, path);
     }
   });
 

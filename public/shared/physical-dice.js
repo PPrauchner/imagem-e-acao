@@ -1,5 +1,5 @@
 /** @file The Host's choice, before the Match, between the game's dice and a real one. */
-import { sendFromHost } from './host-action.js';
+import { sendFromHost } from '/common/host-action.js';
 
 const buttons = document.querySelectorAll('[data-physical-dice]');
 const error = document.querySelector('#host-error');
