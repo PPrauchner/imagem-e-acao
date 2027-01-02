@@ -1,12 +1,13 @@
 # Imagem & Ação
 
-Jogo de adivinhação por mímica para um grupo de amigos reunido no mesmo lugar. Um notebook mostra a tela compartilhada, com o Tabuleiro, o tempo e a vez, e cada Jogador participa pelo navegador do próprio celular.
+Jogo de adivinhação por mímica para um grupo de amigos reunido no mesmo lugar. Cada grupo joga na sua **Sala**: uma tela à vista de todos, em geral a do notebook, mostra o Tabuleiro, o tempo e a vez, e cada Jogador participa pelo navegador do próprio celular.
 
 - O jogo sorteia as Equipes, conta o tempo, lança os dados e move os Peões.
 - A Carta aparece só no celular de quem faz a mímica, até o resultado ser marcado.
-- Os celulares não instalam nada nem criam conta: basta digitar um nome.
-- Tudo funciona na rede local, sem internet.
-- A Partida fica gravada e pode continuar se o jogo for fechado.
+- Os celulares não instalam nada nem criam conta: basta ler o QR code e digitar um nome.
+- A Partida fica gravada na Sala e continua mesmo se todas as telas forem fechadas.
+
+O jogo está sendo preparado para ser publicado na internet. Por enquanto, ele roda no seu computador, com `npm start`, para desenvolver e testar. Para uma noite de jogo sem internet, use a [versão em rede local](#jogar-sem-internet).
 
 ## Como rodar
 
@@ -15,6 +16,7 @@ Jogo de adivinhação por mímica para um grupo de amigos reunido no mesmo lugar
 - Um computador com [Node.js](https://nodejs.org/) 24 ou mais novo. Confira com `node --version`.
 - Pelo menos 4 Jogadores, cada um com um celular.
 - Uma rede Wi-Fi que ligue o computador e os celulares.
+- Internet no computador, para instalar as dependências.
 
 ### Passo a passo
 
@@ -25,33 +27,49 @@ Jogo de adivinhação por mímica para um grupo de amigos reunido no mesmo lugar
    cd imagem-e-acao
    ```
 
-2. Inicie o jogo. Não é preciso rodar `npm install`, porque o projeto não tem dependências.
+2. Instale as dependências, só na primeira vez, e inicie o jogo:
 
    ```sh
+   npm install
    npm start
    ```
 
-   O terminal mostra os endereços, e o navegador abre a tela compartilhada:
+   O terminal mostra os endereços, e o navegador abre o início:
 
    ```text
-   Tela compartilhada: http://localhost:4747/tela
-   No celular, no mesmo Wi-Fi, abra:
+   Neste computador: http://localhost:4747/
+   No celular, no mesmo Wi-Fi, leia o QR code da Sala ou abra:
      http://192.168.0.10:4747/  (Wi-Fi)
    Para fechar o jogo, aperte Ctrl+C.
    ```
 
-   Se o Windows perguntar se o Node.js pode acessar a rede, permita.
+   Se o Windows perguntar se o `workerd` ou o Node.js pode acessar a rede, permita.
 
-3. Em cada celular, conectado ao mesmo Wi-Fi, leia o QR code da tela compartilhada ou digite o endereço mostrado. Depois, digite o nome e toque em **Entrar**.
+3. No computador, clique em **Criar sala**. A página vira a tela compartilhada dessa Sala.
 
-4. Na tela compartilhada, clique em **Ativar som** para ouvir o alarme do fim do tempo. Os navegadores bloqueiam o som até alguém clicar.
+4. Em cada celular, conectado ao mesmo Wi-Fi, leia o QR code da tela compartilhada. Sem a câmera, abra o endereço mostrado ou digite no início o código de 4 letras da Sala. Depois, digite o nome e toque em **Entrar**.
 
-5. Clique em **Sortear Equipes** e depois em **Iniciar Partida**.
+5. Na tela compartilhada, clique em **Ativar som** para ouvir o alarme do fim do tempo. Os navegadores bloqueiam o som até alguém clicar.
+
+6. Clique em **Sortear Equipes** e depois em **Iniciar Partida**.
 
 Para usar uma TV, espelhe nela a tela do notebook. Para fechar o jogo, aperte `Ctrl+C` no terminal.
 
 > [!TIP]
 > Aumente o tempo de bloqueio da tela dos celulares para 10 minutos ou mais, para ela não apagar no meio da Partida.
+
+### Jogar sem internet
+
+A última versão com servidor próprio na rede local, já usada em uma noite de jogo real, está na tag `rede-local-final`. Ela não precisa de internet nem de `npm install`, só do Node.js. Com o projeto baixado pelo Git:
+
+```sh
+git switch --detach rede-local-final
+npm start
+```
+
+Sem o Git, baixe o ZIP da tag `rede-local-final` no GitHub. As instruções dessa versão estão no `README.md` dela. Para voltar à versão atual, rode `git switch main`.
+
+Feche uma versão antes de abrir a outra, porque as duas usam a porta 4747.
 
 ## Como se joga
 
@@ -84,7 +102,9 @@ O Dado de categoria define o tipo da Carta:
 
 ### O Anfitrião
 
-O **Anfitrião** controla a tela compartilhada e também pode jogar pelo próprio celular. Os controles só funcionam no computador que roda o jogo.
+O **Anfitrião** controla a tela compartilhada e também pode jogar pelo próprio celular. Os controles funcionam no navegador em que a Sala foi criada e nos aparelhos que receberem a chave dela.
+
+Na preparação, **Guardar no celular** mostra por 15 segundos um QR code que leva o controle da Sala para o celular do Anfitrião. Se o computador falhar, ele abre a tela compartilhada em outro aparelho pelo celular, em **Controle da Sala guardado neste celular**.
 
 Antes da Partida, ele pode:
 
@@ -123,7 +143,7 @@ Guarda-chuva, Tesoura, Escada
 - Mantenha as seis Categorias, com os nomes exatamente como estão no arquivo, incluindo acentos e maiúsculas.
 - Não use vírgula dentro de uma Carta, porque ela separa uma Carta da outra.
 - Não escreva comentários abaixo dos títulos, porque eles viram Cartas.
-- Salve o arquivo em UTF-8 e reinicie o jogo. Ele só é lido na abertura.
+- Salve o arquivo em UTF-8 e reinicie o jogo.
 
 Se uma Categoria faltar ou estiver vazia, o jogo não abre e o terminal diz qual é:
 
@@ -135,12 +155,11 @@ Uma Carta só se repete depois que todas as da Categoria tiverem saído.
 
 ## Partida gravada
 
-O jogo grava a Partida em `partida.json`, na raiz do projeto, a cada ação. O Git ignora esse arquivo.
+Cada Sala grava a própria Partida a cada ação. No computador, as Salas ficam na pasta `.wrangler/`, que o Git ignora.
 
-- **Continuar:** rode `npm start` de novo e clique em **Continuar** na tela compartilhada. Se o jogo tiver fechado com o tempo correndo, o Atuante recebe a mesma Carta, com o tempo cheio.
-- **Começar do zero:** clique em **Começar do zero** ao reabrir o jogo ou, a qualquer momento, em **Encerrar ou começar do zero**. Isso apaga Jogadores, Equipes, configurações e o registro das Cartas já usadas, e todos precisam entrar de novo.
-
-Se o arquivo estiver ilegível, o jogo o guarda com o nome `partida.json.ilegivel-<número>`, avisa na tela compartilhada e começa do zero.
+- **Continuar:** se o jogo for fechado, rode `npm start` de novo. As telas abertas se reconectam sozinhas; se fechou alguma, abra o início no mesmo navegador e escolha a Sala em **Voltar à Sala**. O tempo de um Turno não para enquanto o jogo está fechado.
+- **Começar do zero:** a qualquer momento, clique em **Encerrar ou começar do zero**. A Sala e o código continuam, mas isso apaga Jogadores, Equipes, configurações e o registro das Cartas já usadas, e todos precisam entrar de novo.
+- **Prazo:** depois de 6 horas sem nenhuma ação, a Sala é apagada com tudo o que guarda. O painel do Anfitrião mostra o horário.
 
 ## Problemas comuns
 
@@ -150,13 +169,13 @@ Confira, nesta ordem:
 
 1. **Mesma rede:** o celular está no mesmo Wi-Fi do computador, e não nos dados móveis? Alguns celulares trocam sozinhos quando o Wi-Fi não tem internet.
 2. **Endereço certo:** digite `http://`, e não `https://`, e inclua `:4747`. Não use `localhost` no celular.
-3. **Outro endereço:** se o computador tiver mais de uma rede, abra **QR code e controles do Anfitrião** na tela compartilhada e troque o endereço em **Se não abrir, troque o endereço**.
-4. **Firewall do Windows:** em **Permitir um aplicativo pelo Firewall do Windows**, libere o Node.js para o tipo da sua rede, privada ou pública.
+3. **Outro endereço:** se o computador tiver mais de uma rede, o QR code usa a primeira da lista do terminal. Para usar outra, abra no computador o endereço dela, como `http://10.0.0.5:4747/`, e crie a Sala por ele.
+4. **Firewall do Windows:** em **Permitir um aplicativo pelo Firewall do Windows**, libere o `workerd` e o Node.js para o tipo da sua rede, privada ou pública.
 5. **Isolamento da rede:** redes de convidados, de hotéis e de empresas podem impedir que os aparelhos se enxerguem. Use outra rede ou o roteador de um celular.
 
-### A tela mostra "Sem rede"
+### O terminal mostra "Sem rede", ou o computador mudou de rede
 
-Conecte o computador ao Wi-Fi, depois feche e abra o painel **QR code e controles do Anfitrião**.
+Conecte o computador ao Wi-Fi, feche o jogo com `Ctrl+C` e rode `npm start` de novo. O endereço do QR code é lido na abertura.
 
 ### A porta 4747 já está em uso
 
@@ -170,11 +189,11 @@ A porta é fixa e não há opção para trocá-la na linha de comando. Se outro 
 
 ### O navegador não abriu sozinho
 
-Abra `http://localhost:4747/tela` no computador que roda o jogo.
+Abra `http://localhost:4747/` no computador que roda o jogo.
 
 ### Os controles do Anfitrião não funcionam
 
-Use a tela compartilhada pelo endereço `http://localhost:4747/tela`, no computador que roda o jogo. Por outro endereço, mesmo `127.0.0.1`, os controles são recusados.
+Use o mesmo navegador e o mesmo endereço em que a Sala foi criada, porque é nele que fica a chave do controle. Uma Sala criada em `http://localhost:4747/` não é controlada por `http://192.168.0.10:4747/`. Se a chave se perdeu e ninguém a guardou no celular, crie outra Sala.
 
 ### O celular pede o nome de novo
 
@@ -182,32 +201,23 @@ Isso acontece se o endereço do computador mudar ou se os dados do navegador for
 
 ## Desenvolvimento
 
-O servidor é feito em Node.js com ES modules, e as páginas usam HTML, CSS e JavaScript, sem framework nem etapa de build. Os testes usam o executor nativo do Node. Parte deles roda contra o servidor das Salas, com o `wrangler`, por isso exigem `npm install`; o `npm start` não exige:
+O servidor é um Worker da Cloudflare, com um Durable Object por Sala, e as páginas usam HTML, CSS e JavaScript, sem framework nem etapa de build. O `npm start` roda no computador, pelo `wrangler`, o mesmo Worker que será publicado. O `wrangler` é a única dependência, só para desenvolver e publicar.
+
+Os testes usam o executor nativo do Node, e parte deles roda contra o Worker. Eles também exigem `npm install`:
 
 ```sh
-npm install
 npm test
 ```
-
-O servidor das Salas, em que cada grupo joga na sua por um código, está em construção, mas já dá para jogar a Partida inteira nele. Ele roda por um comando separado:
-
-```sh
-npm run salas
-```
-
-Abra `http://localhost:8787` no computador. Para entrar com um celular do mesmo Wi-Fi, abra o início pelo endereço do computador na rede, como `http://192.168.0.10:8787`, porque o QR code usa o endereço da página.
-
-Na preparação, **Guardar no celular** mostra por 15 segundos um QR code que leva o controle da Sala para o celular do Anfitrião. Se o computador falhar, ele abre a tela compartilhada em outro aparelho pelo celular, em **Controle da Sala guardado neste celular**.
 
 ```text
 cartas.md        Cartas de cada Categoria
 src/
   main.js        Ponto de entrada do npm start
-  worker.js      Ponto de entrada do servidor das Salas
+  worker.js      Ponto de entrada do servidor
   game/          Regras do jogo, sem rede nem disco
-  server/        HTTP, atualizações em tempo real e gravação
+  server/        A Sala: ações, visões, tempo e gravação
 public/
-  home/          Início das Salas
+  home/          Início: criar uma Sala ou entrar nela
   shared/        Tela compartilhada
   player/        Página do Jogador, no celular
   common/        O que as duas páginas usam
@@ -216,7 +226,8 @@ docs/            PRD e registros do planejamento
 ```
 
 - [`CONTEXT.md`](CONTEXT.md): glossário com os termos do jogo e seus nomes no código.
-- [PRD](docs/prd/imagem-e-acao-app.md): escopo, regras detalhadas e arquitetura.
+- [PRD do jogo](docs/prd/imagem-e-acao-app.md): escopo e regras detalhadas.
+- [PRD das Salas](docs/prd/salas-online.md) e [ADR 0001](docs/adr/0001-salas-na-cloudflare.md): arquitetura do servidor.
 
 ## Licença
 
