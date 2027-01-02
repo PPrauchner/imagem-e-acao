@@ -68,9 +68,16 @@
   line-height: 1.4;
 }
 
-.rename summary {
+.rename summary,
+.host-access summary {
   padding: var(--space-sm) 0;
   cursor: pointer;
+}
+
+.host-access__content {
+  display: grid;
+  gap: var(--space-md);
+  line-height: 1.4;
 }
 
 /* ==========================================================================

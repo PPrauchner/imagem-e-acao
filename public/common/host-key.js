@@ -1,5 +1,5 @@
 /** @file Keeps in this browser the key that proves who created the Room. */
-import { roomCode } from '../common/room.js';
+import { roomCode } from './room.js';
 
 const storageKey = () => `host-key:${roomCode()}`;
 
@@ -17,4 +17,9 @@ export function keepHostKey() {
 /** @returns {string | null} Null when this browser does not have the key of this Room. */
 export function loadHostKey() {
   return localStorage.getItem(storageKey());
+}
+
+/** @returns {string} The link that opens the shared screen, with the controls, in any device. */
+export function sharedScreenLink() {
+  return new URL(`/tela/${roomCode()}#${loadHostKey()}`, location.href).href;
 }

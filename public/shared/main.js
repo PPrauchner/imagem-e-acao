@@ -6,6 +6,7 @@ import { drawVictory } from '/common/victory.js';
 import { drawArrivals } from './arrivals.js';
 import { drawBoard } from './board.js';
 import { drawClaimNotice } from './claim-notice.js';
+import { drawControlReminder, listenToControlReminder } from './control-reminder.js';
 import { drawCorrectionPanel } from './correction-panel.js';
 import { drawExitControls, listenToExitControls } from './exit-controls.js';
 import { drawFreeChoice, listenToFreeChoice } from './free-choice.js';
@@ -35,6 +36,7 @@ function draw(view) {
   drawTeams(view);
   drawHostPanel(view);
   drawHostControls(view);
+  drawControlReminder(view);
   drawRemoval(view);
   drawPhysicalDice(view);
   drawFreeChoice(view);
@@ -47,6 +49,7 @@ function draw(view) {
 listenToResumeChoice();
 listenToHostPanel();
 listenToHostControls();
+listenToControlReminder();
 listenToPhysicalDice();
 listenToFreeChoice();
 listenToRematch();

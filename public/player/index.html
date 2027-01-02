@@ -8,8 +8,10 @@
     <link rel="stylesheet" href="/common/theme.css">
     <link rel="stylesheet" href="/common/teams.css">
     <link rel="stylesheet" href="/common/categories.css">
+    <link rel="stylesheet" href="/common/key-qr.css">
     <link rel="stylesheet" href="/player/player.css">
     <link rel="stylesheet" href="/player/side-picker.css">
+    <script type="module" src="/common/keep-host-key.js"></script>
     <script type="module" src="/player/main.js"></script>
   </head>
   <body>
@@ -132,6 +134,21 @@
         </form>
       </details>
 
+      <details id="host-access" class="host-access" hidden>
+        <summary>Controle da Sala guardado neste celular</summary>
+        <div class="host-access__content">
+          <p>
+            Se a Tela compartilhada fechar, abra-a em outro aparelho, com todos os controles. Não
+            mostre o código nem o link: quem tiver um deles controla a Partida.
+          </p>
+          <button id="host-access-qr" class="big-button" type="button">Mostrar QR code</button>
+          <button id="host-access-send" class="big-button" type="button">Enviar o link</button>
+          <input id="host-access-link" class="join-form__name" aria-label="Link da Tela compartilhada"
+            readonly hidden>
+          <p id="host-access-status" role="status"></p>
+        </div>
+      </details>
+
       <!-- Below every button: it comes and goes, and must not move them under a finger. -->
       <p id="screen-tip" class="screen-tip" hidden>
         Aumente o tempo de bloqueio da tela nos ajustes do celular (10 minutos ou mais).
@@ -157,6 +174,19 @@
       <p>Uma Sala é apagada depois de 6 horas sem uso. Para jogar de novo, crie outra.</p>
       <a class="room-over__link" href="/">Ir para o início</a>
     </section>
+    <dialog id="key-qr" class="key-qr" aria-labelledby="key-qr-title">
+      <form class="key-qr__content" method="dialog">
+        <h2 id="key-qr-title">Abrir a Tela compartilhada</h2>
+        <p>Leia com o aparelho que vai mostrar a Tela compartilhada.</p>
+        <div id="key-qr-picture" class="key-qr__picture" role="img"
+          aria-label="QR code do controle da Sala"></div>
+        <p class="key-qr__warning">
+          Não deixe os outros lerem: quem ler este código controla a Partida. Ele some em
+          15 segundos.
+        </p>
+        <button class="key-qr__close" type="submit">Fechar</button>
+      </form>
+    </dialog>
     <p id="connection-warning" class="connection-warning" role="status" hidden>
       Sem conexão com o jogo. Tentando de novo...
     </p>

@@ -197,6 +197,8 @@ npm run salas
 
 Abra `http://localhost:8787` no computador. Para entrar com um celular do mesmo Wi-Fi, abra o início pelo endereço do computador na rede, como `http://192.168.0.10:8787`, porque o QR code usa o endereço da página.
 
+Na preparação, **Guardar no celular** mostra por 15 segundos um QR code que leva o controle da Sala para o celular do Anfitrião. Se o computador falhar, ele abre a tela compartilhada em outro aparelho pelo celular, em **Controle da Sala guardado neste celular**.
+
 ```text
 cartas.md        Cartas de cada Categoria
 src/

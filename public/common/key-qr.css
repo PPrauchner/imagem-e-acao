@@ -1,0 +1,45 @@
+/* ==========================================================================
+   QR code with the key of the Room: takes the whole window, in the color of a
+   warning, so that nobody takes it for the one that enters the Room
+   ========================================================================== */
+.key-qr {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 3vmin;
+  border: 0;
+  background: var(--color-error);
+  color: var(--color-surface);
+  font-size: clamp(1rem, 3vmin, 2.5rem);
+  text-align: center;
+}
+
+.key-qr__content {
+  display: grid;
+  gap: 0.8em;
+  place-content: center;
+  justify-items: center;
+  min-height: 100%;
+}
+
+.key-qr__picture {
+  width: min(60vmin, 30rem);
+  aspect-ratio: 1;
+}
+
+.key-qr__warning {
+  max-width: 30em;
+  font-weight: 700;
+}
+
+.key-qr__close {
+  padding: 0.6em 1.2em;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
