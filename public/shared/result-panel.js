@@ -18,7 +18,7 @@ export function drawResultPanel(view) {
   moment = view.moment;
   const { phase, allPlay } = moment;
   const isTimeUp = phase === 'awaiting-result';
-  panel.hidden = view.resumeChoice || (phase !== 'time-running' && !isTimeUp);
+  panel.hidden = phase !== 'time-running' && !isTimeUp;
   error.textContent = '';
 
   correctButton.hidden = allPlay;

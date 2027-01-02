@@ -13,7 +13,7 @@ let moment = null;
 /** @param {import('../../src/server/view.js').View} view */
 export function drawHostControls(view) {
   moment = view.moment;
-  controls.hidden = view.resumeChoice || view.matchPhase !== 'preparation';
+  controls.hidden = view.matchPhase !== 'preparation';
   for (const button of sizeButtons) {
     button.setAttribute('aria-pressed', Number(button.dataset.boardSize) === view.boardSize);
   }

@@ -14,9 +14,10 @@ import { loadToken, saveToken } from '../public/player/identity.js';
  *
  * @param {string} path - The address of the page, after the host.
  * @returns {{opened: object[], warning: {hidden: boolean}, elements: Record<string,
- *   {hidden: boolean}>, goTo: (path: string) => void, unlock: () => void}} The connections opened
- *   so far, the warning and the other parts of the page by selector, how to open another address
- *   and how to unlock the phone.
+ *   {hidden: boolean}>, goTo: (path: string) => void, becomes: (visibility: 'visible' |
+ *   'hidden') => void, unlock: () => void}} The connections opened so far, the warning and the
+ *   other parts of the page by selector, how to open another address, how to lock and unlock the
+ *   phone, and how to do both.
  */
 function simulateBrowser(path) {
   const opened = [];
@@ -65,9 +66,16 @@ function simulateBrowser(path) {
     location.replace = goTo;
   };
   globalThis.history = { replaceState: (_state, _title, address) => goTo(address) };
+  const becomes = (visibility) => {
+    document.visibilityState = visibility;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
   goTo(path);
-  const unlock = () => document.dispatchEvent(new Event('visibilitychange'));
-  return { opened, warning, elements, goTo, unlock };
+  const unlock = () => {
+    becomes('hidden');
+    becomes('visible');
+  };
+  return { opened, warning, elements, goTo, becomes, unlock };
 }
 
 test('a page in a Room receives its views and gives signs of life', (t) => {
@@ -155,6 +163,35 @@ test('a phone that slept reconnects at once, because its countdown stopped', (t)
   opened[1].onopen();
   unlock();
   assert.equal(opened.length, 2);
+});
+
+test('the page whose connection closed reconnects, as the same Player, only when it becomes visible again', (t) => {
+  const { opened, becomes } = simulateBrowser('/sala/BCDF');
+  const views = [];
+  t.after(receiveViews('secret', (view) => views.push(view)));
+
+  becomes('hidden');
+  opened[0].close();
+  assert.equal(opened.length, 1);
+  becomes('visible');
+  assert.deepEqual(opened.map(({ readyState }) => readyState), [3, 1]);
+  assert.match(opened[1].url, /\?token=secret$/);
+
+  opened[1].onmessage({ data: '{"players":[]}' });
+  assert.deepEqual(views, [{ players: [] }]);
+});
+
+test('a connection the page closed does not come back when it becomes visible', (t) => {
+  const { opened, becomes } = simulateBrowser('/sala/BCDF');
+  // What happens on joining: the connection of the guest gives way to the Player's.
+  receiveViews(null, () => {})();
+  t.after(receiveViews('secret', () => {}));
+
+  becomes('hidden');
+  becomes('visible');
+  const open = opened.filter(({ readyState }) => readyState === 1);
+  assert.equal(open.length, 1);
+  assert.match(open[0].url, /\?token=secret$/);
 });
 
 test('a page of a Room that does not exist goes back to the start, which says so', (t) => {

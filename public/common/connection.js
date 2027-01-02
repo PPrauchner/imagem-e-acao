@@ -1,11 +1,10 @@
 /** @file Talks to the server: receives views and sends actions. Used by both pages. */
-import { openEventStream } from './event-stream.js';
 import { openRoomSocket } from './room-socket.js';
-import { apiPath, roomCode } from './room.js';
+import { apiPath } from './room.js';
 
 /** @typedef {import('../../src/server/view.js').View} View */
 
-/** Two heartbeats (`event-stream.js` and `room-socket.js`) and some slack. */
+/** Two heartbeats (`room-socket.js`) and some slack. */
 const SILENCE_LIMIT = 12_000;
 
 /** How long after a drop the page tries again. */
@@ -50,7 +49,6 @@ const dateAhead = () => Date.now() - performance.now();
  */
 export function receiveViews(token, draw) {
   const warning = document.querySelector('#connection-warning');
-  const open = roomCode() === null ? openEventStream : openRoomSocket;
   let connection;
   let silence;
   let wasInRoom = false;
@@ -66,7 +64,7 @@ export function receiveViews(token, draw) {
   const waitForNext = () => reconnectAfter(SILENCE_LIMIT);
   const connect = () => {
     dateAheadAtStart = dateAhead();
-    connection = open(token, {
+    connection = openRoomSocket(token, {
       onOpen() {
         warning.hidden = true;
         waitForNext();
@@ -137,8 +135,7 @@ export function sendPlayerAction(moment, action, token) {
 }
 
 /**
- * Sends an action from the shared screen; only works with the key of the Room or, on the server of the
- * local network, on the notebook.
+ * Sends an action from the shared screen; only works with the key of the Room.
  *
  * @param {View['moment']} moment - The one in the view the button was drawn from.
  * @param {{type: string}} action - The type and its own fields.

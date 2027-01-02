@@ -17,13 +17,11 @@ import { drawPlayerMove, listenToPlayerMove } from './player-move.js';
 import { drawRematch, listenToRematch } from './rematch.js';
 import { drawRemoval, listenToRemoval } from './removal.js';
 import { drawResultPanel, listenToResultPanel } from './result-panel.js';
-import { drawResumeChoice, listenToResumeChoice } from './resume-choice.js';
 import { drawSound, listenToSound } from './sound.js';
 import { drawTurnControlPanel, listenToTurnControlPanel } from './turn-control-panel.js';
 import { drawTurnStage } from './turn-stage.js';
 
 function draw(view) {
-  drawResumeChoice(view);
   drawClaimNotice(view);
   drawVictory(view);
   drawRematch(view);
@@ -46,7 +44,6 @@ function draw(view) {
   drawExitControls(view);
 }
 
-listenToResumeChoice();
 listenToHostPanel();
 listenToHostControls();
 listenToControlReminder();

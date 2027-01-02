@@ -13,9 +13,5 @@ export async function sendFromHost(moment, action, error) {
   const answer = await sendHostAction(moment, action, loadHostKey());
   // Stale: the game had already moved on, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;
-  error.textContent =
-    answer.message ??
-    (answer.reason === 'forbidden'
-      ? 'Os controles só funcionam no notebook, na página que o jogo abriu.'
-      : 'Não deu certo. Tente de novo.');
+  error.textContent = answer.message ?? 'Não deu certo. Tente de novo.';
 }

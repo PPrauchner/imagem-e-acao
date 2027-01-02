@@ -17,14 +17,6 @@
   <body>
     <main class="screen">
       <h1>Imagem &amp; Ação</h1>
-      <p id="notice" class="notice" role="status" hidden></p>
-
-      <section id="resume-choice" class="resume-choice" hidden>
-        <h2>Há uma Partida salva</h2>
-        <button id="resume-button" class="host-button" type="button">Continuar</button>
-        <button id="discard-button" class="host-button" type="button">Começar do zero</button>
-        <p id="resume-error" class="host-controls__error" role="alert"></p>
-      </section>
 
       <section id="victory" class="victory" aria-live="polite" hidden>
         <h2 id="winner-name"></h2>
@@ -95,24 +87,17 @@
         <summary>QR code e controles do Anfitrião</summary>
         <div class="host-panel__content">
           <div class="host-panel__entry">
-            <div id="invitation" class="invitation" hidden>
+            <div class="invitation">
               <img id="qr-code" class="invitation__qr-code" alt="QR code para entrar no jogo">
               <div class="invitation__text">
-                <p id="how-to-enter">No celular, no mesmo Wi-Fi, leia o QR code ou abra:</p>
+                <p>No celular, leia o QR code ou abra:</p>
                 <p id="player-link" class="invitation__link"></p>
-                <p id="code-field" hidden>
+                <p>
                   Código da Sala: <strong id="room-code" class="invitation__code"></strong>
                 </p>
                 <p id="room-expiry" hidden></p>
-                <label id="address-field" hidden>
-                  Se não abrir, troque o endereço:
-                  <select id="address-choice"></select>
-                </label>
               </div>
             </div>
-            <p id="no-network" role="status" hidden>
-              Sem rede. Conecte o notebook ao Wi-Fi e abra este painel de novo.
-            </p>
             <section id="control-reminder" class="control-reminder" hidden>
               <p>
                 <strong>Anfitrião:</strong> guarde o controle no seu celular, para não perder a Partida

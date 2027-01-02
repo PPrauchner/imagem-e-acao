@@ -10,7 +10,7 @@ let moment = null;
 /** @param {import('../../src/server/view.js').View} view */
 export function drawRematch(view) {
   moment = view.moment;
-  section.hidden = view.resumeChoice || view.matchPhase !== 'finished';
+  section.hidden = view.matchPhase !== 'finished';
   error.textContent = '';
 }
 

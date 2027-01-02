@@ -25,7 +25,7 @@ panel.addEventListener('toggle', () => {
 export function drawExitControls(view) {
   moment = view.moment;
   error.textContent = '';
-  panel.hidden = view.resumeChoice;
+  panel.hidden = false;
   endButton.hidden = view.matchPhase !== 'in-progress';
   // The game goes on during the question, which only loses its sense with the Match.
   if (view.matchPhase !== matchPhase) panel.open = false;
