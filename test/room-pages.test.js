@@ -115,6 +115,95 @@ test('a page whose connection drops warns and connects again', (t) => {
   assert.equal(opened.length, 3);
 });
 
+/** Lets the page hear an answer that is ready. */
+const settle = async () => {
+  for (let turn = 0; turn < 10; turn++) await new Promise(setImmediate);
+};
+
+test('a page without connection says why, and comes back by itself when the reason passes', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const limit = 'O limite gratuito de hoje acabou. O jogo volta às 21h.';
+  for (const [answer, text, delay] of [
+    [async () => new Response('Error 1027', { status: 429 }), limit, 30_000],
+    [
+      async () => Response.json({ accepted: false, reason: 'daily-limit' }, { status: 503 }),
+      limit,
+      30_000,
+    ],
+    [
+      async () => Promise.reject(new TypeError('Failed to fetch')),
+      'Sem internet. Confira a conexão deste aparelho.',
+      3_000,
+    ],
+    [
+      async () => Response.json({ player: false, host: false }),
+      'Sem conexão com o jogo. Tentando de novo...',
+      3_000,
+    ],
+  ]) {
+    const { opened, warning } = simulateBrowser('/tela/BCDF');
+    t.mock.method(globalThis, 'fetch', answer);
+    const disconnect = receiveViews(null, () => {});
+    // It never opened: this is all the browser tells.
+    opened[0].onclose({ code: 1006 });
+    await settle();
+    assert.deepEqual([warning.hidden, warning.textContent], [false, text]);
+
+    t.mock.timers.tick(delay - 1);
+    assert.equal(opened.length, 1, text);
+    t.mock.timers.tick(1);
+    assert.equal(opened.length, 2, text);
+    // The warning stays as it is during the try.
+    assert.deepEqual([warning.hidden, warning.textContent], [false, text]);
+    opened[1].onopen();
+    assert.equal(warning.hidden, true);
+    disconnect();
+  }
+});
+
+test('a page that finds out why too late keeps what it already knows', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, warning } = simulateBrowser('/sala/BCDF');
+  let answer;
+  t.mock.method(globalThis, 'fetch', () => new Promise((resolve) => {
+    answer = resolve;
+  }));
+  t.after(receiveViews(null, () => {}));
+  opened[0].onclose({ code: 1006 });
+  t.mock.timers.tick(3_000);
+  opened[1].onopen();
+  answer(new Response('', { status: 429 }));
+  await settle();
+  assert.equal(warning.hidden, true);
+  t.mock.timers.tick(5_000);
+  opened[1].onmessage({ data: 'pong' });
+  t.mock.timers.tick(11_000);
+  assert.equal(opened.length, 2);
+});
+
+test('a page of a blocked network shows until when, and goes on trying', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, warning } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  const reason = 'Muitos códigos errados nesta rede. Tente de novo em 7 minutos.';
+  opened[0].onopen();
+  opened[0].onclose({ code: 4429, reason });
+  assert.deepEqual([warning.hidden, warning.textContent], [false, reason]);
+  assert.equal(location.pathname, '/sala/BCDF');
+
+  t.mock.timers.tick(30_000);
+  assert.equal(opened.length, 2);
+  opened[1].onopen();
+  assert.equal(warning.hidden, true);
+});
+
+test('the browser with the key tells the Room whose it is when it connects', (t) => {
+  const { opened } = simulateBrowser('/tela/BCDF#the-key');
+  keepHostKey();
+  t.after(receiveViews(null, () => {}));
+  assert.equal(opened[0].url, 'wss://jogo.test/api/rooms/BCDF/connection?hostKey=the-key');
+});
+
 test('an unlocked phone checks the connection, and keeps the one that answers', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const { opened, warning, unlock } = simulateBrowser('/sala/BCDF');
@@ -343,7 +432,7 @@ test('when the QR code with the key cannot be shown, the page says why', async (
   mock.mockImplementation(async () => {
     throw new TypeError('offline');
   });
-  assert.equal(await keyQr.show(), 'Sem conexão com o jogo. Confira a rede.');
+  assert.equal(await keyQr.show(), 'Sem internet. Confira a conexão deste aparelho.');
   assert.equal(dialog.open, false);
 });
 
@@ -368,8 +457,7 @@ test('the start offers the open Rooms of this browser and forgets the others', a
   let sent = {};
   t.mock.method(globalThis, 'fetch', async (path, { headers }) => {
     sent[path] = headers;
-    if (path.includes('KMNP')) return Response.json({ accepted: false }, { status: 404 });
-    // The place in GHJK went to another phone.
+    // The place in GHJK went to another phone, and KMNP is over.
     return Response.json({ player: path.includes('BCDF'), host: path.includes('GHJK') });
   });
 

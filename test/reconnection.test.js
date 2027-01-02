@@ -77,6 +77,7 @@ function openPage(t, origin, code, token) {
     visibilityState: 'visible',
     querySelector: () => warning,
   });
+  globalThis.localStorage = { getItem: () => null };
   globalThis.location = new URL(`/sala/${code}`, origin);
 
   let drawn = null;

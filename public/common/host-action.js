@@ -10,6 +10,8 @@ import { loadHostKey } from './host-key.js';
  * @returns {Promise<void>}
  */
 export async function sendFromHost(moment, action, error) {
+  // So that the same warning, for another tap, is seen as new.
+  error.textContent = '';
   const answer = await sendHostAction(moment, action, loadHostKey());
   // Stale: the game had already moved on, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;

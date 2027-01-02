@@ -1,4 +1,5 @@
 /** @file Finds the Rooms this browser can go back to. */
+import { askGame } from '../common/outage.js';
 import { forgetRoom, listSavedRooms } from '../common/saved-rooms.js';
 
 /**
@@ -28,14 +29,9 @@ async function askRoom({ code, token, hostKey }) {
     ...(token && { 'x-player-token': token }),
     ...(hostKey && { 'x-host-key': hostKey }),
   };
-  try {
-    const response = await fetch(`/api/rooms/${code}/identity`, { headers, cache: 'no-store' });
-    if (response.status === 404) return { code, player: false, host: false };
-    if (!response.ok) throw new Error(`status ${response.status}`);
-    const { player, host } = await response.json();
-    return { code, player, host };
-  } catch {
-    // Without an answer, the Room may well be open.
-    return { code, player: token !== null, host: hostKey !== null };
-  }
+  const options = { headers, cache: 'no-store' };
+  const { value, failure } = await askGame(`/api/rooms/${code}/identity`, options);
+  // Without an answer, the Room may well be open.
+  if (failure) return { code, player: token !== null, host: hostKey !== null };
+  return { code, player: value.player, host: value.host };
 }

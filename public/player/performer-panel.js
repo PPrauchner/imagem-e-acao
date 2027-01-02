@@ -113,6 +113,7 @@ function setPresent(element, isPresent) {
 }
 
 async function send(type, fields) {
+  error.textContent = '';
   const answer = await sendPlayerAction(moment, { type, ...fields }, loadToken());
   // Stale: the game had already moved on, and the new view shows it.
   if (answer.accepted || answer.reason === 'stale') return;

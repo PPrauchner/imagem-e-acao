@@ -41,6 +41,7 @@ export function listenToSidePicker() {
     });
   }
   confirmButton.addEventListener('click', async () => {
+    error.textContent = '';
     const answer = await sendPlayerAction(moment, { type: roll, side: pickedSide }, loadToken());
     // Stale: someone else in the Team confirmed first, and the new view shows it.
     if (answer.accepted || answer.reason === 'stale') return;

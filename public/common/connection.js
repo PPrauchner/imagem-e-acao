@@ -1,4 +1,5 @@
 /** @file Talks to the server: receives views and sends actions. Used by both pages. */
+import { askGame, findOutage } from './outage.js';
 import { openRoomSocket } from './room-socket.js';
 import { apiPath } from './room.js';
 
@@ -9,6 +10,12 @@ const SILENCE_LIMIT = 12_000;
 
 /** How long after a drop the page tries again. */
 const RETRY_DELAY = 3_000;
+
+/** The same when only time solves it: each try spends the daily limit, which may be over. */
+const LONG_RETRY_DELAY = 30_000;
+
+/** Until the page finds out more. */
+const DROPPED = 'Sem conexão com o jogo. Tentando de novo...';
 
 /** How long an unlocked phone waits for the answer that shows the connection is alive. */
 const CHECK_LIMIT = 3_000;
@@ -28,9 +35,11 @@ const dateAhead = () => Date.now() - performance.now();
  *   onView: (view: View) => void,
  *   onSign: () => void,
  *   onMissing: (code: string) => void,
+ *   onBlocked: (message: string) => void,
  * }) => {close: () => void, check: () => boolean}} OpenConnection `onSign` is a sign of life
- *   without news and `onMissing` says that the Room does not exist. `close` is for good, and
- *   `check` asks for a sign of life, or returns false when only a new connection can tell.
+ *   without news, `onMissing` says that the Room does not exist and `onBlocked` that this network
+ *   tried too many wrong codes. `close` is for good, and `check` asks for a sign of life, or
+ *   returns false when only a new connection can tell.
  */
 
 /**
@@ -39,6 +48,8 @@ const dateAhead = () => Date.now() - performance.now();
  * because a locked phone may be left with a dead one. If the phone slept, it does not even ask:
  * the countdown (`clock.js`) may have stopped, and only a new view puts it right. At each new
  * connection, the server sends the complete state.
+ *
+ * Until it is back, a warning says why: the daily limit, the internet or the limit of the network.
  *
  * In a Room that does not exist, goes back to the start, which says so and asks for the code. If
  * the page had already received a view of it, the Room is over, and the page says so.
@@ -53,25 +64,41 @@ export function receiveViews(token, draw) {
   let silence;
   let wasInRoom = false;
   let dateAheadAtStart;
+  /** Changes when what the page is finding out about a failure is no longer of use. */
+  let failures = 0;
 
   const reconnectAfter = (delay) => {
     clearTimeout(silence);
     silence = setTimeout(() => {
-      warning.hidden = false;
+      explainFailure();
       reconnect();
     }, delay);
   };
   const waitForNext = () => reconnectAfter(SILENCE_LIMIT);
+  const warn = (text) => {
+    warning.textContent = text;
+    warning.hidden = false;
+  };
+  const explainFailure = async () => {
+    if (warning.hidden) warn(DROPPED);
+    const failure = ++failures;
+    const outage = await findOutage();
+    if (failure !== failures) return;
+    const isKnown = outage && outage.reason !== 'no-answer';
+    warn(isKnown ? outage.message : DROPPED);
+    if (outage?.reason === 'daily-limit') reconnectAfter(LONG_RETRY_DELAY);
+  };
   const connect = () => {
     dateAheadAtStart = dateAhead();
     connection = openRoomSocket(token, {
       onOpen() {
+        failures++;
         warning.hidden = true;
         waitForNext();
       },
       onDrop() {
-        warning.hidden = false;
         reconnectAfter(RETRY_DELAY);
+        explainFailure();
       },
       onView(view) {
         waitForNext();
@@ -83,6 +110,10 @@ export function receiveViews(token, draw) {
         close();
         if (wasInRoom) showRoomOver();
         else location.replace(`/?inexistente=${code}`);
+      },
+      onBlocked(message) {
+        warn(message);
+        reconnectAfter(LONG_RETRY_DELAY);
       },
     });
     waitForNext();
@@ -100,6 +131,7 @@ export function receiveViews(token, draw) {
   const close = () => {
     document.removeEventListener('visibilitychange', checkWhenVisible);
     clearTimeout(silence);
+    failures++;
     connection.close();
   };
 
@@ -117,7 +149,8 @@ function showRoomOver() {
 /**
  * @typedef {Object} Answer
  * @property {boolean} accepted
- * @property {'stale' | 'forbidden' | 'invalid' | 'name-in-use' | 'no-room' | 'offline'} [reason]
+ * @property {'stale' | 'forbidden' | 'invalid' | 'name-in-use' | 'no-room' | 'limited'
+ *   | 'daily-limit' | 'offline' | 'no-answer'} [reason]
  * @property {string} [message] - Text to show to the person.
  * @property {string} [token] - Sent once, when a Player joins.
  */
@@ -148,15 +181,10 @@ export function sendHostAction(moment, action, hostKey) {
 }
 
 async function post(path, body, headers) {
-  try {
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify(body),
-    });
-    return await response.json();
-  } catch {
-    const message = 'Sem conexão com o jogo. Confira a rede.';
-    return { accepted: false, reason: 'offline', message };
-  }
+  const { value, failure } = await askGame(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+  return value ?? failure;
 }

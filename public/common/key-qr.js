@@ -1,5 +1,6 @@
 /** @file The QR code that carries the key of the Room: shown only when asked, for a while. */
 import { loadHostKey } from './host-key.js';
+import { askGame } from './outage.js';
 import { apiPath } from './room.js';
 
 /** Enough to point a camera; the text of both pages says it too. */
@@ -21,14 +22,13 @@ export function createKeyQr(dialog, picture, resource) {
 
   return {
     async show() {
-      try {
-        const headers = { 'x-host-key': loadHostKey() };
-        const response = await fetch(apiPath(`/host/${resource}`), { headers });
-        if (!response.ok) return (await response.json()).message;
-        picture.innerHTML = await response.text();
-      } catch {
-        return 'Sem conexão com o jogo. Confira a rede.';
-      }
+      const { value: svg, failure } = await askGame(
+        apiPath(`/host/${resource}`),
+        { headers: { 'x-host-key': loadHostKey() } },
+        (response) => response.text(),
+      );
+      if (failure) return failure.message;
+      picture.innerHTML = svg;
       dialog.showModal();
       timer = setTimeout(() => dialog.close(), SHOWN_FOR);
       return null;
