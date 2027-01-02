@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Makes the browser refuse anything from the internet, as in the game. -->
+    <meta http-equiv="content-security-policy" content="default-src 'self' file: 'unsafe-inline'">
+    <title>Protótipo: Preparação</title>
+    <link rel="stylesheet" href="../identidade-visual/base.css">
+    <link rel="stylesheet" href="../identidade-visual/variant-b.css">
+    <link rel="stylesheet" href="../identidade-visual/themes.css">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body data-variant="b">
+    <main id="page"></main>
+    <nav class="switcher" aria-label="Variações e estados do protótipo">
+      <div id="layouts" class="switcher__sections"></div>
+      <div id="states" class="switcher__sections"></div>
+      <button id="arrive" type="button">+1 Jogador</button>
+    </nav>
+    <!-- Not modules: browsers do not load modules straight from the disk. -->
+    <script src="data.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
