@@ -14,9 +14,9 @@ body[data-theme="brinquedo"] {
 }
 
 body[data-theme="cartaz"] {
-  --background: #ffde1f; --surface: #ffffff; --ink: #141414; --primary: #141414; --on-primary: #ffffff;
+  --background: #f4ecdd; --surface: #ffffff; --ink: #141414; --primary: #141414; --on-primary: #ffffff;
   --secondary: #ffffff; --error: #b00020; --focus: #0057ff; --dark: #141414;
-  --pressed: #ff7ab8; --on-pressed: #141414; --muted: #5c5000; --disabled: #ead06a; --disabled-ink: #5c5000;
+  --pressed: #ff7ab8; --on-pressed: #141414; --muted: #6b6252; --disabled: #ddd3c0; --disabled-ink: #5f574a;
   --error-line: #b00020; --paper: #ffffff; --spot: #ffffff; --beam: #ffffff80; --curtain: #ff7ab8;
   --bar: #ffffff; --panel: #ffffff;
 }

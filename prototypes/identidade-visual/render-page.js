@@ -60,7 +60,7 @@ const shared = ({ spaces }) => ({
   teams: LOOKS.b.teams, board: LOOKS.b.board, stage: LOOKS.b.stage,
 });
 LOOKS.brinquedo = { ...LOOKS.a, ...shared(LOOKS.a) };
-LOOKS.cartaz = { ...LOOKS.c, ...shared(LOOKS.c) };
+LOOKS.cartaz = { ...LOOKS.c, ...shared(LOOKS.c), scenery: { ...LOOKS.c.scenery, ground: '#f4ecdd', sky: '#f4ecdd' } };
 
 const loader = new GLTFLoader();
 const loadModel = (model) => loader.loadAsync(`models/${model}.glb`);
@@ -105,7 +105,7 @@ async function drawScenes(variant, look) {
   const sun = scene.children[1];
   // Right after the two lights and the floor come the Spaces.
   scene.children.slice(3, 3 + track.length).forEach((space, position) => paintSpace(space, position, look.spaces));
-  look.dress?.(scene, sun);
+  look.dress?.(scene, sun, look.scenery);
 
   const camera = new PerspectiveCamera(36, WIDE[0] / WIDE[1], 0.1, 120);
   aim(camera, look.board);
@@ -220,10 +220,10 @@ function spot(from, to, angle, intensity) {
 }
 
 /** Print on paper: the scenery in flat inks and the shadow in solid black. */
-function dressPoster(scene, sun) {
+function dressPoster(scene, sun, { ground }) {
   const inks = ['#ff7ab8', '#2fd07a', '#58a8ff', '#ff8f2b'].map((color) => new MeshToonMaterial({ color }));
   const floor = scene.children[2];
-  floor.material = new MeshBasicMaterial({ color: new Color('#ffde1f') });
+  floor.material = new MeshBasicMaterial({ color: new Color(ground) });
   floor.receiveShadow = false;
   const shadow = new Mesh(floor.geometry, new ShadowMaterial({ color: '#141414', opacity: 0.9 }));
   shadow.rotation.x = -Math.PI / 2;
