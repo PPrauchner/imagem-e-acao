@@ -92,6 +92,18 @@ export class Room extends DurableObject {
   }
 
   /**
+   * @param {string | null} token - The one the browser sent.
+   * @param {string | null} hostKey - The one the browser sent.
+   * @returns {{player: boolean, host: boolean} | null} What who sent them is in this Room; null
+   *   when it does not exist.
+   */
+  identify(token, hostKey) {
+    const state = this.#findState();
+    if (!state) return null;
+    return { player: findPlayerId(state, token) !== null, host: this.#isHostKey(hostKey) };
+  }
+
+  /**
    * @param {Record<string, unknown>} action - As the phone sent it.
    * @param {string | null} token - The one the phone sent.
    * @returns {ActionAnswer} With a new `token` when the phone joins or says "Sou eu".
@@ -141,7 +153,7 @@ export class Room extends DurableObject {
    */
   #refuseKey(state, hostKey) {
     if (!state) return refuseAction();
-    if (hostKey === this.ctx.storage.kv.get('hostKey')) return null;
+    if (this.#isHostKey(hostKey)) return null;
     const message = 'Só quem criou a Sala controla o jogo.';
     return { status: 403, body: { accepted: false, reason: 'forbidden', message } };
   }
@@ -166,6 +178,10 @@ export class Room extends DurableObject {
     const { kv } = this.ctx.storage;
     if (kv.get('expiresAt') <= Date.now()) this.#erase();
     return kv.get('state');
+  }
+
+  #isHostKey(hostKey) {
+    return hostKey === this.ctx.storage.kv.get('hostKey');
   }
 
   /**

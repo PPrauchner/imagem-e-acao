@@ -42,6 +42,15 @@ export async function startRooms(entrypoint = TEST_WORKER, { idleLimit } = {}) {
     /** Sends an action the way the shared screen does. */
     actAsHost: (code, action, hostKey) =>
       post(`${origin}/api/rooms/${code}/host/actions`, action, hostKey && { 'x-host-key': hostKey }),
+    /** Asks what this browser still is in the Room, the way the home page does. */
+    identify: async (code, { token, hostKey } = {}) => {
+      const headers = {
+        ...(token && { 'x-player-token': token }),
+        ...(hostKey && { 'x-host-key': hostKey }),
+      };
+      const response = await fetch(`${origin}/api/rooms/${code}/identity`, { headers });
+      return { status: response.status, body: await response.json() };
+    },
     /** Makes the time of every Turn of the Room last this many milliseconds. */
     setTurnDuration: (code, duration) =>
       fetch(`${origin}/test/rooms/${code}/turn-duration`, {

@@ -22,6 +22,7 @@ const ROOM_ROUTE = /^(\w+) \/api\/rooms\/([^/]+)\/(.+)$/;
 /** Handlers by method and what comes after the code; all take (request, room, code). */
 const ROOM_ROUTES = new Map([
   ['GET connection', handleConnection],
+  ['GET identity', handleIdentity],
   ['GET qr.svg', handleQrCode],
   ['POST actions', handlePlayerAction],
   ['POST host/actions', handleHostAction],
@@ -69,6 +70,17 @@ function handleConnection(request, room) {
     return new Response('Esperava um WebSocket', { status: 426 });
   }
   return room ? room.fetch(request) : refuseConnection();
+}
+
+/**
+ * `GET /api/rooms/:code/identity`: `{player, host}`, whether the token is of a Player of the
+ * Room and whether the key is its own. This is how the home page knows where to go back to.
+ */
+async function handleIdentity({ headers }, room) {
+  const identity = await room?.identify(headers.get(TOKEN_HEADER), headers.get(HOST_KEY_HEADER));
+  if (identity) return Response.json(identity);
+  const { status, body } = refuseAction();
+  return Response.json(body, { status });
 }
 
 /**

@@ -119,6 +119,30 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await connect(t, rooms, code, second).next()).me.name, 'Ana');
   });
 
+  test('a browser is told what it still is in a Room', async () => {
+    const { code, hostKey } = await rooms.createRoom();
+    const { token } = (await rooms.act(code, joinAs('Ana'))).body;
+    const other = await rooms.createRoom();
+
+    for (const [sent, player, host] of [
+      [{ token, hostKey }, true, true],
+      [{ token }, true, false],
+      [{ hostKey }, false, true],
+      [{ token: hostKey, hostKey: other.hostKey }, false, false],
+      [{}, false, false],
+    ]) {
+      assert.deepEqual(await rooms.identify(code, sent), { status: 200, body: { player, host } });
+    }
+
+    // After "Sou eu" in another phone, this one is nobody.
+    await rooms.act(code, { type: 'claim', ...PREPARATION, name: 'Ana' });
+    assert.equal((await rooms.identify(code, { token })).body.player, false);
+
+    for (const missing of ['BBBB', 'AAAA', '%20']) {
+      assert.equal((await rooms.identify(missing, { token, hostKey })).status, 404, missing);
+    }
+  });
+
   test('neither the key nor a token is in any view', async (t) => {
     const { code, hostKey } = await rooms.createRoom();
     assert.ok(hostKey.length >= 32);
