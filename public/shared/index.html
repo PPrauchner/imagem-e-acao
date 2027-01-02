@@ -101,6 +101,7 @@
               <p id="code-field" hidden>
                 Código da Sala: <strong id="room-code" class="invitation__code"></strong>
               </p>
+              <p id="room-expiry" hidden></p>
               <label id="address-field" hidden>
                 Se não abrir, troque o endereço:
                 <select id="address-choice"></select>
@@ -217,6 +218,11 @@
         <p id="exit-error" class="host-controls__error" role="alert"></p>
       </details>
     </main>
+    <section id="room-over" class="room-over" role="alert" hidden>
+      <h1>Esta Sala acabou</h1>
+      <p>Uma Sala é apagada depois de 6 horas sem uso. Para jogar de novo, crie outra.</p>
+      <a class="room-over__link" href="/">Ir para o início</a>
+    </section>
     <p id="claim-notice" class="claim-notice" role="status" hidden></p>
     <p id="connection-warning" class="connection-warning" role="status" hidden>
       Sem conexão com o jogo. Tentando de novo...

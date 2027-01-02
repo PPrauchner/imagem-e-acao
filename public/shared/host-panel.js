@@ -1,6 +1,7 @@
 /** @file The Host's collapsible panel: link and QR code for the phones, around the controls. */
 import { apiPath, roomCode } from '/common/room.js';
 import { chooseLink } from './address-choice.js';
+import { drawRoomExpiry } from './room-expiry.js';
 
 /** The Host's last choice, kept in the browser. */
 const CHOSEN_URL_KEY = 'chosenAddress';
@@ -13,6 +14,7 @@ const qrCode = document.querySelector('#qr-code');
 const playerLink = document.querySelector('#player-link');
 const codeField = document.querySelector('#code-field');
 const roomCodeText = document.querySelector('#room-code');
+const roomExpiry = document.querySelector('#room-expiry');
 const addressField = document.querySelector('#address-field');
 const addressChoice = document.querySelector('#address-choice');
 
@@ -26,6 +28,7 @@ let isPreparation = null;
  * @param {import('../../src/server/view.js').View} view
  */
 export function drawHostPanel(view) {
+  drawRoomExpiry(roomExpiry, view);
   const wasPreparation = isPreparation;
   isPreparation = view.matchPhase === 'preparation';
   if (isPreparation !== wasPreparation) panel.open = isPreparation;

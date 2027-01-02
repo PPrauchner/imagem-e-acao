@@ -37,6 +37,7 @@ if (missingCode !== null) {
   codeInput.value = missingCode;
   enterError.textContent =
     `Não existe Sala com o código ${missingCode}. ` +
-    'Confira as letras na Tela compartilhada e tente de novo.';
+    'Confira as letras na Tela compartilhada. Se estiverem certas, a Sala acabou: ela é apagada ' +
+    'depois de 6 horas sem uso. Crie outra para jogar de novo.';
   codeInput.select();
 }

@@ -30,7 +30,8 @@ const RETRY_DELAY = 3_000;
  * locked phone may be left with a dead connection. In every case, the server then sends the
  * complete state again.
  *
- * In a Room that does not exist, goes back to the start, which says so and asks for the code.
+ * In a Room that does not exist, goes back to the start, which says so and asks for the code. If
+ * the page had already received a view of it, the Room is over, and the page says so.
  *
  * @param {string | null} token - The Player's token, or null for who is not a Player.
  * @param {(view: View) => void} draw
@@ -41,6 +42,7 @@ export function receiveViews(token, draw) {
   const open = roomCode() === null ? openEventStream : openRoomSocket;
   let closeConnection;
   let silence;
+  let wasInRoom = false;
 
   const reconnectAfter = (delay) => {
     clearTimeout(silence);
@@ -62,12 +64,14 @@ export function receiveViews(token, draw) {
       },
       onView(view) {
         waitForNext();
+        wasInRoom = true;
         draw(view);
       },
       onSign: waitForNext,
       onMissing(code) {
         close();
-        location.replace(`/?inexistente=${code}`);
+        if (wasInRoom) showRoomOver();
+        else location.replace(`/?inexistente=${code}`);
       },
     });
     waitForNext();
@@ -88,6 +92,12 @@ export function receiveViews(token, draw) {
   connect();
   document.addEventListener('visibilitychange', reconnectWhenVisible);
   return close;
+}
+
+function showRoomOver() {
+  document.querySelector('#connection-warning').hidden = true;
+  document.querySelector('main').hidden = true;
+  document.querySelector('#room-over').hidden = false;
 }
 
 /**

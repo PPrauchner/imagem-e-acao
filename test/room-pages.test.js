@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { receiveViews, sendHostAction, sendPlayerAction } from '../public/common/connection.js';
+import { drawRoomExpiry } from '../public/shared/room-expiry.js';
 import { keepHostKey, loadHostKey } from '../public/shared/host-key.js';
 import { loadToken, saveToken } from '../public/player/identity.js';
 
@@ -10,8 +11,9 @@ import { loadToken, saveToken } from '../public/player/identity.js';
  * Puts in place what the browser offers a page.
  *
  * @param {string} path - The address of the page, after the host.
- * @returns {{opened: object[], warning: {hidden: boolean}, goTo: (path: string) => void}} The
- *   connections opened so far, the warning of the page and how to open another address.
+ * @returns {{opened: object[], warning: {hidden: boolean}, elements: Record<string,
+ *   {hidden: boolean}>, goTo: (path: string) => void}} The connections opened so far, the warning
+ *   and the other parts of the page by selector, and how to open another address.
  */
 function simulateBrowser(path) {
   const opened = [];
@@ -33,10 +35,15 @@ function simulateBrowser(path) {
       this.readyState = 3;
     }
   };
-  const warning = { hidden: true };
+  const elements = {
+    '#connection-warning': { hidden: true },
+    '#room-over': { hidden: true },
+    main: { hidden: false },
+  };
+  const warning = elements['#connection-warning'];
   globalThis.document = Object.assign(new EventTarget(), {
     visibilityState: 'visible',
-    querySelector: () => warning,
+    querySelector: (selector) => elements[selector],
   });
   const stored = new Map();
   globalThis.localStorage = {
@@ -49,7 +56,7 @@ function simulateBrowser(path) {
   };
   globalThis.history = { replaceState: (_state, _title, address) => goTo(address) };
   goTo(path);
-  return { opened, warning, goTo };
+  return { opened, warning, elements, goTo };
 }
 
 test('a page in a Room receives its views and gives signs of life', (t) => {
@@ -97,6 +104,43 @@ test('a page of a Room that does not exist goes back to the start, which says so
   assert.equal(location.pathname + location.search, '/?inexistente=AAAA');
   t.mock.timers.tick(60_000);
   assert.equal(opened.length, 1);
+});
+
+test('an open page whose Room is over says so and stops connecting', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  // The second one was locked at the end, and only hears about it when it connects again.
+  for (const isLocked of [false, true]) {
+    const { opened, warning, elements } = simulateBrowser('/sala/BCDF');
+    t.after(receiveViews('secret', () => {}));
+    opened[0].onopen();
+    opened[0].onmessage({ data: '{"players":[]}' });
+    if (isLocked) {
+      opened[0].onclose({ code: 1006 });
+      t.mock.timers.tick(3_000);
+    }
+    opened.at(-1).onclose({ code: 4404 });
+    assert.equal(location.pathname, '/sala/BCDF');
+    assert.equal(elements['#room-over'].hidden, false);
+    assert.equal(elements.main.hidden, true);
+    assert.equal(warning.hidden, true);
+
+    const attempts = opened.length;
+    t.mock.timers.tick(60_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(opened.length, attempts);
+  }
+});
+
+test('the shared screen tells the Host when the Room is erased, by the clock of the device', (t) => {
+  t.mock.method(Date, 'now', () => new Date(2027, 0, 1, 20, 5).getTime());
+  const element = { hidden: true, textContent: '' };
+  drawRoomExpiry(element, { expiresIn: 6 * 60 * 60 * 1000 });
+  assert.equal(element.hidden, false);
+  assert.equal(element.textContent, 'Sem uso, a Sala será apagada às 02:05.');
+
+  // The server of the local network erases nothing.
+  drawRoomExpiry(element, { expiresIn: null });
+  assert.equal(element.hidden, true);
 });
 
 test('the key leaves the address bar as soon as it is kept, and goes with the actions', async (t) => {
