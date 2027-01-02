@@ -3,6 +3,7 @@
  * connected. Each test uses Rooms of its own.
  */
 import assert from 'node:assert/strict';
+import { get } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -10,6 +11,9 @@ import { qrSvg } from '../src/qrcode.js';
 import { connect, startRooms } from './support/rooms.js';
 
 const PREPARATION = { turn: 0, phase: 'preparation', allPlay: false };
+
+/** The one of the notebook, as `npm start` would tell it. */
+const LAN_ADDRESS = '192.168.0.10';
 
 /** Above the time the local runtime waits before hibernating an idle Room. */
 const IDLE_TIME = 15_000;
@@ -20,10 +24,20 @@ const joinAs = (name) => ({ type: 'join', ...PREPARATION, name });
 let rooms;
 
 before(async () => {
-  rooms = await startRooms();
+  rooms = await startRooms({ lanAddress: LAN_ADDRESS });
 });
 
 after(() => rooms?.close());
+
+/** Requests a path by another address of the same computer, which `fetch` does not let us set. */
+function getAs(host, path) {
+  return new Promise((resolve, reject) => {
+    get(rooms.origin + path, { headers: { host } }, async (response) => {
+      const text = (await response.toArray()).join('');
+      resolve({ type: response.headers['content-type'], text });
+    }).on('error', reject);
+  });
+}
 
 describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
   test('whoever joins a Room appears on the shared screen and on the other phones', async (t) => {
@@ -190,11 +204,23 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await sharedScreen.next()).me, null);
   });
 
-  test('the QR code leads to the page of the Player in this Room', async () => {
+  test('link and QR code lead to this Room, by the network address when opened on the notebook', async () => {
     const { code } = await rooms.createRoom();
-    const response = await fetch(`${rooms.origin}/api/rooms/${code}/qr.svg`);
-    assert.equal(response.headers.get('content-type'), 'image/svg+xml');
-    assert.equal(await response.text(), qrSvg(`${rooms.origin}/sala/${code}`));
+    const { port } = new URL(rooms.origin);
+    for (const [openedAt, reachedAt] of [
+      ['localhost', LAN_ADDRESS],
+      ['127.0.0.1', LAN_ADDRESS],
+      // Already an address the phones may reach.
+      ['10.0.0.5', '10.0.0.5'],
+    ]) {
+      const host = `${openedAt}:${port}`;
+      const link = `http://${reachedAt}:${port}/sala/${code}`;
+      const answer = await getAs(host, `/api/rooms/${code}/link`);
+      assert.deepEqual(JSON.parse(answer.text), { link });
+      const qrCode = await getAs(host, `/api/rooms/${code}/qr.svg`);
+      assert.equal(qrCode.type, 'image/svg+xml');
+      assert.equal(qrCode.text, qrSvg(link));
+    }
   });
 
   test('the QR codes with the key are only given to who already has it', async () => {
@@ -216,7 +242,9 @@ describe('the Rooms', { concurrency: true, timeout: 60_000 }, () => {
       const response = await ask(code, hostKey);
       assert.equal(response.headers.get('content-type'), 'image/svg+xml');
       assert.equal(response.headers.get('cache-control'), 'no-store');
-      assert.equal(await response.text(), qrSvg(`${rooms.origin}/${page}/${code}#${hostKey}`));
+      // The test asks at 127.0.0.1, which would lead the other device to itself.
+      const origin = rooms.origin.replace('127.0.0.1', LAN_ADDRESS);
+      assert.equal(await response.text(), qrSvg(`${origin}/${page}/${code}#${hostKey}`));
     }
   });
 

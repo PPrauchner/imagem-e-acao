@@ -571,7 +571,9 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
 });
 
 test('the Worker that is published deals the Cards of cartas.md', { timeout: 60_000 }, async (t) => {
-  const published = await startRooms(join(import.meta.dirname, '..', 'src', 'worker.js'));
+  const published = await startRooms({
+    entrypoint: join(import.meta.dirname, '..', 'src', 'worker.js'),
+  });
   t.after(() => published.close());
   const { code, hostKey } = await published.createRoom();
   const tokens = {};

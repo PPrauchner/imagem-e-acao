@@ -35,7 +35,7 @@ async function openPage(t, code, token) {
 }
 
 before(async () => {
-  rooms = await startRooms(undefined, { idleLimit: IDLE_LIMIT });
+  rooms = await startRooms({ idleLimit: IDLE_LIMIT });
 });
 
 after(() => rooms?.close());

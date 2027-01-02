@@ -11,16 +11,21 @@ const TEST_WORKER = join(import.meta.dirname, 'rooms-worker.js');
 /**
  * Starts the Worker on a free port, with a storage of its own.
  *
- * @param {string} [entrypoint] - Another Worker, such as the real one.
- * @param {{idleLimit?: number}} [durations] - How long a Room lasts without use, in
- *   milliseconds; only for the Worker of the tests.
+ * @param {object} [options]
+ * @param {string} [options.entrypoint] - Another Worker, such as the real one.
+ * @param {string} [options.lanAddress] - What `npm start` tells the Worker about the notebook.
+ * @param {number} [options.idleLimit] - How long a Room lasts without use, in milliseconds; only
+ *   for the Worker of the tests.
  */
-export async function startRooms(entrypoint = TEST_WORKER, { idleLimit } = {}) {
+export async function startRooms({ entrypoint = TEST_WORKER, lanAddress, idleLimit } = {}) {
   const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-'));
   const worker = await startWorker({
     config: join(import.meta.dirname, '..', '..', 'wrangler.jsonc'),
     entrypoint,
-    bindings: idleLimit ? { TEST_IDLE_LIMIT: { type: 'json', value: idleLimit } } : {},
+    bindings: {
+      ...(lanAddress && { LAN_ADDRESS: { type: 'plain_text', value: lanAddress } }),
+      ...(idleLimit && { TEST_IDLE_LIMIT: { type: 'json', value: idleLimit } }),
+    },
     dev: {
       server: { hostname: '127.0.0.1', port: 0 },
       inspector: false,

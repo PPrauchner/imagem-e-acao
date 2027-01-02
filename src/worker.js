@@ -17,12 +17,16 @@ const HOST_KEY_BYTES = 16;
 /** Far above any action. */
 const MAX_BODY_LENGTH = 10_000;
 
+/** Names of the computer for itself. */
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1']);
+
 const ROOM_ROUTE = /^(\w+) \/api\/rooms\/([^/]+)\/(.+)$/;
 
-/** Handlers by method and what comes after the code; all take (request, room, code). */
+/** Handlers by method and what comes after the code; all take (request, room, code, env). */
 const ROOM_ROUTES = new Map([
   ['GET connection', handleConnection],
   ['GET identity', handleIdentity],
+  ['GET link', handleLink],
   ['GET qr.svg', handleQrCode],
   ['POST actions', handlePlayerAction],
   ['POST host/actions', handleHostAction],
@@ -30,22 +34,30 @@ const ROOM_ROUTES = new Map([
   ['GET host/screen-qr.svg', handleKeyQrCode('tela')],
 ]);
 
+/**
+ * @typedef {Object} Env
+ * @property {DurableObjectNamespace<import('./server/room.js').Room>} ROOMS
+ * @property {string} [LAN_ADDRESS] - The one of the notebook in the local network; only there
+ *   when it is `npm start` that runs the Worker.
+ */
+
 /** @typedef {DurableObjectStub<import('./server/room.js').Room> | null} RoomStub */
 
 export default {
   /**
    * @param {Request} request
-   * @param {{ROOMS: DurableObjectNamespace<import('./server/room.js').Room>}} env
+   * @param {Env} env
    * @returns {Promise<Response>}
    */
-  async fetch(request, { ROOMS }) {
+  async fetch(request, env) {
+    const { ROOMS } = env;
     const route = `${request.method} ${new URL(request.url).pathname}`;
     if (route === 'POST /api/rooms') return createRoom(ROOMS);
 
     const [, method, code, resource] = ROOM_ROUTE.exec(route) ?? [];
     const handle = ROOM_ROUTES.get(`${method} ${resource}`);
     if (!handle) return new Response('Não encontrado', { status: 404 });
-    return handle(request, isRoomCode(code) ? ROOMS.getByName(code) : null, code);
+    return handle(request, isRoomCode(code) ? ROOMS.getByName(code) : null, code, env);
   },
 };
 
@@ -83,15 +95,14 @@ async function handleIdentity({ headers }, room) {
   return Response.json(body, { status });
 }
 
-/**
- * `GET /api/rooms/:code/qr.svg`: the QR code of the link that enters the Room.
- *
- * @param {Request} request
- * @param {RoomStub} _room
- * @param {string} code
- */
-function handleQrCode({ url }, _room, code) {
-  return sendQrCode(new URL(`/sala/${code}`, url).href);
+/** `GET /api/rooms/:code/link`: `{link}`, the one that enters the Room. */
+function handleLink({ url }, _room, code, env) {
+  return Response.json({ link: linkFor(url, `/sala/${code}`, env) });
+}
+
+/** `GET /api/rooms/:code/qr.svg`: the QR code of the same link. */
+function handleQrCode({ url }, _room, code, env) {
+  return sendQrCode(linkFor(url, `/sala/${code}`, env));
 }
 
 /**
@@ -99,15 +110,15 @@ function handleQrCode({ url }, _room, code) {
  * the key to the phone of the Host, or from it to another device. Only for who already has it.
  *
  * @param {'sala' | 'tela'} page - Where the link leads to.
- * @returns {(request: Request, room: RoomStub, code: string) => Promise<Response>}
+ * @returns {(request: Request, room: RoomStub, code: string, env: Env) => Promise<Response>}
  */
 function handleKeyQrCode(page) {
-  return async (request, room, code) => {
+  return async (request, room, code, env) => {
     const hostKey = request.headers.get(HOST_KEY_HEADER);
     const refusal = room ? await room.refuseHostKey(hostKey) : refuseAction();
     if (refusal) return Response.json(refusal.body, { status: refusal.status });
     // After the `#`, which the browser does not send to the server.
-    const link = new URL(`/${page}/${code}#${hostKey}`, request.url).href;
+    const link = linkFor(request.url, `/${page}/${code}#${hostKey}`, env);
     return sendQrCode(link, { 'cache-control': 'no-store' });
   };
 }
@@ -115,6 +126,18 @@ function handleKeyQrCode(page) {
 /** @param {string} link @param {Record<string, string>} [headers] @returns {Response} */
 function sendQrCode(link, headers) {
   return new Response(qrSvg(link), { headers: { 'content-type': 'image/svg+xml', ...headers } });
+}
+
+/**
+ * @param {string} url - The address requested. On the notebook it may only work there.
+ * @param {string} path
+ * @param {Env} env
+ * @returns {string} A link to the path that also works on the other devices.
+ */
+function linkFor(url, path, { LAN_ADDRESS }) {
+  const link = new URL(path, url);
+  if (LAN_ADDRESS && LOOPBACK_HOSTS.has(link.hostname)) link.hostname = LAN_ADDRESS;
+  return link.href;
 }
 
 /**

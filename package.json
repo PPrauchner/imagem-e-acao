@@ -1,7 +1,7 @@
 {
   "name": "imagem-e-acao",
   "version": "0.1.0",
-  "description": "Jogo de mímica em rede local, com um celular por Jogador",
+  "description": "Jogo de mímica em Salas, com um celular por Jogador",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,6 @@
   },
   "scripts": {
     "start": "node src/main.js",
-    "salas": "node node_modules/wrangler/bin/wrangler.js dev",
     "test": "node --test \"test/**/*.test.js\"",
     "prova": "node node_modules/wrangler/bin/wrangler.js dev --config prova/wrangler.jsonc",
     "prova:test": "node --test prova/prova.test.js",
