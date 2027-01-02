@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Makes the browser refuse anything from the internet, as in the game. -->
+    <meta http-equiv="content-security-policy" content="default-src 'self' file: 'unsafe-inline'">
+    <title>Protótipo: identidade visual</title>
+    <link rel="stylesheet" href="base.css">
+    <link rel="stylesheet" href="variant-a.css">
+    <link rel="stylesheet" href="variant-b.css">
+    <link rel="stylesheet" href="variant-c.css">
+    <link rel="stylesheet" href="themes.css">
+  </head>
+  <body>
+    <main id="page"></main>
+    <nav class="switcher" aria-label="Controles do protótipo">
+      <div class="switcher__variant">
+        <button id="previous" type="button" aria-label="Variação anterior">←</button>
+        <output id="variant-name"></output>
+        <button id="next" type="button" aria-label="Próxima variação">→</button>
+      </div>
+      <div id="sections" class="switcher__sections"></div>
+    </nav>
+    <!-- Not a module: browsers do not load modules straight from the disk. -->
+    <script src="figures/scenes.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

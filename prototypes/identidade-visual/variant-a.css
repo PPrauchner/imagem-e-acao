@@ -1,0 +1,63 @@
+/* A: Caixa de brinquedo. Molded plastic pieces: thick edges, studs, everything round. */
+[data-variant="a"] {
+  --background: #cfeaf7; --surface: #ffffff; --ink: #1b2a4e; --primary: #ffc629; --primary-edge: #c98a00;
+  --secondary: #ffffff; --secondary-edge: #8fb0c9; --danger: #c9302c; --danger-edge: #86161a; --error: #a81e1e; --focus: #2457d6;
+  --display: "Baloo 2", sans-serif; --body: "Nunito", sans-serif;
+  --team-orange: #ff9a3c; --team-blue: #6db3ff; --team-green: #5fd068; --team-pink: #ff94d0;
+  --team-yellow: #ffdd3d; --team-turquoise: #3fd9cb; --team-red: #ff8079; --team-gray: #c5cbd8;
+  --category-person: #ad4408; --category-object: #1f5fc4; --category-action: #1c7438; --category-abstract: #7a3fc0;
+  --category-leisure: #b8286f; --category-famous: #846000; --category-mix: #44506b;
+  --category-spare-1: #a3321f; --category-spare-2: #0b6f82; --category-spare-3: #586900; --category-spare-4: #3d4bc7;
+  --category-spare-5: #2d6a4f; --category-spare-6: #6b4f3a; --category-spare-7: #b3204a; --category-spare-8: #8a3f8f;
+  font-weight: 600;
+
+  b, .state__label { font-weight: 800; }
+  .brand__mark { border-radius: 0.4em; }
+  .swatch { border-radius: 1.25rem; box-shadow: inset 0 -0.5rem 0 #1b2a4e26; }
+  .button { border-radius: 1.25rem; background: var(--primary); box-shadow: inset 0 0.2rem 0 #ffffff80, 0 0.45rem 0 var(--primary-edge); font: 800 1.4rem/1.1 var(--display); margin-bottom: 0.45rem; }
+  .button--secondary { background: var(--secondary); box-shadow: 0 0.45rem 0 var(--secondary-edge); }
+  .button--danger { background: var(--danger); color: #fff; box-shadow: inset 0 0.2rem 0 #ffffff40, 0 0.45rem 0 var(--danger-edge); }
+  .button:active:enabled, .button.is-pressed { translate: 0 0.35rem; box-shadow: inset 0 0.2rem 0 #0000001f, 0 0.1rem 0 var(--ink); }
+  .button:disabled { background: #dbe5ec; color: #566480; box-shadow: none; translate: 0 0.35rem; }
+  .button.has-error { outline: 0.25rem solid var(--error); outline-offset: 0.5rem; margin: 0.5rem 0 1rem; }
+  .field { font-weight: 800; }
+  .field input { border: 0.2rem solid #7d9bb5; border-radius: 1.25rem; background: #fff; box-shadow: inset 0 0.3rem 0 #1b2a4e14; }
+  .field.is-focused input { border-color: var(--focus); outline: 0.25rem solid #2457d655; }
+  .field input:disabled { background: #dbe5ec; color: #566480; }
+  .field input[aria-invalid] { border-color: var(--error); }
+  .card { border-radius: 2rem; background: var(--surface); box-shadow: 0 0.5rem 0 #9cc3d9; }
+  .secret-card { text-align: center; border: 0.6rem solid #2457d6; }
+  .card--notice { background: #2457d6; color: #fff; box-shadow: 0 0.5rem 0 #14327f; }
+
+  /* A base plate with two studs on top. */
+  .team { position: relative; margin-top: 0.9rem; border-radius: 1.25rem; background: var(--team); box-shadow: inset 0 -0.6rem 0 #1b2a4e26; text-align: center; padding-bottom: 1.4rem; }
+  .team::before { content: ""; position: absolute; z-index: -1; inset: -0.8rem 15% auto; height: 1.5rem; background: linear-gradient(90deg, var(--team) 35%, transparent 35% 65%, var(--team) 65%); filter: brightness(0.86); }
+  .team-tag { padding: 0.15em 0.7em; border-radius: 0.6em; background: var(--team); font-weight: 800; }
+  .category { padding: 0.35em 0.9em 0.35em 0.4em; border-radius: 1em; background: var(--category); color: #fff; font: 800 1em/1.1 var(--display); box-shadow: inset 0 -0.25em 0 #00000038; padding-bottom: 0.6em; }
+  .category__icon { padding: 0.25em; border-radius: 0.7em; background: #fff; color: var(--category); }
+  .character { padding: 0.75rem; border-radius: 1.5rem; background: var(--surface); box-shadow: 0 0.4rem 0 #9cc3d9; font-weight: 800; }
+  .character .figure { border-radius: 50% 50% 1rem 1rem; background: #ffe28a; }
+
+  .phone { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.25rem; background: var(--background); }
+  .phone__top, .phone__row { display: flex; align-items: center; justify-content: space-between; font-weight: 800; }
+  .phone__row { font-size: 1.35rem; }
+  .phone .clock { font: 3.5rem/1 var(--display); }
+  .phone .secret-card { display: grid; gap: 0.5rem; padding: 1.5rem 1rem; border-radius: 2rem; background: #fff; box-shadow: 0 0.5rem 0 #14327f; }
+  .phone .secret-card strong { font: 2.75rem/1 var(--display); }
+  .phone > .figure { flex: 1; width: 100%; }
+  .phone__actions { display: grid; grid-template-columns: 2fr 3fr; gap: 0.75rem; }
+  .phone__actions .button { min-height: 5rem; }
+
+  .panel { top: 3cqw; width: 23cqw; padding: 2cqw 1cqw; border-radius: 2.5cqw; background: #fff; box-shadow: 0 0.8cqw 0 #1b2a4e59; font-weight: 800; }
+  .panel--left { left: 3cqw; }
+  .panel--right { right: 3cqw; }
+  .screen .team-tag { font-size: 1.1em; }
+  .panel .team-tag { font-size: 3cqw; }
+  .panel .category { font-size: 3cqw; }
+  .performer { font: 8cqw/0.9 var(--display); }
+  .screen .clock { font: 10.5cqw/0.9 var(--display); }
+  .standings { bottom: 2cqw; left: 50%; translate: -50% 0; padding: 1cqw 1.5cqw; border-radius: 2cqw; background: #fff; font-weight: 800; }
+  .pawn-name .team-tag { box-shadow: 0 0 0 0.3cqw #fff; }
+  .move { top: 2.5cqw; right: 2.5cqw; width: 23cqw; padding: 1.5cqw; border-radius: 2.5cqw; background: #fff; box-shadow: 0 0.8cqw 0 #1b2a4e59; font-weight: 800; }
+  .move__title { font: 4cqw/1 var(--display); }
+}
