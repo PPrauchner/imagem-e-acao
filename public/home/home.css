@@ -4,3 +4,16 @@
   text-align: center;
   text-transform: uppercase;
 }
+
+.return-links {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.return-links__link {
+  display: grid;
+  place-content: center;
+  padding: var(--space-sm) var(--space-md);
+  text-align: center;
+  text-decoration: none;
+}

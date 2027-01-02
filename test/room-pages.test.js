@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { receiveViews, sendHostAction, sendPlayerAction } from '../public/common/connection.js';
 import { keepHostKey, loadHostKey, sharedScreenLink } from '../public/common/host-key.js';
 import { createKeyQr } from '../public/common/key-qr.js';
+import { findOpenRooms } from '../public/home/open-rooms.js';
 import { drawRoomExpiry } from '../public/shared/room-expiry.js';
 import { loadToken, saveToken } from '../public/player/identity.js';
 
@@ -13,8 +14,9 @@ import { loadToken, saveToken } from '../public/player/identity.js';
  *
  * @param {string} path - The address of the page, after the host.
  * @returns {{opened: object[], warning: {hidden: boolean}, elements: Record<string,
- *   {hidden: boolean}>, goTo: (path: string) => void}} The connections opened so far, the warning
- *   and the other parts of the page by selector, and how to open another address.
+ *   {hidden: boolean}>, goTo: (path: string) => void, unlock: () => void}} The connections opened
+ *   so far, the warning and the other parts of the page by selector, how to open another address
+ *   and how to unlock the phone.
  */
 function simulateBrowser(path) {
   const opened = [];
@@ -46,18 +48,26 @@ function simulateBrowser(path) {
     visibilityState: 'visible',
     querySelector: (selector) => elements[selector],
   });
-  const stored = new Map();
-  globalThis.localStorage = {
-    getItem: (key) => stored.get(key) ?? null,
-    setItem: (key, value) => stored.set(key, value),
-  };
+  // As in the browser, what is stored are its own properties, and the methods are not.
+  globalThis.localStorage = Object.create({
+    getItem(key) {
+      return this[key] ?? null;
+    },
+    setItem(key, value) {
+      this[key] = value;
+    },
+    removeItem(key) {
+      delete this[key];
+    },
+  });
   const goTo = (address) => {
     globalThis.location = new URL(address, 'https://jogo.test');
     location.replace = goTo;
   };
   globalThis.history = { replaceState: (_state, _title, address) => goTo(address) };
   goTo(path);
-  return { opened, warning, elements, goTo };
+  const unlock = () => document.dispatchEvent(new Event('visibilitychange'));
+  return { opened, warning, elements, goTo, unlock };
 }
 
 test('a page in a Room receives its views and gives signs of life', (t) => {
@@ -95,6 +105,56 @@ test('a page whose connection drops warns and connects again', (t) => {
   // And when nothing says that it dropped, the silence does.
   t.mock.timers.tick(12_000);
   assert.equal(opened.length, 3);
+});
+
+test('an unlocked phone checks the connection, and keeps the one that answers', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, warning, unlock } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  opened[0].onopen();
+
+  unlock();
+  assert.deepEqual(opened[0].sent, ['ping']);
+  opened[0].onmessage({ data: 'pong' });
+  t.mock.timers.tick(4_000);
+  assert.equal(opened.length, 1);
+
+  // Dead, although it still looks open: nothing answers.
+  unlock();
+  t.mock.timers.tick(3_000);
+  assert.equal(opened.length, 2);
+  assert.equal(warning.hidden, false);
+  opened[1].onopen();
+  assert.equal(warning.hidden, true);
+});
+
+test('an unlocked phone whose connection closed meanwhile reconnects at once', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, unlock } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  opened[0].onopen();
+  opened[0].close();
+
+  unlock();
+  assert.equal(opened.length, 2);
+});
+
+test('a phone that slept reconnects at once, because its countdown stopped', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, unlock } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  opened[0].onopen();
+
+  // The date goes on during the sleep, and the steady timer of the page does not.
+  const wokeAt = Date.now() + 8_000;
+  t.mock.method(Date, 'now', () => wokeAt);
+  unlock();
+  assert.equal(opened.length, 2);
+
+  // Without another sleep, the new connection only needs to answer.
+  opened[1].onopen();
+  unlock();
+  assert.equal(opened.length, 2);
 });
 
 test('a page of a Room that does not exist goes back to the start, which says so', (t) => {
@@ -253,4 +313,63 @@ test('when the QR code with the key cannot be shown, the page says why', async (
   });
   assert.equal(await keyQr.show(), 'Sem conexão com o jogo. Confira a rede.');
   assert.equal(dialog.open, false);
+});
+
+/**
+ * Leaves in the browser a place as a Player in BCDF and in GHJK, and the key of GHJK and KMNP.
+ */
+function simulateSavedRooms() {
+  const { goTo } = simulateBrowser('/sala/BCDF');
+  saveToken('ana');
+  goTo('/sala/GHJK');
+  saveToken('bia');
+  goTo('/tela/GHJK#key-of-ghjk');
+  keepHostKey();
+  goTo('/tela/KMNP#key-of-kmnp');
+  keepHostKey();
+  localStorage.setItem('something-else', 'x');
+  goTo('/');
+}
+
+test('the start offers the open Rooms of this browser and forgets the others', async (t) => {
+  simulateSavedRooms();
+  let sent = {};
+  t.mock.method(globalThis, 'fetch', async (path, { headers }) => {
+    sent[path] = headers;
+    if (path.includes('KMNP')) return Response.json({ accepted: false }, { status: 404 });
+    // The place in GHJK went to another phone.
+    return Response.json({ player: path.includes('BCDF'), host: path.includes('GHJK') });
+  });
+
+  const open = [
+    { code: 'BCDF', player: true, host: false },
+    { code: 'GHJK', player: false, host: true },
+  ];
+  assert.deepEqual(await findOpenRooms(), open);
+  // Each Room only hears about its own identity.
+  assert.deepEqual(sent, {
+    '/api/rooms/BCDF/identity': { 'x-player-token': 'ana' },
+    '/api/rooms/GHJK/identity': { 'x-player-token': 'bia', 'x-host-key': 'key-of-ghjk' },
+    '/api/rooms/KMNP/identity': { 'x-host-key': 'key-of-kmnp' },
+  });
+
+  sent = {};
+  assert.deepEqual(await findOpenRooms(), open);
+  assert.deepEqual(Object.keys(sent), ['/api/rooms/BCDF/identity', '/api/rooms/GHJK/identity']);
+});
+
+test('when the server does not answer, the start offers what this browser has and forgets nothing', async (t) => {
+  simulateSavedRooms();
+  const answers = [
+    async () => Promise.reject(new TypeError('no network')),
+    async () => new Response('<p>limit</p>', { status: 429 }),
+  ];
+  for (const answer of answers) {
+    t.mock.method(globalThis, 'fetch', answer);
+    assert.deepEqual(await findOpenRooms(), [
+      { code: 'BCDF', player: true, host: false },
+      { code: 'GHJK', player: true, host: true },
+      { code: 'KMNP', player: false, host: true },
+    ]);
+  }
 });

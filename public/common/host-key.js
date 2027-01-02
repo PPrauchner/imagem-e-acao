@@ -1,7 +1,8 @@
 /** @file Keeps in this browser the key that proves who created the Room. */
 import { roomCode } from './room.js';
+import { HOST_KEY_PREFIX } from './saved-rooms.js';
 
-const storageKey = () => `host-key:${roomCode()}`;
+const storageKey = () => HOST_KEY_PREFIX + roomCode();
 
 /**
  * Keeps the key that came in the address, after the `#`, and takes it off the address bar,

@@ -1,9 +1,10 @@
 /** @file Keeps in this phone the token that proves which Player it is in each Room. */
 import { roomCode } from '../common/room.js';
+import { TOKEN_PREFIX } from '../common/saved-rooms.js';
 
 function storageKey() {
   const code = roomCode();
-  return code === null ? 'player-token' : `player-token:${code}`;
+  return code === null ? 'player-token' : TOKEN_PREFIX + code;
 }
 
 /** @returns {string | null} Null when this phone has never joined this Room. */

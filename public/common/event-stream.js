@@ -9,5 +9,5 @@ export function openEventStream(token, { onOpen, onDrop, onView, onSign }) {
   events.onerror = onDrop;
   events.onmessage = ({ data }) => onView(JSON.parse(data));
   events.addEventListener('heartbeat', onSign);
-  return () => events.close();
+  return { close: () => events.close(), check: () => false };
 }
