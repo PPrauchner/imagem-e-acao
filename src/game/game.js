@@ -46,14 +46,13 @@ import { turnControlActions } from './turn-control-actions.js';
  * - `draw-teams` and `start-match` (host).
  * - `start-rematch` (host): once the Match is over, back to the preparation.
  * - `end-match` (host): during the Match, which then has no winner.
- * - `resume-match` (host): "Continuar", when the server opened with a saved game.
  * - `start-over` (host): at any moment, back to a game nobody has joined.
  * - `swap-card` (player): only from the Performer, once, between `roll-category` and
  *   `start-time`.
  * - `roll-category`, `start-time`, `mark-correct` and `mark-wrong` (player): only from the
  *   Performer. In "Todos jogam", `mark-correct` takes the `teamId` that got it right first and
  *   `mark-wrong` says that nobody did.
- * - `host-mark-correct` and `host-mark-wrong` (host): the same marks, from the notebook, except
+ * - `host-mark-correct` and `host-mark-wrong` (host): the same marks, from the Host, except
  *   that the wrong one is also accepted with the time running.
  * - `roll-movement` (player): from anyone in the Team that got it right.
  * - `correct-result` (host): marks the last result again, until the next `start-time`. Takes

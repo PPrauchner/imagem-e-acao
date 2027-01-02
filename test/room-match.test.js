@@ -134,18 +134,6 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     }
   });
 
-  test('"Continuar" means nothing in a Room, which never stops', async (t) => {
-    const { code, performer, perform, host } = await startMatch(t);
-    await perform('roll-category', 'awaiting-category-roll');
-    await perform('start-time', 'card-dealt');
-    const running = { turn: 1, phase: 'time-running', allPlay: false };
-    await nextWhere(performer, ({ moment }) => moment.phase === 'time-running');
-
-    // It would deal the same Card again, with the full time.
-    assert.equal((await host('resume-match', running)).status, 409);
-    assert.deepEqual((await viewOf(t, code)).moment, running);
-  });
-
   test('the time ends on schedule with everyone disconnected and the Room asleep', async (t) => {
     const match = await startMatch(t, { turnDuration: TURN_LONGER_THAN_IDLE });
     const { code, tokens, first, sharedScreen, performer, others, perform } = match;

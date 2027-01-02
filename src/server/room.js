@@ -133,10 +133,6 @@ export class Room extends DurableObject {
     const state = this.#findState();
     const refusal = this.#refuseKey(state, hostKey);
     if (refusal) return refusal;
-    // "Continuar" is for a game that stopped: here it would only give the Turn its full time again.
-    if (action.type === 'resume-match') {
-      return { status: STATUS_BY_REASON.stale, body: { accepted: false, reason: 'stale' } };
-    }
     return this.#act(state, { ...action, actor: { kind: 'host' } });
   }
 
