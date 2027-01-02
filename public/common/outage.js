@@ -31,8 +31,9 @@ export async function askGame(path, options, read = (response) => response.json(
   let response;
   try {
     response = await fetch(path, { ...options, signal: AbortSignal.timeout?.(ANSWER_LIMIT) });
-  } catch (error) {
-    return fail(error.name === 'TimeoutError' ? 'no-answer' : 'offline');
+  } catch {
+    // The browser does not tell a server that is down from a device without internet.
+    return fail(navigator.onLine === false ? 'offline' : 'no-answer');
   }
   try {
     if (response.ok) return { value: await read(response) };

@@ -115,6 +115,12 @@ test('a page whose connection drops warns and connects again', (t) => {
   assert.equal(opened.length, 3);
 });
 
+/** Takes the network away from the device. */
+const simulateOffline = (t) => {
+  Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+  t.after(() => delete navigator.onLine);
+};
+
 /** Lets the page hear an answer that is ready. */
 const settle = async () => {
   for (let turn = 0; turn < 10; turn++) await new Promise(setImmediate);
@@ -131,7 +137,10 @@ test('a page without connection says why, and comes back by itself when the reas
       30_000,
     ],
     [
-      async () => Promise.reject(new TypeError('Failed to fetch')),
+      async () => {
+        simulateOffline(t);
+        throw new TypeError('Failed to fetch');
+      },
       'Sem internet. Confira a conexão deste aparelho.',
       3_000,
     ],
@@ -454,6 +463,7 @@ test('when the QR code with the key cannot be shown, the page says why', async (
     Response.json({ accepted: false, message }, { status: 403 }),
   );
   assert.equal(await keyQr.show(), message);
+  simulateOffline(t);
   mock.mockImplementation(async () => {
     throw new TypeError('offline');
   });

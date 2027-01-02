@@ -11,6 +11,12 @@ const NO_ANSWER = 'O jogo não respondeu. Tente de novo.';
 const html = (text, status) =>
   new Response(text, { status, headers: { 'content-type': 'text/html' } });
 
+/** Tells the page whether the device has a network. */
+const simulateOnline = (t, isOnline) => {
+  Object.defineProperty(navigator, 'onLine', { value: isOnline, configurable: true });
+  t.after(() => delete navigator.onLine);
+};
+
 /** What the page says when the network gives this. */
 async function messageFor(t, answer) {
   t.mock.method(globalThis, 'fetch', answer);
@@ -20,12 +26,19 @@ async function messageFor(t, answer) {
   return failure.message;
 }
 
+test('only a device without internet is told to check it', async (t) => {
+  const refuse = () => Promise.reject(new TypeError('Failed to fetch'));
+  simulateOnline(t, true);
+  assert.equal(await messageFor(t, refuse), NO_ANSWER);
+  simulateOnline(t, false);
+  assert.equal(await messageFor(t, refuse), OFFLINE);
+});
+
 test('each reason for not answering has its own warning', async (t) => {
   for (const [name, answer, message] of [
     ['daily limit of requests', () => html('Error 1027', 429), LIMIT],
     ['the same, with another status', () => html('<h1>Error 1027</h1>', 503), LIMIT],
     ['daily limit of the Rooms', () => Response.json({ accepted: false, reason: 'daily-limit' }, { status: 503 }), LIMIT],
-    ['no internet', () => Promise.reject(new TypeError('Failed to fetch')), OFFLINE],
     ['no answer in time', () => Promise.reject(new DOMException('', 'TimeoutError')), NO_ANSWER],
     ['broken server', () => html('Error 1101', 500), NO_ANSWER],
     ['login page of a Wi-Fi', () => html('<p>Entre</p>', 200), NO_ANSWER],
