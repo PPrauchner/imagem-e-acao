@@ -18,12 +18,15 @@ const TEST_WORKER = join(import.meta.dirname, 'rooms-worker.js');
  * @param {string} [options.lanAddress] - What `npm start` tells the Worker about the notebook.
  * @param {number} [options.idleLimit] - How long a Room lasts without use, in milliseconds; only
  *   for the Worker of the tests.
+ * @param {number} [options.limitWindow] - For how long an origin has its wrong codes and its new
+ *   Rooms counted, in milliseconds; only for the Worker of the tests.
  */
 export async function startRooms({
   entrypoint = TEST_WORKER,
   storage,
   lanAddress,
   idleLimit,
+  limitWindow,
 } = {}) {
   const persist = storage ?? (await mkdtemp(join(tmpdir(), 'imagem-e-acao-salas-')));
   const worker = await startWorker({
@@ -32,6 +35,7 @@ export async function startRooms({
     bindings: {
       ...(lanAddress && { LAN_ADDRESS: { type: 'plain_text', value: lanAddress } }),
       ...(idleLimit && { TEST_IDLE_LIMIT: { type: 'json', value: idleLimit } }),
+      ...(limitWindow && { TEST_LIMIT_WINDOW: { type: 'json', value: limitWindow } }),
     },
     dev: {
       server: { hostname: '127.0.0.1', port: 0 },
@@ -44,16 +48,38 @@ export async function startRooms({
   await worker.ready;
   const { origin } = await worker.url;
 
+  /**
+   * The same Worker, reached from another network.
+   *
+   * @param {string} address - The one the platform would tell the Worker.
+   */
+  const from = (address) => {
+    const network = { 'cf-connecting-ip': address };
+    return {
+      origin,
+      headers: network,
+      /** What the home page does to create a Room, with the whole answer. */
+      askForRoom: () => post(`${origin}/api/rooms`, '', network),
+      /** Sends an action the way a phone does. */
+      act: (code, action, token) =>
+        post(`${origin}/api/rooms/${code}/actions`, action, {
+          ...network,
+          ...(token && { 'x-player-token': token }),
+        }),
+      /** Sends an action the way the shared screen does. */
+      actAsHost: (code, action, hostKey) =>
+        post(`${origin}/api/rooms/${code}/host/actions`, action, {
+          ...network,
+          ...(hostKey && { 'x-host-key': hostKey }),
+        }),
+    };
+  };
+
   return {
-    origin,
-    /** What the home page does to create a Room. */
-    createRoom: async () => (await fetch(`${origin}/api/rooms`, { method: 'POST' })).json(),
-    /** Sends an action the way a phone does. */
-    act: (code, action, token) =>
-      post(`${origin}/api/rooms/${code}/actions`, action, token && { 'x-player-token': token }),
-    /** Sends an action the way the shared screen does. */
-    actAsHost: (code, action, hostKey) =>
-      post(`${origin}/api/rooms/${code}/host/actions`, action, hostKey && { 'x-host-key': hostKey }),
+    ...from('192.0.2.1'),
+    from,
+    /** What the home page does to create a Room, each time from a network without others. */
+    createRoom: async () => (await from(drawAddress()).askForRoom()).body,
     /** Asks what this browser still is in the Room, the way the home page does. */
     identify: async (code, { token, hostKey } = {}) => {
       const headers = {
@@ -88,6 +114,11 @@ export async function startRooms({
   };
 }
 
+/** @returns {string} An address of a network that no other test uses. */
+export function drawAddress() {
+  return `10.${Array.from(crypto.getRandomValues(new Uint8Array(3))).join('.')}`;
+}
+
 async function post(url, body, headers) {
   const response = await fetch(url, {
     method: 'POST',
@@ -101,18 +132,21 @@ async function post(url, body, headers) {
  * Connects to a Room, as a page does.
  *
  * @param {import('node:test').TestContext} t
- * @param {{origin: string}} rooms
+ * @param {{origin: string, headers?: Record<string, string>}} rooms - From `startRooms` or `from`.
  * @param {string} code
  * @param {string} [token] - The Player's token; without it, the connection is the shared
  *   screen's.
+ * @param {string} [hostKey] - The key of the Room, in the browser that has it.
  * @returns {{next: () => Promise<object | string>, send: (text: string) => void,
- *   close: () => void, closed: Promise<number>}} `next` waits up to 3 s for the next message, a view unless it is
- *   plain text; `close` drops the connection, as a locked phone does; `closed` is the code the connection closes with.
+ *   close: () => void, closed: Promise<number>, reason: Promise<string>}} `next` waits up to 3 s for the next message, a view unless it is
+ *   plain text; `close` drops the connection, as a locked phone does; `closed` is the code the
+ *   connection closes with and `reason` the text that comes with it.
  */
-export function connect(t, { origin }, code, token) {
-  const query = token === undefined ? '' : `?token=${encodeURIComponent(token)}`;
-  const url = `${origin.replace(/^http/, 'ws')}/api/rooms/${code}/connection${query}`;
-  const socket = new WebSocket(url);
+export function connect(t, { origin, headers }, code, token, hostKey) {
+  const url = new URL(`${origin.replace(/^http/, 'ws')}/api/rooms/${code}/connection`);
+  if (token !== undefined) url.searchParams.set('token', token);
+  if (hostKey !== undefined) url.searchParams.set('hostKey', hostKey);
+  const socket = new WebSocket(url, { headers });
   t.after(() => socket.close());
 
   const received = [];
@@ -121,6 +155,9 @@ export function connect(t, { origin }, code, token) {
     received.push(data.startsWith('{') ? JSON.parse(data) : data);
     arrived();
   };
+  const closing = new Promise((resolve) => {
+    socket.onclose = resolve;
+  });
   return {
     async next() {
       if (received.length === 0) {
@@ -136,8 +173,7 @@ export function connect(t, { origin }, code, token) {
     },
     send: (text) => socket.send(text),
     close: () => socket.close(),
-    closed: new Promise((resolve) => {
-      socket.onclose = (event) => resolve(event.code);
-    }),
+    closed: closing.then(({ code: closeCode }) => closeCode),
+    reason: closing.then(({ reason }) => reason),
   };
 }

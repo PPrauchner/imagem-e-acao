@@ -8,6 +8,14 @@
   // As Cartas vão junto na publicação.
   "rules": [{ "type": "Text", "globs": ["**/cartas.md"], "fallthrough": true }],
   "assets": { "directory": "public" },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "ORIGINS", "class_name": "Origin" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Origin"] }
+  ]
 }

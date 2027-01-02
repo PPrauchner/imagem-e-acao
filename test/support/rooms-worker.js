@@ -4,7 +4,7 @@
  */
 import { TURN_DURATIONS } from '../../src/game/turn-actions.js';
 import { IDLE_LIMIT } from '../../src/server/room.js';
-import worker, { Room as RealRoom } from '../../src/worker.js';
+import worker, { Origin as RealOrigin, Room as RealRoom } from '../../src/worker.js';
 import { fakeDeck } from './fake-deck.js';
 
 const TEST_ROUTE = /^\/test\/rooms\/([A-Z]{4})\/(starts|turn-duration|stored|create|lose-alarm)$/;
@@ -41,9 +41,27 @@ export class Room extends RealRoom {
   }
 }
 
+/** With the windows that the test chose, if any. */
+export class Origin extends RealOrigin {
+  constructor(ctx, env) {
+    const window = env.TEST_LIMIT_WINDOW;
+    super(ctx, env, window && { wrongCodes: window, newRooms: window });
+  }
+}
+
+/** What the platform does with a Durable Object once the daily quota is over. */
+const exhausted = {
+  getByName() {
+    throw new Error('Exceeded allowed rows written in Durable Objects free tier.');
+  },
+};
+
 export default {
   async fetch(request, env, ctx) {
     const route = TEST_ROUTE.exec(new URL(request.url).pathname);
+    if (request.headers.has('x-test-over-quota')) {
+      return worker.fetch(request, { ...env, ROOMS: exhausted, ORIGINS: exhausted }, ctx);
+    }
     if (!route) return worker.fetch(request, env, ctx);
     const [, code, resource] = route;
     const room = env.ROOMS.getByName(code);
