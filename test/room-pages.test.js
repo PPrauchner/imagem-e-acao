@@ -42,6 +42,8 @@ function simulateBrowser(path) {
   const elements = {
     '#connection-warning': { hidden: true },
     '#room-over': { hidden: true },
+    '#room-over-title': {},
+    '#room-over-reason': {},
     main: { hidden: false },
   };
   const warning = elements['#connection-warning'];
@@ -350,6 +352,56 @@ test('an open page whose Room is over says so and stops connecting', (t) => {
     document.dispatchEvent(new Event('visibilitychange'));
     assert.equal(opened.length, attempts);
   }
+});
+
+test('an open page whose Room was ended by a publication says so and stops connecting', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  // The second one was opened after the end.
+  for (const wasInRoom of [true, false]) {
+    const { opened, elements } = simulateBrowser('/sala/BCDF');
+    t.after(receiveViews('secret', () => {}));
+    if (wasInRoom) opened[0].onmessage({ data: '{"players":[]}' });
+    opened[0].onclose({ code: 4410 });
+    assert.equal(location.pathname, '/sala/BCDF');
+    assert.equal(elements['#room-over'].hidden, false);
+    assert.equal(elements['#room-over-title'].textContent, 'O jogo foi atualizado');
+    assert.equal(elements['#room-over-reason'].textContent, 'Crie uma nova Sala.');
+    assert.equal(elements.main.hidden, true);
+
+    t.mock.timers.tick(60_000);
+    assert.equal(opened.length, 1);
+  }
+});
+
+test('a page of the version before reloads itself, once, and keeps the identity', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened } = simulateBrowser('/sala/BCDF');
+  saveToken('secret');
+  const reload = t.mock.fn();
+  location.reload = reload;
+  const drawn = [];
+  const receive = (version) =>
+    opened.at(-1).onmessage({ data: JSON.stringify({ version, players: [] }) });
+  t.after(receiveViews(loadToken(), ({ version }) => drawn.push(version)));
+  receive('before');
+  receive('before');
+  assert.equal(reload.mock.callCount(), 0);
+
+  opened[0].onclose({ code: 1006 });
+  t.mock.timers.tick(3_000);
+  receive('after');
+  // The page is still there until the browser leaves it.
+  t.mock.timers.tick(60_000);
+  assert.equal(reload.mock.callCount(), 1);
+  assert.deepEqual(drawn, ['before', 'before']);
+  assert.equal(opened.length, 2);
+
+  // What the browser does on reloading.
+  t.after(receiveViews(loadToken(), ({ version }) => drawn.push(version)));
+  assert.match(opened[2].url, /\?token=secret$/);
+  receive('after');
+  assert.equal(reload.mock.callCount(), 1);
+  assert.equal(drawn.at(-1), 'after');
 });
 
 test('the shared screen tells the Host when the Room is erased, by the clock of the device', (t) => {

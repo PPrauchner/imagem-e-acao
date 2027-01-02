@@ -15,8 +15,9 @@ cada Jogador participa pelo navegador do celular.
 
 - `npm start`: roda o Worker no notebook, na porta 4747, aberto à rede local, e abre o início.
 - `npm test`: roda os testes com o executor nativo do Node, parte deles contra o Worker.
+- `npm run publicar`: roda os testes e, se passarem, publica o Worker. Só Pietro publica.
 
-Os dois exigem `npm install`. Não há lint nem CI. A versão antiga, com servidor Node na rede
+Todos exigem `npm install`. Não há lint nem CI. A versão antiga, com servidor Node na rede
 local e sem dependências, está na tag `rede-local-final`.
 
 ## Estrutura

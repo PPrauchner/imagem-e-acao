@@ -3,7 +3,7 @@
  * Room: how often it came to memory, what it keeps and how long it and its Turns last.
  */
 import { TURN_DURATIONS } from '../../src/game/turn-actions.js';
-import { IDLE_LIMIT } from '../../src/server/room.js';
+import { IDLE_LIMIT, STATE_FORMAT } from '../../src/server/room.js';
 import worker, { Origin as RealOrigin, Room as RealRoom } from '../../src/worker.js';
 import { fakeDeck } from './fake-deck.js';
 
@@ -14,6 +14,7 @@ export class Room extends RealRoom {
     super(ctx, env, {
       deck: fakeDeck,
       idleLimit: env.TEST_IDLE_LIMIT ?? IDLE_LIMIT,
+      stateFormat: env.TEST_STATE_FORMAT ?? STATE_FORMAT,
       get turnDurations() {
         const duration = ctx.storage.kv.get('test-turn-duration');
         return duration ? { standard: duration, hard: duration } : TURN_DURATIONS;

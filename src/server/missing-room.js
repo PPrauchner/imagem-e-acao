@@ -1,17 +1,32 @@
-/** @file The answers of a code without a Room, because nobody created it or because it expired. */
+/**
+ * @file The answers of a code without a Room: nobody created it, it expired or a publication
+ * ended it.
+ */
 
 /** Repeated in `public/common/room-socket.js`. */
 export const NO_ROOM_CLOSE_CODE = 4404;
 
-/** @returns {import('./room.js').ActionAnswer} */
-export function refuseAction() {
+/** Repeated in `public/common/room-socket.js`. */
+export const UPDATED_CLOSE_CODE = 4410;
+
+/**
+ * @param {boolean} [wasUpdated] - Whether it was a publication that ended the Room.
+ * @returns {import('./room.js').ActionAnswer}
+ */
+export function refuseAction(wasUpdated = false) {
+  if (wasUpdated) {
+    const message = 'O jogo foi atualizado. Crie uma nova Sala.';
+    return { status: 410, body: { accepted: false, reason: 'updated', message } };
+  }
   const message = 'Esta Sala não existe ou já acabou. Confira o código.';
   return { status: 404, body: { accepted: false, reason: 'no-room', message } };
 }
 
-/** @returns {Response} */
-export function refuseConnection() {
-  return closeAtOnce(NO_ROOM_CLOSE_CODE, 'no-room');
+/** @param {boolean} [wasUpdated] - Like in `refuseAction`. @returns {Response} */
+export function refuseConnection(wasUpdated = false) {
+  return wasUpdated
+    ? closeAtOnce(UPDATED_CLOSE_CODE, 'updated')
+    : closeAtOnce(NO_ROOM_CLOSE_CODE, 'no-room');
 }
 
 /**

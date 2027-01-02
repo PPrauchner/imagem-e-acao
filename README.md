@@ -163,6 +163,32 @@ Cada Sala grava a própria Partida a cada ação. No computador, as Salas ficam 
 - **Começar do zero:** a qualquer momento, clique em **Encerrar ou começar do zero**. A Sala e o código continuam, mas isso apaga Jogadores, Equipes, configurações e o registro das Cartas já usadas, e todos precisam entrar de novo.
 - **Prazo:** depois de 6 horas sem nenhuma ação, a Sala é apagada com tudo o que guarda. O painel do Anfitrião mostra o horário.
 
+## Como publicar
+
+Quem mantém o projeto publica o jogo na Cloudflare, no plano gratuito. O endereço oficial ainda não existe: ele sai com a primeira publicação, no formato `https://<nome>.<conta>.workers.dev`.
+
+Só na primeira vez:
+
+1. Crie uma conta na [Cloudflare](https://dash.cloudflare.com/sign-up) e entre nela pelo terminal:
+
+   ```sh
+   node node_modules/wrangler/bin/wrangler.js login
+   ```
+
+2. Escolha o nome definitivo do Worker, em `name`, no `wrangler.jsonc`. Ele aparece no endereço, e mudá-lo depois faz os navegadores perderem o lugar nas Salas.
+
+Para publicar, inclusive depois de editar as Cartas:
+
+```sh
+npm run publicar
+```
+
+O comando roda os testes e só publica se todos passarem. Ele publica os arquivos como estão na pasta, então confira antes se você está na versão certa. Para conferir tudo sem publicar, use `npm run publicar -- --dry-run`.
+
+Dá para publicar com Salas abertas. As telas se reconectam e se recarregam sozinhas, e a Partida continua. Na Tela compartilhada, clique em **Ativar som** de novo.
+
+A exceção é uma mudança no formato do que a Sala grava, marcada em `STATE_FORMAT`, em [`src/server/room.js`](src/server/room.js). Nesse caso, as Salas abertas são encerradas, e as telas mostram "O jogo foi atualizado. Crie uma nova Sala".
+
 ## Problemas comuns
 
 ### O celular não abre o endereço

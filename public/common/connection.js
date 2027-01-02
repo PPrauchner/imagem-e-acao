@@ -35,11 +35,12 @@ const dateAhead = () => Date.now() - performance.now();
  *   onView: (view: View) => void,
  *   onSign: () => void,
  *   onMissing: (code: string) => void,
+ *   onUpdated: () => void,
  *   onBlocked: (message: string) => void,
  * }) => {close: () => void, check: () => boolean}} OpenConnection `onSign` is a sign of life
- *   without news, `onMissing` says that the Room does not exist and `onBlocked` that this network
- *   tried too many wrong codes. `close` is for good, and `check` asks for a sign of life, or
- *   returns false when only a new connection can tell.
+ *   without news, `onMissing` says that the Room does not exist, `onUpdated` that a publication
+ *   ended it and `onBlocked` that this network tried too many wrong codes. `close` is for good,
+ *   and `check` asks for a sign of life, or returns false when only a new connection can tell.
  */
 
 /**
@@ -52,7 +53,10 @@ const dateAhead = () => Date.now() - performance.now();
  * Until it is back, a warning says why: the daily limit, the internet or the limit of the network.
  *
  * In a Room that does not exist, goes back to the start, which says so and asks for the code. If
- * the page had already received a view of it, the Room is over, and the page says so.
+ * the page had already received a view of it, the Room is over, and the page says so, as it does
+ * when a publication ended the Room.
+ *
+ * If a publication went on with the Room, the page is of the version before and reloads itself.
  *
  * @param {string | null} token - The Player's token, or null for who is not a Player.
  * @param {(view: View) => void} draw
@@ -63,6 +67,8 @@ export function receiveViews(token, draw) {
   let connection;
   let silence;
   let wasInRoom = false;
+  /** Of the publication this page came from, as far as it knows. */
+  let pageVersion;
   let dateAheadAtStart;
   /** Changes when what the page is finding out about a failure is no longer of use. */
   let failures = 0;
@@ -106,8 +112,14 @@ export function receiveViews(token, draw) {
         explainFailure();
       },
       onView(view) {
+        if (wasInRoom && view.version !== pageVersion) {
+          close();
+          location.reload();
+          return;
+        }
         waitForNext();
         wasInRoom = true;
+        pageVersion = view.version;
         draw(view);
       },
       onSign: waitForNext,
@@ -115,6 +127,12 @@ export function receiveViews(token, draw) {
         close();
         if (wasInRoom) showRoomOver();
         else location.replace(`/?inexistente=${code}`);
+      },
+      onUpdated() {
+        close();
+        document.querySelector('#room-over-title').textContent = 'O jogo foi atualizado';
+        document.querySelector('#room-over-reason').textContent = 'Crie uma nova Sala.';
+        showRoomOver();
       },
       onBlocked(message) {
         warn(message);
@@ -154,8 +172,8 @@ function showRoomOver() {
 /**
  * @typedef {Object} Answer
  * @property {boolean} accepted
- * @property {'stale' | 'forbidden' | 'invalid' | 'name-in-use' | 'no-room' | 'limited'
- *   | 'daily-limit' | 'offline' | 'no-answer'} [reason]
+ * @property {'stale' | 'forbidden' | 'invalid' | 'name-in-use' | 'no-room' | 'updated'
+ *   | 'limited' | 'daily-limit' | 'offline' | 'no-answer'} [reason]
  * @property {string} [message] - Text to show to the person.
  * @property {string} [token] - Sent once, when a Player joins.
  */

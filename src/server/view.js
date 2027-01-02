@@ -33,6 +33,8 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  *   `lastResult`; `allPlay` says whether it was marked in "Todos jogam".
  * @property {number} expiresIn - Milliseconds left, when the view was sent, for the Room to be
  *   erased if nobody uses it.
+ * @property {string} version - Of the publication that is running. A page that sees it change is
+ *   of the one before.
  * @property {{id: string, name: string} | null} me - The recipient; null on the shared
  *   screen and on a phone that has not joined.
  */
@@ -66,9 +68,10 @@ import { MATCH_PHASES, currentMoment } from '../game/state.js';
  * @param {string | null} playerId - The recipient, or null for anyone who is not a Player.
  * @param {number} now - Current time in milliseconds.
  * @param {number} expiresIn - How long the Room still lasts without use, in milliseconds.
+ * @param {string} version - Of the publication that is running.
  * @returns {View}
  */
-export function buildView(state, playerId, now, expiresIn) {
+export function buildView(state, playerId, now, expiresIn, version) {
   const players = state.players.map(({ id, name }) => ({ id, name }));
   return {
     moment: currentMoment(state),
@@ -87,6 +90,7 @@ export function buildView(state, playerId, now, expiresIn) {
     lastResult: state.lastResult && viewResult(state.lastResult),
     correction: state.correction && { allPlay: state.correction.turn.allPlay },
     expiresIn,
+    version,
     me: players.find(({ id }) => id === playerId) ?? null,
   };
 }

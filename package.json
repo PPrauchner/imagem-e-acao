@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/main.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "publicar": "npm test && node node_modules/wrangler/bin/wrangler.js deploy",
     "prova": "node node_modules/wrangler/bin/wrangler.js dev --config prova/wrangler.jsonc",
     "prova:test": "node --test prova/prova.test.js",
     "prova:publicar": "node node_modules/wrangler/bin/wrangler.js deploy --config prova/wrangler.jsonc"
