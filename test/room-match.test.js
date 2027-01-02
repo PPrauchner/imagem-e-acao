@@ -159,6 +159,7 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     const { code, sharedScreen, perform } = await startMatch(t, { turnDuration: duration });
     await perform('roll-category', 'awaiting-category-roll');
     assert.equal((await sharedScreen.next()).turn.remaining, null);
+    const tappedAt = Date.now();
     await perform('start-time', 'card-dealt');
     const { remaining } = (await sharedScreen.next()).turn;
     const startedAt = Date.now();
@@ -171,8 +172,10 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     assert.ok((await sharedScreen.next()).turn.remaining < remaining);
 
     const timeUp = await sharedScreen.next();
-    const took = Date.now() - startedAt;
-    assert.ok(took > remaining - 200 && took < remaining + 1_000, `${took} ms`);
+    // The time starts between the tap and the view, which may take long to arrive.
+    const [sinceTap, sinceView] = [Date.now() - tappedAt, Date.now() - startedAt];
+    assert.ok(sinceTap > remaining - 200, `${sinceTap} ms`);
+    assert.ok(sinceView < remaining + 1_000, `${sinceView} ms`);
     assert.equal(timeUp.moment.phase, 'awaiting-result');
     assert.equal(timeUp.turn.remaining, null);
 
