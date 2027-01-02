@@ -106,6 +106,8 @@ O **Anfitrião** controla a tela compartilhada e também pode jogar pelo própri
 
 Na preparação, **Guardar no celular** mostra por 15 segundos um QR code que leva o controle da Sala para o celular do Anfitrião. Se o computador falhar, ele abre a tela compartilhada em outro aparelho pelo celular, em **Controle da Sala guardado neste celular**.
 
+O celular que tem a chave também mostra **Controles** na página do Jogador, com o essencial: iniciar, marcar o resultado, corrigir, pular a vez, marcar ausência, encerrar e Revanche. A tela compartilhada continua com todos os controles.
+
 Antes da Partida, ele pode:
 
 - escolher um Tabuleiro de 20, 30 ou 40 Casas (o padrão é 20);
