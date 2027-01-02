@@ -1,0 +1,112 @@
+/* Colors, letters and buttons come from `../identidade-visual/`. Sizes in `cqw`: the same screen on any window. */
+[hidden] { display: none !important; }
+body { overflow: hidden; }
+:root { --switcher: 8rem; }
+.switcher #states { flex-wrap: wrap; justify-content: center; gap: 0 0.2rem; }
+.switcher #states a { margin: 0; padding: 0.5rem 0.6rem; }
+.screen { color: var(--ink); background: #9ddcf5; }
+.screen p, .screen h2 { margin: 0; }
+#scene, #simple, #tags { position: absolute; inset: 0; width: 100%; height: 100%; }
+#tags { pointer-events: none; }
+#simple text { font-family: "Barlow Condensed"; font-weight: 700; text-anchor: middle; fill: #1b2a4e; }
+body[data-mode="3d"] #simple, body[data-mode="3d"] #simple-die, body[data-mode="simples"] #scene, body[data-mode="simples"] #die { display: none; }
+
+.switcher__row { display: flex; justify-content: center; gap: 1rem; }
+.switcher__row .switcher__sections { margin-top: 0; }
+.switcher #replay { width: auto; padding: 0 1rem; }
+.switcher #replay:disabled { background: #ccc; color: #555; }
+
+.tag { position: absolute; top: 0; left: 0; will-change: transform; }
+.tag .team-tag { display: block; font-size: 1.7cqw; line-height: 1.15; border: 0.15cqw solid var(--ink); }
+/* With many Teams, only the icon: the names are in the list. */
+[data-crowd="true"]:not([data-layout="estrada"]) .tag:not(.tag--turn) .team-tag span { display: none; }
+.tag--turn .team-tag { font-size: 2.3cqw; border: 0.3cqw solid #fff; outline: 0.2cqw solid var(--ink); }
+
+.turn { position: absolute; display: flex; background: #fff; border-color: var(--team); }
+.turn__team { background: var(--team); font: 4.4cqw/1.1 var(--display); text-transform: uppercase; white-space: nowrap; }
+.turn__performer { font: 4cqw/1 var(--display); text-transform: uppercase; }
+.turn__performer small { display: block; font: 700 1.7cqw/1 var(--body); text-transform: none; }
+.turn__status { font-size: 2.8cqw; line-height: 1.05; text-wrap: balance; }
+.turn__status strong { display: block; font-size: 2cqw; }
+.turn__status .category { font-size: 2.6cqw; }
+.turn__figure { object-fit: cover; object-position: 50% 45%; }
+
+.standings { position: absolute; font-weight: 700; background: #fff; }
+.standings li { white-space: nowrap; }
+.standings__team { background: var(--team); padding: 0.2cqw 0.7cqw; }
+
+.dice { position: absolute; aspect-ratio: 1; }
+.dice canvas { width: 100%; height: 100%; }
+.dice img { width: 62%; margin: 19%; border: 0.5cqw solid var(--ink); border-radius: 1.6cqw; }
+.result { position: absolute; padding: 0.4cqw 1.6cqw; background: var(--ink); color: #fff; font: 7cqw/1.15 var(--display); text-transform: uppercase; white-space: nowrap; }
+.result[data-effect="advance-2"] { background: #79cf7e; color: var(--ink); }
+.result[data-effect="go-back-2"] { background: #ff6b78; color: var(--ink); }
+.result[data-effect="all-play"] { background: #f4d95c; color: var(--ink); }
+.announce { position: absolute; text-align: center; background: var(--primary); color: var(--on-primary); }
+.announce h2 { font-size: 6.5cqw; line-height: 1.1; }
+.announce p { font-size: 3cqw; font-weight: 700; text-wrap: balance; }
+.announce .category { font-size: 5.5cqw; }
+.notice { position: absolute; inset: auto auto 1cqw 1cqw; padding: 0.5cqw 1cqw; background: #fff; font-size: 2cqw; z-index: 5; }
+
+/* A: one band above and one below, and the table between them. */
+[data-layout="mesa"] {
+  .turn { inset: 0 0 auto; height: 8.6cqw; align-items: center; gap: 1.6cqw; border-bottom: 0.7cqw solid var(--team); }
+  .turn__team { align-self: stretch; display: flex; align-items: center; gap: 0.25em; padding: 0 2cqw; }
+  .turn__figure { height: 7.4cqw; width: 6.5cqw; }
+  .turn__status { margin-left: auto; padding-right: 2cqw; text-align: right; max-width: 52cqw; }
+  .standings { inset: auto 0 0; display: flex; justify-content: center; gap: 1.6cqw; padding: 0.9cqw; font-size: 2.2cqw; }
+  .standings li { display: flex; align-items: center; gap: 0.6cqw; }
+  .standings .is-turn .standings__team { outline: 0.25cqw solid var(--ink); }
+  &[data-crowd="true"] .standings { display: grid; grid-template-columns: repeat(4, auto); gap: 0.5cqw 2.5cqw; padding: 0.6cqw; font-size: 2cqw; }
+  .dice { width: 27cqw; left: 36.5cqw; top: 15cqw; }
+  .result { left: 50%; top: 40cqw; translate: -50%; }
+  .announce { inset: auto 0 4.8cqw; padding: 1.2cqw 2cqw 1.6cqw; }
+}
+
+/* B: all texts in a panel, and the hill free beside it. The die rolls in the panel. */
+[data-layout="montanha"] {
+  .turn { inset: 0 auto 0 0; width: 31cqw; display: grid; grid-template: auto auto auto 1fr / 9cqw 1fr; align-items: center; align-content: start; column-gap: 1cqw; }
+  .turn__team { grid-column: 1 / -1; padding: 0.8cqw 1.5cqw; }
+  .turn__figure { width: 9cqw; height: 9.5cqw; margin-left: 1cqw; }
+  .turn__status { grid-column: 1 / -1; padding: 0.6cqw 1.5cqw 1cqw; border-top: 0.2cqw solid var(--ink); }
+  .standings { left: 0; bottom: 0; width: 31cqw; padding: 0.8cqw 1.5cqw 1cqw; font-size: 2.3cqw; display: grid; justify-content: stretch; gap: 0.55cqw; }
+  .standings li { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(var(--team), var(--team)) 0 100% / calc(var(--done) * 100%) 0.35cqw no-repeat, linear-gradient(#dbe5ec, #dbe5ec) 0 100% / 100% 0.35cqw no-repeat; padding-bottom: 0.35cqw; }
+  .standings .is-turn .standings__team { outline: 0.25cqw solid var(--ink); }
+  &[data-crowd="true"] .standings { font-size: 2cqw; gap: 0.3cqw; }
+  .dice { width: 27cqw; left: 2cqw; bottom: 1cqw; }
+  &:has(.dice:not([hidden])) .standings { visibility: hidden; }
+  .result { left: 65.5%; top: 4cqw; translate: -50%; }
+  .announce { left: 33cqw; right: 2cqw; top: 2cqw; padding: 1cqw 2cqw 1.4cqw; }
+  .announce h2 { font-size: 5.6cqw; }
+}
+
+/* C: whose turn it is in large, and the whole road in a ruler. */
+[data-layout="estrada"] {
+  .turn { left: 2cqw; top: 2cqw; width: 29cqw; flex-wrap: wrap; align-items: center; column-gap: 1cqw; border-bottom: 0.7cqw solid var(--team); }
+  .turn__team { flex: 1 0 100%; padding: 0.4cqw 1.2cqw; font-size: 5cqw; }
+  .turn__figure { width: 7cqw; height: 7.4cqw; margin-left: 1cqw; }
+  .turn__status { flex: 1 0 100%; padding: 0.5cqw 1.2cqw 0.8cqw; }
+  .standings { inset: auto 0 0; display: flex; gap: 0; padding: 0 1cqw; align-items: end; height: 6.6cqw; }
+  .ruler__space { flex: 1 1 0; min-width: 0; height: 2.5cqw; margin-bottom: 0.5cqw; border: 0.1cqw solid var(--ink); background: #fff3d0; position: relative; text-align: center; font-size: 1.6cqw; line-height: 2.3cqw; }
+  .ruler__space:first-child, .ruler__space:last-child { flex: 0 0 5.4cqw; background: #b99bff; }
+  .ruler__space[data-effect="advance-2"] { background: #79cf7e; }
+  .ruler__space[data-effect="go-back-2"] { background: #ff6b78; }
+  .ruler__space[data-effect="all-play"] { background: #f4d95c; }
+  .ruler__teams { position: absolute; left: 50%; bottom: 100%; translate: -50%; display: flex; flex-wrap: wrap-reverse; justify-content: center; width: max-content; max-width: 10cqw; }
+  .ruler__space:first-child .ruler__teams { left: 0; translate: 0; flex-wrap: nowrap; max-width: none; }
+  .ruler__teams b { display: grid; place-items: center; width: 2.4cqw; height: 2.4cqw; background: var(--team); border: 0.15cqw solid var(--ink); border-radius: 50%; font-size: 1.5cqw; line-height: 1; }
+  .ruler__teams .is-turn { width: 3.2cqw; height: 3.2cqw; font-size: 2.1cqw; border-width: 0.3cqw; }
+  .dice { width: 27cqw; right: 2cqw; top: 1cqw; }
+  .result { right: 15.5cqw; top: 29cqw; translate: 50%; }
+  .announce { left: 33cqw; right: 2cqw; top: 2cqw; padding: 1cqw 2cqw 1.4cqw; }
+  .announce h2 { font-size: 5.6cqw; }
+  &[data-state="categoria"] .announce { right: 30cqw; }
+  .announce .category { font-size: 4.4cqw; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .announce, .result { animation: arrive 0.25s ease-out; }
+  [data-state="espera"] .dice { animation: wait 1.6s ease-in-out infinite; }
+}
+@keyframes arrive { from { opacity: 0; scale: 0.8; } }
+@keyframes wait { 50% { translate: 0 -1cqw; rotate: 3deg; } }
