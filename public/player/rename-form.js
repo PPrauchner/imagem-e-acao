@@ -14,8 +14,7 @@ let currentName = '';
 export function drawRenameForm(view) {
   moment = view.moment;
   currentName = view.me?.name ?? '';
-  section.hidden =
-    view.resumeChoice || view.me === null || view.matchPhase !== 'preparation';
+  section.hidden = view.me === null || view.matchPhase !== 'preparation';
   if (section.hidden) section.open = false;
 }
 

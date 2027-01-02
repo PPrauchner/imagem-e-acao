@@ -32,7 +32,7 @@ export function drawTurnControlPanel(received) {
   const { turn, teams, players, absentPlayerIds, moment } = view;
   error.textContent = '';
   // An absence outlives the Match, so it can be undone outside of one too.
-  panel.hidden = view.resumeChoice || (turn === null && absentPlayerIds.length === 0);
+  panel.hidden = turn === null && absentPlayerIds.length === 0;
   skipButton.hidden = turn === null;
   // The question stays while the time runs, but must not end up skipping someone else.
   if (asked !== null && asked !== describeCalled()) closeConfirmation();

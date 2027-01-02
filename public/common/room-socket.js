@@ -18,9 +18,12 @@ export function openRoomSocket(token, { onOpen, onDrop, onView, onSign, onMissin
   if (token !== null) url.searchParams.set('token', token);
 
   const socket = new WebSocket(url);
-  const heartbeat = setInterval(() => {
-    if (socket.readyState === WebSocket.OPEN) socket.send('ping');
-  }, HEARTBEAT_INTERVAL);
+  const askForSign = () => {
+    if (socket.readyState !== WebSocket.OPEN) return false;
+    socket.send('ping');
+    return true;
+  };
+  const heartbeat = setInterval(askForSign, HEARTBEAT_INTERVAL);
   socket.onopen = onOpen;
   socket.onmessage = ({ data }) => (data === 'pong' ? onSign() : onView(JSON.parse(data)));
   socket.onclose = ({ code }) => {
@@ -28,10 +31,13 @@ export function openRoomSocket(token, { onOpen, onDrop, onView, onSign, onMissin
     if (code === NO_ROOM_CLOSE_CODE) onMissing(roomCode());
     else onDrop();
   };
-  return () => {
-    clearInterval(heartbeat);
-    // What is still on the way belongs to a connection the page has already replaced.
-    socket.onopen = socket.onmessage = socket.onclose = null;
-    socket.close();
+  return {
+    close() {
+      clearInterval(heartbeat);
+      // What is still on the way belongs to a connection the page has already replaced.
+      socket.onopen = socket.onmessage = socket.onclose = null;
+      socket.close();
+    },
+    check: askForSign,
   };
 }

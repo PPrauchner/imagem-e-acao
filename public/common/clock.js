@@ -7,15 +7,14 @@ const timers = new WeakMap();
 
 /**
  * Counts from the time received, never from the device's date, which may be wrong. Reaching
- * zero changes nothing by itself: the server says when the time is up. With a saved game not
- * resumed yet, no time is running.
+ * zero changes nothing by itself: the server says when the time is up.
  *
  * @param {HTMLElement} element
  * @param {import('../../src/server/view.js').View} view
  */
-export function drawClock(element, { turn, resumeChoice }) {
+export function drawClock(element, { turn }) {
   clearInterval(timers.get(element));
-  const remaining = resumeChoice ? null : (turn?.remaining ?? null);
+  const remaining = turn?.remaining ?? null;
   element.hidden = remaining === null;
   if (remaining === null) return;
 

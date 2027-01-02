@@ -16,7 +16,6 @@ export function drawTeamChoice(view) {
   moment = view.moment;
   error.textContent = '';
   section.hidden =
-    view.resumeChoice ||
     !view.freeChoice ||
     view.matchPhase !== 'preparation' ||
     me === null ||

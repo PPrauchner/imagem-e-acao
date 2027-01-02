@@ -3,15 +3,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { receiveViews, sendHostAction, sendPlayerAction } from '../public/common/connection.js';
-import { keepHostKey, loadHostKey } from '../public/shared/host-key.js';
+import { keepHostKey, loadHostKey, sharedScreenLink } from '../public/common/host-key.js';
+import { createKeyQr } from '../public/common/key-qr.js';
+import { findOpenRooms } from '../public/home/open-rooms.js';
+import { drawRoomExpiry } from '../public/shared/room-expiry.js';
 import { loadToken, saveToken } from '../public/player/identity.js';
 
 /**
  * Puts in place what the browser offers a page.
  *
  * @param {string} path - The address of the page, after the host.
- * @returns {{opened: object[], warning: {hidden: boolean}, goTo: (path: string) => void}} The
- *   connections opened so far, the warning of the page and how to open another address.
+ * @returns {{opened: object[], warning: {hidden: boolean}, elements: Record<string,
+ *   {hidden: boolean}>, goTo: (path: string) => void, becomes: (visibility: 'visible' |
+ *   'hidden') => void, unlock: () => void}} The connections opened so far, the warning and the
+ *   other parts of the page by selector, how to open another address, how to lock and unlock the
+ *   phone, and how to do both.
  */
 function simulateBrowser(path) {
   const opened = [];
@@ -33,23 +39,43 @@ function simulateBrowser(path) {
       this.readyState = 3;
     }
   };
-  const warning = { hidden: true };
+  const elements = {
+    '#connection-warning': { hidden: true },
+    '#room-over': { hidden: true },
+    main: { hidden: false },
+  };
+  const warning = elements['#connection-warning'];
   globalThis.document = Object.assign(new EventTarget(), {
     visibilityState: 'visible',
-    querySelector: () => warning,
+    querySelector: (selector) => elements[selector],
   });
-  const stored = new Map();
-  globalThis.localStorage = {
-    getItem: (key) => stored.get(key) ?? null,
-    setItem: (key, value) => stored.set(key, value),
-  };
+  // As in the browser, what is stored are its own properties, and the methods are not.
+  globalThis.localStorage = Object.create({
+    getItem(key) {
+      return this[key] ?? null;
+    },
+    setItem(key, value) {
+      this[key] = value;
+    },
+    removeItem(key) {
+      delete this[key];
+    },
+  });
   const goTo = (address) => {
     globalThis.location = new URL(address, 'https://jogo.test');
     location.replace = goTo;
   };
   globalThis.history = { replaceState: (_state, _title, address) => goTo(address) };
+  const becomes = (visibility) => {
+    document.visibilityState = visibility;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
   goTo(path);
-  return { opened, warning, goTo };
+  const unlock = () => {
+    becomes('hidden');
+    becomes('visible');
+  };
+  return { opened, warning, elements, goTo, becomes, unlock };
 }
 
 test('a page in a Room receives its views and gives signs of life', (t) => {
@@ -89,6 +115,85 @@ test('a page whose connection drops warns and connects again', (t) => {
   assert.equal(opened.length, 3);
 });
 
+test('an unlocked phone checks the connection, and keeps the one that answers', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, warning, unlock } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  opened[0].onopen();
+
+  unlock();
+  assert.deepEqual(opened[0].sent, ['ping']);
+  opened[0].onmessage({ data: 'pong' });
+  t.mock.timers.tick(4_000);
+  assert.equal(opened.length, 1);
+
+  // Dead, although it still looks open: nothing answers.
+  unlock();
+  t.mock.timers.tick(3_000);
+  assert.equal(opened.length, 2);
+  assert.equal(warning.hidden, false);
+  opened[1].onopen();
+  assert.equal(warning.hidden, true);
+});
+
+test('an unlocked phone whose connection closed meanwhile reconnects at once', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, unlock } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  opened[0].onopen();
+  opened[0].close();
+
+  unlock();
+  assert.equal(opened.length, 2);
+});
+
+test('a phone that slept reconnects at once, because its countdown stopped', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { opened, unlock } = simulateBrowser('/sala/BCDF');
+  t.after(receiveViews(null, () => {}));
+  opened[0].onopen();
+
+  // The date goes on during the sleep, and the steady timer of the page does not.
+  const wokeAt = Date.now() + 8_000;
+  t.mock.method(Date, 'now', () => wokeAt);
+  unlock();
+  assert.equal(opened.length, 2);
+
+  // Without another sleep, the new connection only needs to answer.
+  opened[1].onopen();
+  unlock();
+  assert.equal(opened.length, 2);
+});
+
+test('the page whose connection closed reconnects, as the same Player, only when it becomes visible again', (t) => {
+  const { opened, becomes } = simulateBrowser('/sala/BCDF');
+  const views = [];
+  t.after(receiveViews('secret', (view) => views.push(view)));
+
+  becomes('hidden');
+  opened[0].close();
+  assert.equal(opened.length, 1);
+  becomes('visible');
+  assert.deepEqual(opened.map(({ readyState }) => readyState), [3, 1]);
+  assert.match(opened[1].url, /\?token=secret$/);
+
+  opened[1].onmessage({ data: '{"players":[]}' });
+  assert.deepEqual(views, [{ players: [] }]);
+});
+
+test('a connection the page closed does not come back when it becomes visible', (t) => {
+  const { opened, becomes } = simulateBrowser('/sala/BCDF');
+  // What happens on joining: the connection of the guest gives way to the Player's.
+  receiveViews(null, () => {})();
+  t.after(receiveViews('secret', () => {}));
+
+  becomes('hidden');
+  becomes('visible');
+  const open = opened.filter(({ readyState }) => readyState === 1);
+  assert.equal(open.length, 1);
+  assert.match(open[0].url, /\?token=secret$/);
+});
+
 test('a page of a Room that does not exist goes back to the start, which says so', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const { opened } = simulateBrowser('/sala/AAAA');
@@ -97,6 +202,38 @@ test('a page of a Room that does not exist goes back to the start, which says so
   assert.equal(location.pathname + location.search, '/?inexistente=AAAA');
   t.mock.timers.tick(60_000);
   assert.equal(opened.length, 1);
+});
+
+test('an open page whose Room is over says so and stops connecting', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  // The second one was locked at the end, and only hears about it when it connects again.
+  for (const isLocked of [false, true]) {
+    const { opened, warning, elements } = simulateBrowser('/sala/BCDF');
+    t.after(receiveViews('secret', () => {}));
+    opened[0].onopen();
+    opened[0].onmessage({ data: '{"players":[]}' });
+    if (isLocked) {
+      opened[0].onclose({ code: 1006 });
+      t.mock.timers.tick(3_000);
+    }
+    opened.at(-1).onclose({ code: 4404 });
+    assert.equal(location.pathname, '/sala/BCDF');
+    assert.equal(elements['#room-over'].hidden, false);
+    assert.equal(elements.main.hidden, true);
+    assert.equal(warning.hidden, true);
+
+    const attempts = opened.length;
+    t.mock.timers.tick(60_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(opened.length, attempts);
+  }
+});
+
+test('the shared screen tells the Host when the Room is erased, by the clock of the device', (t) => {
+  t.mock.method(Date, 'now', () => new Date(2027, 0, 1, 20, 5).getTime());
+  const element = { textContent: '' };
+  drawRoomExpiry(element, { expiresIn: 6 * 60 * 60 * 1000 });
+  assert.equal(element.textContent, 'Sem uso, a Sala será apagada às 02:05.');
 });
 
 test('the key leaves the address bar as soon as it is kept, and goes with the actions', async (t) => {
@@ -131,4 +268,140 @@ test('the phone keeps one identity for each Room', () => {
   saveToken('second');
   goTo('/sala/bcdf/');
   assert.equal(loadToken(), 'first');
+});
+
+test('the phone that reads the QR code keeps the key and the place of its Player', () => {
+  const { goTo } = simulateBrowser('/sala/BCDF');
+  saveToken('a-token');
+  goTo('/sala/BCDF#the-key');
+  keepHostKey();
+  assert.equal(location.href, 'https://jogo.test/sala/BCDF');
+  assert.equal(loadHostKey(), 'the-key');
+  assert.equal(loadToken(), 'a-token');
+
+  // And from it the Host opens the shared screen in another device.
+  const link = sharedScreenLink();
+  const { goTo: goToOnNotebook } = simulateBrowser('/');
+  goToOnNotebook(link);
+  assert.equal(location.pathname, '/tela/BCDF');
+  keepHostKey();
+  assert.equal(loadHostKey(), 'the-key');
+});
+
+/** The dialog of a page, with the QR code of the phone in it. */
+function openKeyQr() {
+  const picture = { innerHTML: '' };
+  const dialog = Object.assign(new EventTarget(), {
+    open: false,
+    showModal() {
+      this.open = true;
+    },
+    close() {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    },
+  });
+  return { dialog, picture, keyQr: createKeyQr(dialog, picture, 'phone-qr.svg') };
+}
+
+test('the QR code with the key shows only when asked and goes away by itself', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  simulateBrowser('/tela/BCDF#the-key');
+  keepHostKey();
+  const asked = [];
+  t.mock.method(globalThis, 'fetch', async (path, { headers }) => {
+    asked.push([path, headers['x-host-key']]);
+    return new Response('<svg/>');
+  });
+  const { dialog, picture, keyQr } = openKeyQr();
+  assert.deepEqual([dialog.open, asked.length], [false, 0]);
+
+  assert.equal(await keyQr.show(), null);
+  assert.deepEqual(asked, [['/api/rooms/BCDF/host/phone-qr.svg', 'the-key']]);
+  assert.deepEqual([dialog.open, picture.innerHTML], [true, '<svg/>']);
+  t.mock.timers.tick(15_000);
+  assert.deepEqual([dialog.open, picture.innerHTML], [false, '']);
+
+  // Closed by hand and asked again, it stays for the whole time again.
+  await keyQr.show();
+  t.mock.timers.tick(10_000);
+  dialog.close();
+  assert.equal(picture.innerHTML, '');
+  await keyQr.show();
+  t.mock.timers.tick(10_000);
+  assert.equal(dialog.open, true);
+});
+
+test('when the QR code with the key cannot be shown, the page says why', async (t) => {
+  simulateBrowser('/tela/BCDF');
+  const { dialog, keyQr } = openKeyQr();
+  const message = 'Só quem criou a Sala controla o jogo.';
+  const { mock } = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ accepted: false, message }, { status: 403 }),
+  );
+  assert.equal(await keyQr.show(), message);
+  mock.mockImplementation(async () => {
+    throw new TypeError('offline');
+  });
+  assert.equal(await keyQr.show(), 'Sem conexão com o jogo. Confira a rede.');
+  assert.equal(dialog.open, false);
+});
+
+/**
+ * Leaves in the browser a place as a Player in BCDF and in GHJK, and the key of GHJK and KMNP.
+ */
+function simulateSavedRooms() {
+  const { goTo } = simulateBrowser('/sala/BCDF');
+  saveToken('ana');
+  goTo('/sala/GHJK');
+  saveToken('bia');
+  goTo('/tela/GHJK#key-of-ghjk');
+  keepHostKey();
+  goTo('/tela/KMNP#key-of-kmnp');
+  keepHostKey();
+  localStorage.setItem('something-else', 'x');
+  goTo('/');
+}
+
+test('the start offers the open Rooms of this browser and forgets the others', async (t) => {
+  simulateSavedRooms();
+  let sent = {};
+  t.mock.method(globalThis, 'fetch', async (path, { headers }) => {
+    sent[path] = headers;
+    if (path.includes('KMNP')) return Response.json({ accepted: false }, { status: 404 });
+    // The place in GHJK went to another phone.
+    return Response.json({ player: path.includes('BCDF'), host: path.includes('GHJK') });
+  });
+
+  const open = [
+    { code: 'BCDF', player: true, host: false },
+    { code: 'GHJK', player: false, host: true },
+  ];
+  assert.deepEqual(await findOpenRooms(), open);
+  // Each Room only hears about its own identity.
+  assert.deepEqual(sent, {
+    '/api/rooms/BCDF/identity': { 'x-player-token': 'ana' },
+    '/api/rooms/GHJK/identity': { 'x-player-token': 'bia', 'x-host-key': 'key-of-ghjk' },
+    '/api/rooms/KMNP/identity': { 'x-host-key': 'key-of-kmnp' },
+  });
+
+  sent = {};
+  assert.deepEqual(await findOpenRooms(), open);
+  assert.deepEqual(Object.keys(sent), ['/api/rooms/BCDF/identity', '/api/rooms/GHJK/identity']);
+});
+
+test('when the server does not answer, the start offers what this browser has and forgets nothing', async (t) => {
+  simulateSavedRooms();
+  const answers = [
+    async () => Promise.reject(new TypeError('no network')),
+    async () => new Response('<p>limit</p>', { status: 429 }),
+  ];
+  for (const answer of answers) {
+    t.mock.method(globalThis, 'fetch', answer);
+    assert.deepEqual(await findOpenRooms(), [
+      { code: 'BCDF', player: true, host: false },
+      { code: 'GHJK', player: true, host: true },
+      { code: 'KMNP', player: false, host: true },
+    ]);
+  }
 });

@@ -4,6 +4,8 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -130,20 +132,6 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
       assert.equal(lastResult.correct, false);
       assert.equal(turn.card, null);
     }
-  });
-
-  test('"Continuar" means nothing in a Room, which never stops', async (t) => {
-    const { code, performer, perform, host } = await startMatch(t);
-    await perform('roll-category', 'awaiting-category-roll');
-    await perform('start-time', 'card-dealt');
-    const running = { turn: 1, phase: 'time-running', allPlay: false };
-    await nextWhere(performer, ({ moment }) => moment.phase === 'time-running');
-
-    // It would deal the same Card again, with the full time.
-    assert.equal((await host('resume-match', running)).status, 409);
-    const { moment, resumeChoice } = await viewOf(t, code);
-    assert.deepEqual(moment, running);
-    assert.equal(resumeChoice, false);
   });
 
   test('the time ends on schedule with everyone disconnected and the Room asleep', async (t) => {
@@ -337,6 +325,36 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await host('correct-result', marked.moment, { correct: true })).status, 409);
   });
 
+  test('the notebook and the phone of the Host control together, and no view has the key', async (t) => {
+    const { code, hostKey, tokens, sharedScreen, perform } = await startMatch(t);
+    // The phone is also a Player's, and opened the shared screen in another device.
+    const phone = connect(t, rooms, code, tokens.p1);
+    const otherScreen = connect(t, rooms, code);
+    const screens = [sharedScreen, otherScreen, phone];
+    await otherScreen.next();
+    assert.equal((await phone.next()).me.id, 'p1');
+    const nextOnAll = async () => {
+      const views = await Promise.all(screens.map((screen) => screen.next()));
+      for (const view of views) assert.equal(JSON.stringify(view).includes(hostKey), false);
+      return views;
+    };
+    const tap = (type, { moment }) => rooms.actAsHost(code, { type, ...moment }, hostKey);
+
+    await perform('roll-category', 'awaiting-category-roll');
+    const [onNotebook, onOther, onPhone] = await nextOnAll();
+    // Every device taps the same button: the first one counts.
+    assert.equal((await tap('skip-turn', onOther)).status, 200);
+    const late = await tap('skip-turn', onNotebook);
+    assert.deepEqual([late.status, late.body.reason], [409, 'stale']);
+    assert.equal((await tap('skip-turn', onPhone)).status, 409);
+
+    // And whoever was late still controls, from the new view.
+    const [skipped] = await nextOnAll();
+    assert.equal(skipped.moment.phase, 'turn-done');
+    assert.equal((await tap('end-match', skipped)).status, 200);
+    assert.equal((await nextOnAll())[1].matchPhase, 'finished');
+  });
+
   test('a phone that comes back is the same Player, and its repeated or late taps have no effect', async (t) => {
     const { code, tokens, first, sharedScreen, performer, perform, act } = await startMatch(t);
     const { performerId } = first.turn;
@@ -483,6 +501,7 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     assert.equal((await host('move-player', started.moment, late)).status, 422);
     await host('skip-turn', started.moment);
     const { moment } = await nextWhere(screen, (view) => view.moment.phase === 'turn-done');
+    assert.equal((await act('p1', 'move-player', moment, late)).status, 403);
     assert.equal((await host('move-player', moment, late)).status, 200);
     const { teams } = await screen.next();
     assert.equal(teams.find(({ id }) => id === 't1').playerIds.at(-1), 'p5');
@@ -495,7 +514,9 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
     sharedScreen.close();
 
     const reopened = connect(t, rooms, code);
-    assert.deepEqual(await reopened.next(), before);
+    const { expiresIn, ...view } = await reopened.next();
+    assert.ok(expiresIn <= before.expiresIn);
+    assert.deepEqual({ ...view, expiresIn: before.expiresIn }, before);
     assert.equal((await host('skip-turn', before.moment)).status, 200);
     assert.equal((await reopened.next()).moment.phase, 'turn-done');
   });
@@ -538,8 +559,33 @@ describe('the Match in a Room', { concurrency: true, timeout: 60_000 }, () => {
   });
 });
 
+test('a Room survives the notebook closing the game and opening it again', { timeout: 60_000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), 'imagem-e-acao-reaberto-'));
+  const first = await startRooms({ storage });
+  const { code, hostKey } = await first.createRoom();
+  const { body } = await first.act(code, { type: 'join', ...PREPARATION, name: 'Ana' });
+  const choice = { type: 'set-physical-dice', ...PREPARATION, enabled: true };
+  await first.actAsHost(code, choice, hostKey);
+  const before = await connect(t, first, code, body.token).next();
+  await first.close();
+
+  const again = await startRooms({ storage });
+  t.after(async () => {
+    await again.close();
+    await rm(storage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
+  const back = await connect(t, again, code, body.token).next();
+  assert.ok(back.expiresIn <= before.expiresIn);
+  assert.deepEqual({ ...back, expiresIn: before.expiresIn }, before);
+  assert.equal(back.physicalDice, true);
+  const undo = { ...choice, enabled: false };
+  assert.equal((await again.actAsHost(code, undo, hostKey)).status, 200);
+});
+
 test('the Worker that is published deals the Cards of cartas.md', { timeout: 60_000 }, async (t) => {
-  const published = await startRooms(join(import.meta.dirname, '..', 'src', 'worker.js'));
+  const published = await startRooms({
+    entrypoint: join(import.meta.dirname, '..', 'src', 'worker.js'),
+  });
   t.after(() => published.close());
   const { code, hostKey } = await published.createRoom();
   const tokens = {};

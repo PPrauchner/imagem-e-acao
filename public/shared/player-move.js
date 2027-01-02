@@ -25,7 +25,7 @@ export function drawPlayerMove(received) {
   view = received;
   const { teams, players, matchPhase, moment } = view;
   error.textContent = '';
-  panel.hidden = view.resumeChoice || matchPhase === 'finished' || teams.length === 0;
+  panel.hidden = matchPhase === 'finished' || teams.length === 0;
   wait.hidden = matchPhase === 'preparation' || moment.phase === 'turn-done';
 
   // Replaced only when they change: a view that arrives during a tap must not undo it.

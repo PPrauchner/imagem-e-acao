@@ -1,15 +1,23 @@
 /** @file Talks to the server: receives views and sends actions. Used by both pages. */
-import { openEventStream } from './event-stream.js';
 import { openRoomSocket } from './room-socket.js';
-import { apiPath, roomCode } from './room.js';
+import { apiPath } from './room.js';
 
 /** @typedef {import('../../src/server/view.js').View} View */
 
-/** Two heartbeats (`event-stream.js` and `room-socket.js`) and some slack. */
+/** Two heartbeats (`room-socket.js`) and some slack. */
 const SILENCE_LIMIT = 12_000;
 
 /** How long after a drop the page tries again. */
 const RETRY_DELAY = 3_000;
+
+/** How long an unlocked phone waits for the answer that shows the connection is alive. */
+const CHECK_LIMIT = 3_000;
+
+/** How far the date and the steady timer of the page may part without meaning a sleep. */
+const SLEEP_TOLERANCE = 1_000;
+
+/** Changes when the phone sleeps: the date goes on, and the steady timer may stop. */
+const dateAhead = () => Date.now() - performance.now();
 
 /**
  * Opens a connection that tells what happens to it.
@@ -20,17 +28,20 @@ const RETRY_DELAY = 3_000;
  *   onView: (view: View) => void,
  *   onSign: () => void,
  *   onMissing: (code: string) => void,
- * }) => () => void} OpenConnection `onSign` is a sign of life without news and `onMissing` says
- *   that the Room does not exist. Returns what closes the connection for good.
+ * }) => {close: () => void, check: () => boolean}} OpenConnection `onSign` is a sign of life
+ *   without news and `onMissing` says that the Room does not exist. `close` is for good, and
+ *   `check` asks for a sign of life, or returns false when only a new connection can tell.
  */
 
 /**
  * Draws every view received. When the connection drops, or the silence gives away that it
- * did, it connects again. It also reconnects as soon as the page is visible again, because a
- * locked phone may be left with a dead connection. In every case, the server then sends the
- * complete state again.
+ * did, it connects again. It also checks the connection as soon as the page is visible again,
+ * because a locked phone may be left with a dead one. If the phone slept, it does not even ask:
+ * the countdown (`clock.js`) may have stopped, and only a new view puts it right. At each new
+ * connection, the server sends the complete state.
  *
- * In a Room that does not exist, goes back to the start, which says so and asks for the code.
+ * In a Room that does not exist, goes back to the start, which says so and asks for the code. If
+ * the page had already received a view of it, the Room is over, and the page says so.
  *
  * @param {string | null} token - The Player's token, or null for who is not a Player.
  * @param {(view: View) => void} draw
@@ -38,9 +49,10 @@ const RETRY_DELAY = 3_000;
  */
 export function receiveViews(token, draw) {
   const warning = document.querySelector('#connection-warning');
-  const open = roomCode() === null ? openEventStream : openRoomSocket;
-  let closeConnection;
+  let connection;
   let silence;
+  let wasInRoom = false;
+  let dateAheadAtStart;
 
   const reconnectAfter = (delay) => {
     clearTimeout(silence);
@@ -51,7 +63,8 @@ export function receiveViews(token, draw) {
   };
   const waitForNext = () => reconnectAfter(SILENCE_LIMIT);
   const connect = () => {
-    closeConnection = open(token, {
+    dateAheadAtStart = dateAhead();
+    connection = openRoomSocket(token, {
       onOpen() {
         warning.hidden = true;
         waitForNext();
@@ -62,32 +75,43 @@ export function receiveViews(token, draw) {
       },
       onView(view) {
         waitForNext();
+        wasInRoom = true;
         draw(view);
       },
       onSign: waitForNext,
       onMissing(code) {
         close();
-        location.replace(`/?inexistente=${code}`);
+        if (wasInRoom) showRoomOver();
+        else location.replace(`/?inexistente=${code}`);
       },
     });
     waitForNext();
   };
   const reconnect = () => {
-    closeConnection();
+    connection.close();
     connect();
   };
-  const reconnectWhenVisible = () => {
-    if (document.visibilityState === 'visible') reconnect();
+  const checkWhenVisible = () => {
+    if (document.visibilityState !== 'visible') return;
+    const slept = Math.abs(dateAhead() - dateAheadAtStart) > SLEEP_TOLERANCE;
+    if (!slept && connection.check()) reconnectAfter(CHECK_LIMIT);
+    else reconnect();
   };
   const close = () => {
-    document.removeEventListener('visibilitychange', reconnectWhenVisible);
+    document.removeEventListener('visibilitychange', checkWhenVisible);
     clearTimeout(silence);
-    closeConnection();
+    connection.close();
   };
 
   connect();
-  document.addEventListener('visibilitychange', reconnectWhenVisible);
+  document.addEventListener('visibilitychange', checkWhenVisible);
   return close;
+}
+
+function showRoomOver() {
+  document.querySelector('#connection-warning').hidden = true;
+  document.querySelector('main').hidden = true;
+  document.querySelector('#room-over').hidden = false;
 }
 
 /**
@@ -111,8 +135,7 @@ export function sendPlayerAction(moment, action, token) {
 }
 
 /**
- * Sends an action from the shared screen; only works with the key of the Room or, on the server of the
- * local network, on the notebook.
+ * Sends an action from the shared screen; only works with the key of the Room.
  *
  * @param {View['moment']} moment - The one in the view the button was drawn from.
  * @param {{type: string}} action - The type and its own fields.

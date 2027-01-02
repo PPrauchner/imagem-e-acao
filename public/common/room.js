@@ -2,16 +2,12 @@
 
 const ROOM_PAGE = /^\/(?:sala|tela)\/([^/]+)/;
 
-/**
- * @returns {string | null} The code in the address; null on the server of the local network,
- *   which has a single game.
- */
+/** @returns {string | null} The code in the address; null outside the pages of a Room. */
 export function roomCode() {
   return ROOM_PAGE.exec(location.pathname)?.[1].toUpperCase() ?? null;
 }
 
-/** @param {string} path - After `/api`. @returns {string} Its address for the game of this page. */
+/** @param {string} path - After `/api`. @returns {string} Its address for the Room of this page. */
 export function apiPath(path) {
-  const code = roomCode();
-  return code === null ? `/api${path}` : `/api/rooms/${code}${path}`;
+  return `/api/rooms/${roomCode()}${path}`;
 }

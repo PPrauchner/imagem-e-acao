@@ -144,7 +144,7 @@ function markWrong(state, action) {
 }
 
 /**
- * The same mark as the Performer's, from the notebook. Whichever comes first counts: it
+ * The same mark as the Performer's, from the Host. Whichever comes first counts: it
  * changes the phase, so the other one arrives stale.
  *
  * @param {import('./state.js').GameState} state

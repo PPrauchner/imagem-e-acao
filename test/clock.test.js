@@ -24,7 +24,7 @@ function openPage(t) {
   };
 }
 
-const running = (remaining) => ({ turn: { remaining }, resumeChoice: false });
+const running = (remaining) => ({ turn: { remaining } });
 
 test('the clock counts down from the time received, whatever the date of the phone', (t) => {
   const { element, wait } = openPage(t);
@@ -46,12 +46,6 @@ test('after reconnecting, the clock goes on from what the server says is left', 
   assert.equal(element.textContent, 12);
   wait(1_000);
   assert.equal(element.textContent, 11);
-});
-
-test('no time is shown while the Host has yet to choose "Continuar"', (t) => {
-  const { element } = openPage(t);
-  drawClock(element, { ...running(30_000), resumeChoice: true });
-  assert.equal(element.hidden, true);
 });
 
 test('two clocks of the same page run together, and stopping one leaves the other', (t) => {

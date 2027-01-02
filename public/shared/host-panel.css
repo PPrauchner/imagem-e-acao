@@ -23,6 +23,28 @@
   flex: 1;
 }
 
+.host-panel__entry {
+  display: grid;
+  gap: 1vw;
+}
+
+/* Under the QR code, where it does not push the button that starts the Match off the window. */
+.control-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1em;
+  font-size: 1.3vw;
+}
+
+.control-reminder p {
+  flex: 1 1 18em;
+}
+
+.control-reminder .host-controls__error:empty {
+  display: none;
+}
+
 .host-panel .host-controls {
   gap: 1vw;
   font-size: 1.6vw;
@@ -58,12 +80,6 @@
 .invitation__code {
   font-size: 2.2vw;
   letter-spacing: 0.15em;
-}
-
-.invitation select {
-  max-width: 100%;
-  padding: 0.3em;
-  font: inherit;
 }
 
 /* Collapsed during the Match, it shares its row with the other collapsed panels. */

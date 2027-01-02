@@ -1,4 +1,4 @@
-/** @file The links that open the Player page on a phone, one per address of the notebook. */
+/** @file The links that open the game on a phone, one per address of the notebook. */
 
 /** Interface names of Wi-Fi adapters on Windows and Linux. */
 const WIFI_NAME = /wi-?fi|wlan|wireless|^wl/i;
@@ -6,7 +6,7 @@ const WIFI_NAME = /wi-?fi|wlan|wireless|^wl/i;
 /**
  * @typedef {Object} PlayerLink
  * @property {string} network - Name of the network interface, such as `Wi-Fi`.
- * @property {string} url - The Player page at that address.
+ * @property {string} url - The home page at that address.
  */
 
 /**

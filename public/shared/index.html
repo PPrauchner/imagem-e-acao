@@ -8,22 +8,15 @@
     <link rel="stylesheet" href="/common/theme.css">
     <link rel="stylesheet" href="/common/teams.css">
     <link rel="stylesheet" href="/common/categories.css">
+    <link rel="stylesheet" href="/common/key-qr.css">
     <link rel="stylesheet" href="/shared/shared.css">
     <link rel="stylesheet" href="/shared/host-panel.css">
-    <script type="module" src="/shared/keep-host-key.js"></script>
+    <script type="module" src="/common/keep-host-key.js"></script>
     <script type="module" src="/shared/main.js"></script>
   </head>
   <body>
     <main class="screen">
       <h1>Imagem &amp; Ação</h1>
-      <p id="notice" class="notice" role="status" hidden></p>
-
-      <section id="resume-choice" class="resume-choice" hidden>
-        <h2>Há uma Partida salva</h2>
-        <button id="resume-button" class="host-button" type="button">Continuar</button>
-        <button id="discard-button" class="host-button" type="button">Começar do zero</button>
-        <p id="resume-error" class="host-controls__error" role="alert"></p>
-      </section>
 
       <section id="victory" class="victory" aria-live="polite" hidden>
         <h2 id="winner-name"></h2>
@@ -93,23 +86,27 @@
       <details id="host-panel" class="host-panel">
         <summary>QR code e controles do Anfitrião</summary>
         <div class="host-panel__content">
-          <div id="invitation" class="invitation" hidden>
-            <img id="qr-code" class="invitation__qr-code" alt="QR code para entrar no jogo">
-            <div class="invitation__text">
-              <p id="how-to-enter">No celular, no mesmo Wi-Fi, leia o QR code ou abra:</p>
-              <p id="player-link" class="invitation__link"></p>
-              <p id="code-field" hidden>
-                Código da Sala: <strong id="room-code" class="invitation__code"></strong>
-              </p>
-              <label id="address-field" hidden>
-                Se não abrir, troque o endereço:
-                <select id="address-choice"></select>
-              </label>
+          <div class="host-panel__entry">
+            <div class="invitation">
+              <img id="qr-code" class="invitation__qr-code" alt="QR code para entrar no jogo">
+              <div class="invitation__text">
+                <p>No celular, leia o QR code ou abra:</p>
+                <p id="player-link" class="invitation__link"></p>
+                <p>
+                  Código da Sala: <strong id="room-code" class="invitation__code"></strong>
+                </p>
+                <p id="room-expiry"></p>
+              </div>
             </div>
+            <section id="control-reminder" class="control-reminder" hidden>
+              <p>
+                <strong>Anfitrião:</strong> guarde o controle no seu celular, para não perder a Partida
+                se este aparelho falhar.
+              </p>
+              <button id="control-button" class="host-button" type="button">Guardar no celular</button>
+              <p id="control-error" class="host-controls__error" role="alert"></p>
+            </section>
           </div>
-          <p id="no-network" role="status" hidden>
-            Sem rede. Conecte o notebook ao Wi-Fi e abra este painel de novo.
-          </p>
       <section id="host-controls" class="host-controls" hidden>
         <div class="board-size" role="group" aria-labelledby="board-size-label">
           <p id="board-size-label">Tamanho do Tabuleiro</p>
@@ -217,6 +214,24 @@
         <p id="exit-error" class="host-controls__error" role="alert"></p>
       </details>
     </main>
+    <section id="room-over" class="room-over" role="alert" hidden>
+      <h1>Esta Sala acabou</h1>
+      <p>Uma Sala é apagada depois de 6 horas sem uso. Para jogar de novo, crie outra.</p>
+      <a class="room-over__link" href="/">Ir para o início</a>
+    </section>
+    <dialog id="key-qr" class="key-qr" aria-labelledby="key-qr-title">
+      <form class="key-qr__content" method="dialog">
+        <h2 id="key-qr-title">Controle do Anfitrião</h2>
+        <p>Só o Anfitrião lê, com o próprio celular. Não é o código para entrar no jogo.</p>
+        <div id="key-qr-picture" class="key-qr__picture" role="img"
+          aria-label="QR code do controle da Sala"></div>
+        <p class="key-qr__warning">
+          Não deixe os outros lerem: quem ler este código controla a Partida. Ele some em
+          15 segundos.
+        </p>
+        <button class="key-qr__close" type="submit">Fechar</button>
+      </form>
+    </dialog>
     <p id="claim-notice" class="claim-notice" role="status" hidden></p>
     <p id="connection-warning" class="connection-warning" role="status" hidden>
       Sem conexão com o jogo. Tentando de novo...

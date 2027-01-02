@@ -1274,25 +1274,6 @@ test('only a Match in progress is ended, and only by the Host', () => {
   assert.equal(perform(startedMatch(), 'end-match').reason, 'forbidden');
 });
 
-test('"Continuar" with the time running goes back to the Card dealt, also in "Todos jogam"', () => {
-  for (const dealt of [dealtTurn(), dealtTurn(4, landedOnAllPlay())]) {
-    const running = perform(dealt, 'start-time').state;
-    const { state } = actAsHostNow(running, 'resume-match');
-    assert.deepEqual(state.turn, dealt.turn);
-    assert.deepEqual(state.usedCards, dealt.usedCards);
-
-    const { endsAt } = perform(state, 'start-time', {}, { now: 500_000 }).state.turn;
-    assert.equal(endsAt, 500_000 + (dealt.turn.category === 'hard' ? 90_000 : 60_000));
-  }
-});
-
-test('"Continuar" in any other phase changes nothing', () => {
-  const timeUp = endTime(runningTurn()).state;
-  for (const before of [startedMatch(), dealtTurn(), timeUp, landedOnAllPlay(), finishedMatch()]) {
-    assert.deepEqual(actAsHostNow(before, 'resume-match').state, before);
-  }
-});
-
 test('starting over forgets everything, at any moment, and old buttons no longer count', () => {
   const joined = stateWithPlayers(4);
   for (const before of [joined, startedMatch(), runningTurn(), landedOnAllPlay(), finishedMatch()]) {
