@@ -1,10 +1,11 @@
 /** @file The home page: creates a Room, enters one by its code or goes back to an open one. */
-import { askGame, findOutage } from '/common/outage.js';
+import { askGame, findOutage } from '../common/outage.js';
 import { findOpenRooms } from './open-rooms.js';
 
 const createButton = document.querySelector('#create-button');
 const createError = document.querySelector('#create-error');
 const enterForm = document.querySelector('#enter-form');
+const enterButton = document.querySelector('#enter-button');
 const codeInput = document.querySelector('#room-code');
 const enterError = document.querySelector('#enter-error');
 const returnOffer = document.querySelector('#return-offer');
@@ -24,9 +25,10 @@ createButton.addEventListener('click', async () => {
   location.assign(`/tela/${room.code}#${room.hostKey}`);
 });
 
-// The browser may bring the page back as it was left, with the button still disabled.
+// The browser may bring the page back as it was left, with the buttons still disabled.
 addEventListener('pageshow', () => {
   createButton.disabled = false;
+  setEntering(false);
   // By then, this browser may have entered other Rooms.
   offerReturn();
 });
@@ -63,11 +65,23 @@ enterForm.addEventListener('submit', (event) => {
 
 /** Only leaves this page if the game answers: without internet, the browser would show its own. */
 async function enterRoom(address, error) {
+  if (enterButton.disabled) return;
+  setEntering(true);
   error.textContent = '';
   const code = address.split('/').at(-1);
   const outage = await findOutage(`/api/rooms/${code}/identity`);
-  if (outage) error.textContent = outage.message;
-  else location.assign(address);
+  if (outage) {
+    setEntering(false);
+    error.textContent = outage.message;
+    return;
+  }
+  location.assign(address);
+}
+
+/** While the game does not answer, every way into a Room waits. */
+function setEntering(isEntering) {
+  enterButton.disabled = isEntering;
+  returnLinks.inert = isEntering;
 }
 
 // The other pages come back here when their Room does not exist.
