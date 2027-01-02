@@ -1,0 +1,53 @@
+/* Only what the home page adds to the visual identity of `../identidade-visual/`. */
+:root { --switcher: 3.75rem; }
+/* A container, so that the small screen can also be seen inside a notebook. */
+body #page { display: block; max-width: none; padding: 0; container-type: inline-size; }
+body[data-state="pequena"] #page { max-width: 24.5rem; }
+@media (min-width: 30rem) { body[data-state="pequena"] #page { outline: 0.5rem solid #000; } }
+
+/* Narrow: a phone held upright. Joining comes first. */
+.home { display: grid; gap: 1.25rem; padding-bottom: 2rem; }
+.home > :not(.hero) { margin-inline: 1.25rem; }
+.hero { display: grid; align-content: space-between; gap: 9rem; padding: 1rem 1.25rem 0; background: linear-gradient(transparent 8rem, var(--background) 15rem), url("../identidade-visual/figures/scene-b-stage.webp") 50% -2rem / auto 17rem no-repeat; }
+.hero .brand { font-size: 1.5rem; }
+.hero h1 { font-size: 2.3rem; }
+.hero h1::after { display: none; }
+.only-wide { display: none; }
+.actions { display: grid; gap: 1.25rem; }
+.action { display: grid; gap: 0.75rem; align-content: start; padding: 1.25rem; background: var(--surface); }
+body[data-state="voltar"] .action--join .button { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 0.15rem var(--ink); }
+.action--create { order: 1; }
+.action--create .button { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 0.15rem var(--ink); }
+.action .button:disabled { background: transparent; color: var(--disabled-ink); box-shadow: inset 0 0 0 0.15rem var(--muted); }
+.field #code { padding-inline: 1rem; background: var(--background); font: 400 2.75rem/1 var(--display); letter-spacing: 0.3em; text-transform: uppercase; }
+.error span { display: block; font-weight: 500; color: var(--ink); }
+.small-screen { display: flex; gap: 0.75rem; }
+.small-screen .icon { flex: none; width: 2.25rem; height: 2.25rem; color: var(--focus); }
+.notice { display: grid; gap: 1rem; padding: 1.25rem; background: var(--paper); color: var(--dark); }
+.notice--limit { gap: 0.25rem; background: var(--danger); color: #fff; }
+.notice .button { background: var(--dark); color: var(--ink); }
+.message:empty { display: none; }
+.message { color: var(--focus); }
+.how { display: grid; gap: 1rem; }
+.steps { display: grid; gap: 1rem; }
+.steps li { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; align-items: center; }
+.steps h3 { font-size: 1.4rem; }
+
+/* Wide: the notebook or the TV. Creating comes first, and the stage is on the right. */
+@container (min-width: 50rem) {
+  .home { min-height: calc(100dvh - var(--switcher)); align-content: space-between; gap: 1.25rem; padding: 1.75rem max(2.5rem, 50% - 42rem); position: relative; isolation: isolate; }
+  .home::before { content: ""; position: absolute; inset: 0 0 auto auto; z-index: -1; width: 72%; aspect-ratio: 16 / 9; background: linear-gradient(90deg, var(--background) 20%, transparent 46%), linear-gradient(0deg, var(--background) 2%, transparent 30%), url("../identidade-visual/figures/scene-b-stage.webp") 0 0 / cover; }
+  .home > :not(.hero) { margin-inline: 0; }
+  .home > :not(.how) { max-width: 44rem; }
+  .hero { gap: 1.25rem; padding: 0; background: none; }
+  .hero h1 { font-size: 3.25rem; }
+  .only-wide { display: revert; }
+  .only-narrow { display: none; }
+  .actions { grid-template-columns: 1fr 1fr; }
+  .action { grid-template-rows: auto 1fr auto; }
+  .action--create { order: 0; }
+  .action--create .button:not(.button--secondary):enabled { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+  .action--join .button:enabled { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 0.15rem var(--ink); }
+  .notice--return { grid-template-columns: 1fr auto; align-items: center; }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+}
